@@ -1,6 +1,6 @@
 ---
 name: launch-reel
-description: Crea un video de lanzamiento vertical (9:16, 20–30 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
+description: Crea un video de lanzamiento vertical (9:16, 30–40 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
 ---
 
 # launch-reel
@@ -47,7 +47,8 @@ Lee `references/story.md` y escribe `script.md` con estas secciones:
 - **Mundo:** tipografía, colores y materiales reales (con su fuente en `brand.json`).
 - **Tomas:** una tabla `| id | beat | segundos | texto en pantalla | qué se ve (evidencia) | movimiento |`. El texto en pantalla va **entre comillas «»** y es exactamente lo que saldrá. Cada afirmación cita su evidencia (frase de `facts.json` o captura).
 
-Arco obligatorio (20–30 s, cambio de escena cada 1.5–3.5 s):
+Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Ritmo para todos: **30–40 s, plano nuevo cada 1–2.5 s, transiciones fuertes** (ver formats.md).
+Arco base (formato `dia`; los otros lo adaptan):
 `Gancho (0–3 s) → Tensión (1–2 tomas) → Giro: aparece el producto (1 toma) → Prueba ×2–4 (una capacidad por toma, mostrada en su UI real) → Cierre: transformación + logo + llamado`.
 
 Reglas de texto: frases de ≤ 42 caracteres, una idea por toma, verbos concretos, sin palabras de IA ("revoluciona", "potencia", "sin esfuerzo", "seamless", "next-level"). Sin cifras que no estén en `facts.json`. Muéstrale al usuario el guion como tabla antes de construir.

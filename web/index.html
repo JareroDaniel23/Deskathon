@@ -12,9 +12,6 @@
   <a class="logo" href="./"><span class="dot" aria-hidden="true"></span>Deskathon Studio</a>
   <ol class="rail" id="rail" aria-label="Pasos">
     <li data-step="1"><span>Tu producto</span></li>
-    <li data-step="2"><span>Tu página</span></li>
-    <li data-step="3"><span>La idea</span></li>
-    <li data-step="4"><span>El equipo</span></li>
     <li data-step="5"><span>Tu guion</span></li>
     <li data-step="6"><span>Tu video</span></li>
   </ol>
@@ -24,62 +21,75 @@
   <!-- Izquierda: los pasos, la producción y el resultado -->
   <section class="flow">
     <form id="form" novalidate>
-      <fieldset class="step" data-step="1">
-        <legend class="sr-only">Tu producto</legend>
-        <h1>¿Qué vamos a lanzar?</h1>
-        <p class="lead">Pega tu repo de GitHub. Un equipo de agentes lo lee, mira tu página y te entrega un video vertical de 25 segundos.</p>
+      <div class="step" data-step="1">
+        <h1>Pega tu repo.<br>Te devolvemos tu lanzamiento.</h1>
+        <p class="lead">Un director y seis agentes leen tu código, miran tu página y te entregan un video vertical de 30 a 40 segundos.</p>
         <label class="big-input">
           <span class="sr-only">Tu repo de GitHub</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.230 1.88.87 2.34.67.07-.52.28-.87.5-1.070-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.150-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
           <input id="repo" name="repo_url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="github.com/tu-usuario/tu-app" required>
+          <span class="spin" id="repoSpin" aria-hidden="true"></span>
         </label>
         <small class="err" data-for="repo_url"></small>
-        <p class="try">¿Sin repo a la mano? <button type="button" class="link" data-example>Prueba con YaCayo</button></p>
-        <div class="nav"><button class="cta" type="button" data-next>Siguiente</button></div>
-      </fieldset>
+        <p class="try" id="try">¿Sin repo a la mano? <button type="button" class="link" data-example>Prueba con YaCayo</button></p>
 
-      <fieldset class="step" data-step="2" hidden>
-        <legend class="sr-only">Tu página</legend>
-        <h1>¿Dónde vive tu producto?</h1>
-        <p class="lead">De tu página salen tus colores, tus letras y tus botones reales. Nada se inventa.</p>
-        <label class="big-input">
-          <span class="sr-only">Tu página</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-9 9h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg>
-          <input id="landing" name="landing_url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="tu-app.com">
-        </label>
-        <small class="err" data-for="landing_url"></small>
-        <p class="hint">Si la dejas vacía, usamos la que aparece en tu repo.</p>
-        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" type="button" data-next>Siguiente</button></div>
-      </fieldset>
-
-      <fieldset class="step" data-step="3" hidden>
-        <legend class="sr-only">La idea</legend>
-        <h1>¿Qué debe sentir quien lo vea?</h1>
-        <p class="lead">El director lo usa para elegir el momento central de la historia. Puedes dejarlo vacío.</p>
-        <textarea id="prompt" name="prompt" rows="3" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie."></textarea>
-        <div class="chips" data-target="prompt">
-          <button type="button">Alivio: ya no persigues pagos</button>
-          <button type="button">Energía de lanzamiento</button>
-          <button type="button">Serio y confiable</button>
-          <button type="button">Divertido, con ritmo</button>
+        <article class="product" id="product" hidden aria-live="polite">
+          <img id="pAvatar" alt="" width="56" height="56">
+          <div class="p-body">
+            <strong id="pName"></strong>
+            <p id="pDesc"></p>
+            <button type="button" class="page-pill" id="pagePill"><span id="pageText">Sin página</span><em>Cambiar</em></button>
+          </div>
+          <span class="p-swatch" id="pSwatch" aria-hidden="true"></span>
+        </article>
+        <div class="page-edit" id="pageEdit" hidden>
+          <label class="big-input small">
+            <span class="sr-only">Tu página</span>
+            <input id="landing" name="landing_url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="tu-app.com">
+          </label>
+          <small class="err" data-for="landing_url"></small>
         </div>
-        <div class="drop" id="drop">
-          <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Capturas de tu producto">
-          <p><b>Suma capturas de tu producto</b>Arrástralas aquí o haz clic. Hasta 6.</p>
-        </div>
-        <div class="thumbs" id="thumbs"></div>
-        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" type="button" data-next>Siguiente</button></div>
-      </fieldset>
 
-      <fieldset class="step" data-step="4" hidden>
-        <legend class="sr-only">El equipo</legend>
-        <h1>Este es tu equipo.</h1>
-        <p class="lead">Un director reparte el trabajo entre seis especialistas. Primero escriben tu guion en un par de minutos; lo revisas, eliges un estilo y hasta entonces lo animan.</p>
-        <ol class="crew" id="crew"></ol>
-        <dl class="recap" id="recap"></dl>
-        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" id="submit" type="submit">Escribir mi guion</button></div>
+        <fieldset class="formats" id="formats">
+          <legend class="label">¿Qué historia contamos?</legend>
+          <label class="format"><input type="radio" name="format" value="auto" checked>
+            <span class="mini mini-auto" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>Que decida el director</strong><small>Lee tu repo y elige la mejor de las tres.</small></label>
+          <label class="format"><input type="radio" name="format" value="dia">
+            <span class="mini mini-dia" aria-hidden="true"><i>9:00</i><i>13:40</i><i>19:00</i></span>
+            <strong>Un día con tu producto</strong><small>Alguien con un problema real; tu producto le cambia el día.</small></label>
+          <label class="format"><input type="radio" name="format" value="codigo">
+            <span class="mini mini-codigo" aria-hidden="true"><i>fn pagar()</i><i></i></span>
+            <strong>Del código al producto</strong><small>Tu código real se transforma en tu interfaz.</small></label>
+          <label class="format"><input type="radio" name="format" value="publico">
+            <span class="mini mini-publico" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <strong>Hecho en público</strong><small>De tu primer commit al lanzamiento, con tus datos.</small></label>
+        </fieldset>
+
+        <div class="extras-pills">
+          <details class="pill" id="ideaPill">
+            <summary>Qué debe sentirse</summary>
+            <textarea id="prompt" name="prompt" rows="2" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie."></textarea>
+            <div class="chips" data-target="prompt">
+              <button type="button">Alivio: ya no persigues pagos</button>
+              <button type="button">Energía de lanzamiento</button>
+              <button type="button">Serio y confiable</button>
+            </div>
+          </details>
+          <details class="pill" id="shotsPill">
+            <summary>Capturas <span id="shotsCount"></span></summary>
+            <div class="drop" id="drop">
+              <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Capturas de tu producto">
+              <p><b>Arrástralas aquí o haz clic</b>Hasta 6. El equipo las usa como referencia.</p>
+            </div>
+            <div class="thumbs" id="thumbs"></div>
+          </details>
+        </div>
+
+        <div class="nav"><button class="cta" id="submit" type="submit">Crear mi video</button></div>
+        <p class="hint">Primero te mostramos el guion, en unos 2 minutos. Lo animamos cuando lo apruebes.</p>
         <p class="form-msg" id="formMsg" role="alert"></p>
-      </fieldset>
+      </div>
     </form>
 
     <section class="prod" id="prod" hidden aria-live="polite">
@@ -114,14 +124,8 @@
         </div>
         <p class="form-msg" id="rescriptErr" role="alert"></p>
       </form>
-      <fieldset class="styles">
-        <legend class="label">Elige el estilo</legend>
-        <label class="style"><input type="radio" name="style" value="plano" checked><span class="mini mini-plano" aria-hidden="true"><i></i><i></i><i></i></span><strong>Plano secuencia</strong><small>Un solo mundo; la cámara viaja de un lugar a otro.</small></label>
-        <label class="style"><input type="radio" name="style" value="producto"><span class="mini mini-producto" aria-hidden="true"><i></i><i></i></span><strong>Producto de cerca</strong><small>Primeros planos de tu interfaz real y cortes rápidos.</small></label>
-        <label class="style"><input type="radio" name="style" value="tipografia"><span class="mini mini-tipografia" aria-hidden="true"><i>Ya</i><i>cayó</i></span><strong>Tipografía</strong><small>Tus frases en grande, al ritmo, con tus fuentes.</small></label>
-      </fieldset>
       <div class="nav"><button class="cta" type="button" id="approve">Animar mi video</button></div>
-      <p class="hint">Animar, revisar y renderizar toma unos 8 a 12 minutos.</p>
+      <p class="hint" id="formatNote">Animar, revisar y renderizar toma unos 8 a 12 minutos.</p>
       <p class="form-msg" id="approveErr" role="alert"></p>
     </section>
 
@@ -151,6 +155,7 @@
     <div class="phone" id="phone" data-show="sample">
       <video class="layer sample" id="sample" src="mock/ejemplo.mp4" poster="mock/ejemplo.jpg" muted loop playsinline autoplay></video>
       <div class="layer capture"><img id="pCapture" alt="Captura de tu página"></div>
+      <div class="layer first" id="pFirst"></div>
       <div class="layer palette" id="pPalette"></div>
       <ol class="layer story" id="pStory"></ol>
       <div class="layer sheet"><img id="pSheet" alt="Cuadros del video en revisión"></div>

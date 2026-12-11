@@ -22,7 +22,9 @@ export type Snapshot = {
   status: 'queued' | 'running' | 'awaiting_approval' | 'succeeded' | 'failed';
   /** plan: investigar + guion (se detiene para que apruebes). produce: animar, revisar, renderizar. */
   phase: 'plan' | 'produce';
-  style: string | null;
+  /** formato pedido (auto, dia, codigo, publico) y el que eligió el guionista si era auto */
+  format: string;
+  format_resolved: string | null;
   stage: StageId;
   progress: number;
   stages: {id: StageId; label: string; status: Status; ms: number | null}[];
@@ -38,7 +40,7 @@ export type Snapshot = {
 export type Job = {
   id: string;
   dir: string;
-  input: {repo: string; landing_url: string | null; prompt: string | null; images: string[]};
+  input: {repo: string; landing_url: string | null; prompt: string | null; images: string[]; format: string};
   sessionId: string | null;
   videoPath: string | null;
   snapshot: Snapshot;
@@ -47,5 +49,5 @@ export type Job = {
 export type RunMode =
   | {kind: 'plan'}
   | {kind: 'replan'; feedback: string}
-  | {kind: 'produce'; style: string}
+  | {kind: 'produce'}
   | {kind: 'revise'; message: string};

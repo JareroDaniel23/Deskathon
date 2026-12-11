@@ -1,4 +1,4 @@
-# Storytelling para 20–30 segundos
+# Storytelling para 30–40 segundos
 
 Un video de lanzamiento no es una lista de features: es **un antes y un después que el espectador siente**. Tienes 6–10 tomas. Cada una gana el derecho a la siguiente.
 

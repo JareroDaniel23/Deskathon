@@ -14,11 +14,12 @@ const script = await read("script.md").catch(() => "");
 const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
 const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? ""].join(" \n "));
 
-// 1. Estructura y ritmo (20–30 s; cambio de escena cada 1.5–3.5 s; gancho en el primer frame).
+// 1. Estructura y ritmo (30–40 s; plano nuevo cada 1–2.5 s; gancho en el primer frame).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);
 const total = Math.max(...shots.map((s) => s.from + s.dur));
 if (shots[0]?.from !== 0) errors.push("La primera toma debe empezar en 0 s (el frame 0 ya muestra al héroe).");
-if (total < 18 || total > 32) warns.push(`Duración total ${total.toFixed(1)} s; objetivo 20–30 s.`);
+if (total < 28 || total > 42) warns.push(`Duración total ${total.toFixed(1)} s; objetivo 30–40 s.`);
+if (shots.length < total / 3.2) warns.push(`Solo ${shots.length} tomas en ${total.toFixed(0)} s: el ritmo pide un plano nuevo cada 1–2.5 s (parte las tomas largas o dales 2–3 planos internos).`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);
   if (gap > 0.05) errors.push(`Hueco de ${gap.toFixed(2)} s entre «${shots[i - 1].id}» y «${shots[i].id}» (pantalla vacía).`);

@@ -9,7 +9,8 @@ import {fileURLToPath} from 'node:url';
 import {Runner, emptySnapshot, type RunConfig} from './runner.ts';
 import {MockRunner} from './mock.ts';
 import type {Job, RunMode} from './types.ts';
-import {isStyle} from './styles.ts';
+import {isFormat} from './formats.ts';
+import {preview} from './preview.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 8080);
@@ -115,10 +116,11 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   const job: Job = {
     id, dir,
-    input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images},
+    input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images, format: isFormat(body.format) ? body.format : 'auto'},
     sessionId: null, videoPath: null, snapshot: emptySnapshot(id),
   };
   job.snapshot.brief = {repo, landing_url: landing, prompt: job.input.prompt, images: images.length};
+  job.snapshot.format = job.input.format;
   jobs.set(id, job);
   launch(job, {kind: 'plan'});
   json(res, 202, {job_id: id, events_url: `/api/jobs/${id}/events`, status_url: `/api/jobs/${id}`});
@@ -151,7 +153,6 @@ async function rescript(job: Job, req: http.IncomingMessage, res: http.ServerRes
 async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
   let body: any;
   try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
-  if (!isStyle(body.style)) return fail(res, 400, 'invalid_style', 'Elige uno de los tres estilos.', 'style');
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
   if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya se aprobó.');
   const edits = new Map<string, string>((Array.isArray(body.scenes) ? body.scenes : []).map((x: any) => [String(x?.id), String(x?.headline ?? '').trim().slice(0, 140)] as [string, string]).filter(([, h]) => h));
@@ -168,8 +169,7 @@ async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResp
     } catch { /* si story.json no es válido, el director trabaja con el original */ }
   }
   for (const sc of job.snapshot.artifacts.scenes) if (edits.has(sc.id)) sc.headline = edits.get(sc.id)!;
-  job.snapshot.style = body.style;
-  launch(job, {kind: 'produce', style: body.style});
+  launch(job, {kind: 'produce'});
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
 }
 
@@ -213,6 +213,14 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p === '/api/health') return json(res, 200, {ok: true, mock: MOCK, busy: Boolean(active)});
+    if (p === '/api/preview' && req.method === 'GET') {
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
+      const repo = parseRepo(q.get('repo'));
+      if (!repo) return fail(res, 400, 'invalid_repo', 'Pega el link de un repositorio público de GitHub.', 'repo_url');
+      const landing = q.get('landing') ? parseUrl(q.get('landing')) : null;
+      try { return json(res, 200, await preview(repo, landing)); }
+      catch (e: any) { return fail(res, e.status ?? 502, 'preview_failed', e.message ?? 'No pude leer ese repo.', 'repo_url'); }
+    }
     if (p === '/api/jobs' && req.method === 'POST') return await createJob(req, res);
     const m = p.match(/^\/api\/jobs\/(j_[0-9a-f]+)(\/.*)?$/);
     if (m) {

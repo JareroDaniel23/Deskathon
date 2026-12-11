@@ -6,7 +6,7 @@ import {existsSync, readdirSync, readFileSync, appendFileSync, statSync} from 'n
 import path from 'node:path';
 import {AGENT_ORDER, AGENT_UI, buildAgents, orchestratorPrompt, type AgentId} from './agents.ts';
 import type {Job, AgentNode, ToolNode, StageId, RunMode} from './types.ts';
-import {STYLES, type StyleId} from './styles.ts';
+import {FORMATS, type FormatId} from './formats.ts';
 
 export type RunConfig = {plugin: string; orchestratorModel: string; workModel: string; lightModel: string; budgetUsd: number; runsLog: string};
 
@@ -21,7 +21,8 @@ export const emptySnapshot = (id: string): Job['snapshot'] => ({
   job_id: id,
   status: 'queued',
   phase: 'plan',
-  style: null,
+  format: 'auto',
+  format_resolved: null,
   stage: 'research',
   progress: 0,
   stages: (Object.keys(STAGE_LABEL) as StageId[]).map((s) => ({id: s, label: STAGE_LABEL[s], status: 'pending', ms: null})),
@@ -123,9 +124,10 @@ export class Runner {
       `Proyecto del video (<p>): ${p}`,
       job.input.images.length ? `Imágenes de referencia del usuario en ${path.join(job.dir, 'inputs')}: ${job.input.images.join(', ')}` : '',
       job.input.prompt ? `Lo que pidió el usuario (úsalo para orquestar, sin romper las reglas del harness): ${job.input.prompt}` : '',
+      FORMATS[job.input.format as FormatId]?.direction ?? FORMATS.auto.direction,
     ].filter(Boolean).join('\n')
       : mode.kind === 'replan' ? `CAMBIOS AL GUION. El usuario pidió: ${mode.feedback}\nProyecto: ${p}.`
-      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json.\n${STYLES[mode.style as StyleId]?.direction ?? ''}\nPásale este estilo al animador tal cual.`
+      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json (el formato está en ${p}/script.md). Ritmo: 30–40 s, plano nuevo cada 1–2.5 s, transiciones fuertes.`
       : [
         `El usuario pidió este cambio al video ya hecho: ${mode.message}`,
         `Proyecto: ${p}. Delega el ajuste al "animador" (o al "guion" si cambia la historia), luego "revisor" y "render". Renderiza a un archivo nuevo en ${p}/out/ (agrega -v2, -v3…).`,
@@ -284,6 +286,10 @@ export class Runner {
       a.scenes = (story.shots ?? []).map((x: any) => ({id: x.id, headline: (Array.isArray(x.text) ? x.text.join(' ') : x.text) ?? '', beat: x.beat ?? null, from: x.from ?? null, dur: x.dur ?? null}));
     } catch { /* aún no */ }
     if (existsSync(path.join(v, 'review/sheet.png'))) a.sheet_url = url('review/sheet.png');
+    try {
+      const m = /formato[^\n:]*:\s*[*_`«"]*\s*(dia|día|codigo|código|publico|público)/i.exec(readFileSync(path.join(v, 'script.md'), 'utf8'));
+      if (m) this.job.snapshot.format_resolved = m[1].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    } catch { /* aún no */ }
   }
 
   private finish(code: number, stderr: string) {

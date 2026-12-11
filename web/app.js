@@ -24,6 +24,7 @@
   ];
   const CAPTION = {
     sample: 'Así queda un video hecho aquí: YaCayo, 25 segundos.',
+    first: 'Así empezaría tu video.',
     wait: 'Tu video va a aparecer aquí, pieza por pieza.',
     capture: 'Explorando tu página: de aquí salen los primeros planos.',
     palette: 'Tus colores, sacados del código de tu página.',
@@ -34,33 +35,13 @@
 
   let step = 1, images = [], es = null, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null, lastArtifacts = {};
 
-  // ---------- pasos ----------
+  // ---------- formulario: un solo paso que reconoce tu producto ----------
   const setView = (view) => { document.body.dataset.view = view; };
-  function go(n) {
-    step = n;
-    document.body.dataset.step = n;
-    $$('.step').forEach((f) => { f.hidden = +f.dataset.step !== n; });
-    setRail(n);
-    if (n === 4) fillTeam();
-    const field = $(`.step[data-step="${n}"] input:not([type=file]), .step[data-step="${n}"] textarea`);
-    if (field && n < 5) setTimeout(() => field.focus({preventScroll: true}), 60);
-  }
-  $('#form').addEventListener('click', (e) => {
-    if (e.target.closest('[data-next]')) next();
-    if (e.target.closest('[data-back]')) go(step - 1);
-  });
-  $('#form').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && step < 4) { e.preventDefault(); next(); }
-  });
-  function next() {
-    clearErrors();
-    if (step === 1 && !$('#repo').value.trim()) return fieldError('repo_url', 'Pega el link de tu repo de GitHub para seguir.');
-    go(step + 1);
-  }
+  function go(n) { step = n; document.body.dataset.step = n; setRail(n); }
   $('[data-example]').addEventListener('click', () => {
     $('#repo').value = 'github.com/JustCarlos30/ya-cayo';
     $('#landing').value = 'd2etpf7qe6whnq.cloudfront.net';
-    go(2);
+    lookup(true);
   });
   $$('.chips').forEach((box) => box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -69,13 +50,58 @@
     t.focus();
   }));
 
-  function fillTeam() {
-    $('#crew').innerHTML = `<li class="boss"><span class="av">${svg('director')}</span><div><strong>El director</strong><small>Decide el orden, revisa cada entrega y te avisa qué va pasando.</small></div></li>` +
-      TEAM.map((t) => `<li><span class="av">${svg(t.type)}</span><div><strong>${t.label}</strong><small>${t.idle}</small></div></li>`).join('');
-    const clean = (u) => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const rows = [['Repo', clean($('#repo').value.trim())], ['Página', clean($('#landing').value.trim()) || 'La de tu repo'], ['Idea', $('#prompt').value.trim() || 'La elige el director'], ['Capturas', images.length ? `${images.length}` : 'Ninguna']];
-    $('#recap').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  // Vista previa: datos públicos del repo + metadatos de la página, sin gastar en modelos.
+  let lookTimer = 0, lookSeq = 0, product = null;
+  const clean = (u) => (u || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+  function lookup(now = false) {
+    clearTimeout(lookTimer);
+    const repo = $('#repo').value.trim();
+    if (!/github\.com\/[\w.-]+\/[\w.-]+|^[\w.-]+\/[\w.-]+$/.test(repo)) { $('#product').hidden = true; product = null; return; }
+    lookTimer = setTimeout(async () => {
+      const seq = ++lookSeq;
+      $('#repoSpin').classList.add('on'); clearErrors();
+      const q = new URLSearchParams({repo});
+      if ($('#landing').value.trim()) q.set('landing', $('#landing').value.trim());
+      const res = await fetch(`/api/preview?${q}`).catch(() => null);
+      if (seq !== lookSeq) return;
+      $('#repoSpin').classList.remove('on');
+      const body = res ? await res.json().catch(() => ({})) : {};
+      if (!res || !res.ok) { $('#product').hidden = true; product = null; return fieldError('repo_url', body.error?.message || 'No pude leer ese repo.'); }
+      product = body; showProduct(body);
+    }, now ? 0 : 450);
   }
+  function showProduct(p) {
+    $('#pAvatar').src = p.avatar || ''; $('#pAvatar').hidden = !p.avatar;
+    const name = p.landing?.title?.split(/\s[|·–—-]\s/)[0].trim() || p.name;
+    const desc = p.landing?.description || p.description || 'Tu repo no tiene descripción; el equipo la saca del README.';
+    $('#pName').textContent = name;
+    $('#pDesc').textContent = desc;
+    const page = p.landing?.url || p.homepage;
+    $('#pageText').textContent = page ? clean(page) : 'Sin página: solo con tu repo';
+    const raw = /^#[0-9a-f]{6}$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : null;
+    const lum = raw ? [1, 3, 5].map((k) => parseInt(raw.slice(k, k + 2), 16) / 255).reduce((t, v, k) => t + v * [0.2126, 0.7152, 0.0722][k], 0) : 0;
+    const color = raw && lum > 0.25 ? raw : null;
+    $('#pSwatch').style.background = color || 'var(--accent)';
+    $('#product').hidden = false; $('#try').hidden = true;
+    // El teléfono se vuelve tu producto antes de crear nada.
+    const first = $('#pFirst');
+    first.innerHTML = `${!p.landing?.image && p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<b>${esc(name)}</b><span>${esc(desc)}</span>`;
+    first.style.setProperty('--c', color || '#c8f135');
+    first.style.backgroundImage = p.landing?.image ? `linear-gradient(transparent 35%, rgba(0,0,0,.9)), url("${p.landing.image.replace(/["\\]/g, '')}")` : '';
+    show('first');
+    $('#caption').textContent = 'Así empezaría tu video. Elige qué historia contamos.';
+  }
+  $('#repo').addEventListener('input', () => lookup());
+  $('#repo').addEventListener('paste', () => setTimeout(() => lookup(true), 0));
+  $('#pagePill').addEventListener('click', () => { $('#pageEdit').hidden = !$('#pageEdit').hidden; if (!$('#pageEdit').hidden) $('#landing').focus(); });
+  $('#landing').addEventListener('change', () => lookup(true));
+  const FORMAT_CAPTION = {
+    auto: 'El director elige el formato al leer tu repo.',
+    dia: 'Un día con tu producto: una persona, su problema y cómo lo resuelves.',
+    codigo: 'Del código al producto: tus líneas reales se vuelven tu interfaz.',
+    publico: 'Hecho en público: de tu primer commit a hoy.',
+  };
+  $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => { $('#caption').textContent = FORMAT_CAPTION[r.value]; }));
 
   // ---------- capturas ----------
   const drop = $('#drop'), fileInput = $('#images');
@@ -90,6 +116,7 @@
     renderThumbs();
   };
   const renderThumbs = () => {
+    $('#shotsCount').textContent = images.length ? `(${images.length})` : '';
     $('#thumbs').innerHTML = images.map((img, i) => `<figure><img src="${img.data}" alt="${esc(img.name)}"><button type="button" data-i="${i}" aria-label="Quitar ${esc(img.name)}">×</button></figure>`).join('');
   };
   $('#thumbs').addEventListener('click', (e) => { const i = e.target.dataset?.i; if (i !== undefined) { images.splice(+i, 1); renderThumbs(); } });
@@ -100,25 +127,25 @@
 
   // ---------- envío ----------
   const clearErrors = () => { $$('.err').forEach((e) => { e.textContent = ''; }); $('#formMsg').textContent = ''; };
-  const STEP_OF = {repo_url: 1, landing_url: 2};
   function fieldError(field, msg) {
     const el = field && $(`.err[data-for="${field}"]`);
     if (!el) { $('#formMsg').textContent = msg; return; }
-    if (STEP_OF[field] && STEP_OF[field] !== step) go(STEP_OF[field]);
+    if (field === 'landing_url') $('#pageEdit').hidden = false;
     el.textContent = msg;
     el.previousElementSibling?.querySelector('input')?.focus();
   }
-  const setBusy = (on) => { $('#submit').disabled = on; $('#submit').textContent = on ? 'Armando tu equipo…' : 'Escribir mi guion'; };
+  const setBusy = (on) => { $('#submit').disabled = on; $('#submit').textContent = on ? 'Armando tu equipo…' : 'Crear mi video'; };
   const setRail = (now) => $$('#rail li').forEach((li) => { const k = +li.dataset.step; li.classList.toggle('now', k === now); li.classList.toggle('past', k < now); });
 
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (step !== 4) return next();
-    clearErrors(); setBusy(true);
+    clearErrors();
+    if (!$('#repo').value.trim()) return fieldError('repo_url', 'Pega el link de tu repo de GitHub para empezar.');
+    setBusy(true);
     try {
       const res = await fetch('/api/jobs', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({repo_url: $('#repo').value.trim(), landing_url: $('#landing').value.trim() || undefined, prompt: $('#prompt').value.trim() || undefined, format: 'launch_30', images}),
+        body: JSON.stringify({repo_url: $('#repo').value.trim(), landing_url: $('#landing').value.trim() || undefined, prompt: $('#prompt').value.trim() || undefined, format: $('input[name="format"]:checked')?.value || 'auto', images}),
       });
       const body = await res.json().catch(() => ({}));
       setBusy(false);
@@ -258,8 +285,7 @@
   $('#approve').addEventListener('click', async () => {
     $('#approveErr').textContent = '';
     $('#approve').disabled = true; $('#approve').textContent = 'Llamando al animador…';
-    const style = $('input[name="style"]:checked')?.value || 'plano';
-    const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({style, scenes: editedScenes()})}).catch(() => null);
+    const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({scenes: editedScenes()})}).catch(() => null);
     const body = await res?.json().catch(() => ({}));
     if (!res?.ok) { $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video'; $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return; }
     follow(jobId);
