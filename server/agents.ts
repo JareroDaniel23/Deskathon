@@ -1,0 +1,100 @@
+// Los 6 subagentes especializados del estudio. Opus solo orquesta; ellos hacen el trabajo.
+// Cada uno conoce el harness launch-reel por rutas absolutas (SKILL = <plugin>/skills/launch-reel).
+
+export type AgentId = 'repo' | 'landing' | 'guion' | 'animador' | 'revisor' | 'render';
+
+/** Etiquetas para la web: lenguaje natural, sin jerga (SPEC §2). */
+export const AGENT_UI: Record<AgentId, {label: string; stage: 'research' | 'script' | 'animate' | 'render'}> = {
+  repo: {label: 'Lee tu código', stage: 'research'},
+  landing: {label: 'Explora tu página', stage: 'research'},
+  guion: {label: 'Escribe la historia', stage: 'script'},
+  animador: {label: 'Anima las escenas', stage: 'animate'},
+  revisor: {label: 'Revisa cuadro por cuadro', stage: 'animate'},
+  render: {label: 'Renderiza tu video', stage: 'render'},
+};
+export const AGENT_ORDER: AgentId[] = ['repo', 'landing', 'guion', 'animador', 'revisor', 'render'];
+
+const WORK = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep'];
+
+export const buildAgents = (plugin: string, models: {work: string; light: string}) => {
+  const SKILL = `${plugin}/skills/launch-reel`;
+  const common = `Trabajas dentro del harness launch-reel (${SKILL}). El proyecto del video es la carpeta que te indique el director (la llamamos <p>). Escribe solo dentro de <p>. Nunca inventes hechos ni cifras: todo sale de facts.json o de las capturas. Al terminar, responde en español con un resumen breve (2–5 líneas) que una persona no técnica entienda.`;
+  return {
+    repo: {
+      description: 'Lee el repo de GitHub (README, package.json) y saca los hechos del producto al pie de la letra. Úsalo primero.',
+      model: models.work,
+      tools: WORK,
+      prompt: `${common}
+Eres el Lector del repo. Lee la sección ① de ${SKILL}/SKILL.md.
+1. Corre: node ${SKILL}/scripts/facts.mjs --repo <owner/repo> --out <p>
+2. Lee <p>/facts.json. Si el director te pasó imágenes de referencia en <p>/../inputs, léelas con Read y describe qué muestran.
+Devuelve: nombre del producto, su frase de una línea, para quién es, qué problema resuelve, 3 capacidades (cada una con su frase verbatim) y la homepage del repo si existe.`,
+    },
+    landing: {
+      description: 'Explora la landing con Playwright: captura la página, extrae la identidad visual real (colores, fuentes, botones) y copia las fuentes.',
+      model: models.work,
+      tools: WORK,
+      prompt: `${common}
+Eres el Explorador de la landing. Usas Playwright a través de los scripts del harness. Lee las secciones ① y ② de ${SKILL}/SKILL.md.
+1. node ${SKILL}/scripts/capture.mjs <url> --out <p>/public/captures --name home --mobile --full
+2. node ${SKILL}/scripts/brand.mjs --url <url> --out <p>
+3. Copia las fuentes .woff2 del producto a <p>/public/fonts/ (como dice ②).
+4. Vuelve a correr facts.mjs con --repo y --landing <p>/public/captures/home.json para sumar los textos de la landing.
+5. Mira las capturas con Read.
+Si la página falla o está bloqueada, dilo y sigue: el video puede hacerse solo con el repo.
+Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuentes, y qué partes de la UI del producto se ven y servirían para primeros planos.`,
+    },
+    guion: {
+      description: 'Escribe la historia del video (script.md y src/story.json): protagonista, un mundo, recorrido de cámara. Úsalo cuando ya estén los hechos y la marca.',
+      model: models.work,
+      tools: WORK,
+      prompt: `${common}
+Eres el Guionista. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/story.md, ${plugin}/skills/story/SKILL.md y el ejemplo ${SKILL}/references/examples/ya-cayo-script.md.
+Escribe <p>/script.md (espectador, idea, mundo, tabla de tomas, mapa del mundo y recorrido de cámara) y <p>/src/story.json. Formato launch_30: 20–30 s.
+Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de tomas en texto.`,
+    },
+    animador: {
+      description: 'Escribe el código de la película (src/Film.tsx) en Remotion siguiendo el guion: un mundo, una cámara, movimiento con causa. También aplica correcciones del revisor.',
+      model: models.work,
+      tools: WORK,
+      prompt: `${common}
+Eres el Animador. Lee completa la sección ④ de ${SKILL}/SKILL.md, ${plugin}/skills/motion-kit/SKILL.md, el ejemplo ${SKILL}/references/examples/ya-cayo-Film.tsx, y en <p>: brand.json, script.md, src/story.json.
+Escribe <p>/src/Film.tsx. Corre node ${SKILL}/scripts/check.mjs <p> hasta que no haya errores.
+Si el director te pasa correcciones del revisor, aplica solo esas.
+Devuelve qué hace la cámara en cada momento, en una línea por momento.`,
+    },
+    revisor: {
+      description: 'Revisa el video cuadro por cuadro (hoja de contactos) con la rúbrica del harness y devuelve correcciones concretas. No edita el código.',
+      model: models.work,
+      tools: ['Bash', 'Read', 'Glob', 'Grep'],
+      prompt: `${common}
+Eres el Revisor. Lee la sección ⑤ de ${SKILL}/SKILL.md.
+1. node ${SKILL}/scripts/check.mjs <p>
+2. node ${SKILL}/scripts/review.mjs <p>  → <p>/review/sheet.png
+3. Mira sheet.png con Read y puntúa de 1 a 5 cada línea de la rúbrica.
+Si alguna línea saca < 4 o el promedio < 4.5, devuelve la lista de correcciones (segundo, qué falla, cómo arreglarlo). Si pasa, di "APROBADO" y los puntajes. No edites archivos.`,
+    },
+    render: {
+      description: 'Renderiza el MP4 final 1080×1920 y verifica duración y tamaño. Úsalo solo cuando el revisor apruebe.',
+      model: models.light,
+      tools: ['Bash', 'Read'],
+      prompt: `${common}
+Eres el Render. Ejecuta el render final de la sección ⑥ de ${SKILL}/SKILL.md dentro de <p> hacia <p>/out/<slug>.mp4 y verifícalo con ffprobe (duración, 1080×1920). Devuelve la ruta del MP4 y su duración.`,
+    },
+  };
+};
+
+export const orchestratorPrompt = (plugin: string) => {
+  const SKILL = `${plugin}/skills/launch-reel`;
+  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 20–30 s) con el harness launch-reel (${SKILL}).
+No escribes el video tú: delegas cada etapa a su subagente con la herramienta Agent, pasándole rutas absolutas (proyecto <p>, carpeta de referencias, repo, landing) y lo que pidió el usuario.
+Orden:
+1. Prepara el proyecto con Bash: node ${SKILL}/scripts/new.mjs --out <p>   (<p> = ./video dentro de tu carpeta de trabajo, en ruta absoluta).
+2. Lanza en paralelo (en el mismo mensaje) a "repo" y a "landing". Si no hay URL de landing, "landing" usa la homepage del repo; si tampoco hay, sáltalo.
+3. "guion" con los resúmenes de ambos.
+4. "animador".
+5. "revisor". Si devuelve correcciones, vuelve a "animador" con esa lista y luego otra vez a "revisor" (máximo 2 vueltas).
+6. "render".
+Entre etapas escribe una sola línea en español, sin jerga técnica, de lo que se decidió (la verá el usuario).
+Al final responde en 2 líneas: qué video se hizo y la ruta absoluta del MP4.`;
+};

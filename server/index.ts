@@ -1,0 +1,205 @@
+// Servidor del estudio: contrato de CONTRACTS.md (POST /api/jobs, snapshot por SSE, video con Range)
+// + /api/health, /api/jobs/:id/revise y archivos de vista previa. Sin dependencias.
+import http from 'node:http';
+import {createReadStream, existsSync, mkdirSync, statSync, writeFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import path from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {Runner, emptySnapshot, type RunConfig} from './runner.ts';
+import {MockRunner} from './mock.ts';
+import type {Job} from './types.ts';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.PORT ?? 8080);
+const JOBS_DIR = path.resolve(process.env.JOBS_DIR ?? path.join(ROOT, 'jobs'));
+const WEB_DIR = path.join(ROOT, 'web');
+const MOCK = process.env.MOCK === '1';
+const MAX_BODY = 25 * 1024 * 1024; // imágenes en base64
+
+const cfg: RunConfig = {
+  plugin: process.env.LAUNCH_REEL_PLUGIN ?? path.join(ROOT, 'harness/launch-reel'),
+  orchestratorModel: process.env.ORCHESTRATOR_MODEL ?? 'opus',
+  workModel: process.env.WORK_MODEL ?? 'sonnet',
+  lightModel: process.env.LIGHT_MODEL ?? 'haiku',
+  budgetUsd: Number(process.env.MAX_BUDGET_USD ?? 5),
+  runsLog: path.join(JOBS_DIR, 'runs.jsonl'),
+};
+
+mkdirSync(JOBS_DIR, {recursive: true});
+const jobs = new Map<string, Job>();
+const listeners = new Map<string, Set<http.ServerResponse>>();
+const runners = new Map<string, {stop(): void}>();
+let active: string | null = null;
+
+// En modo simulación hace falta un video de muestra: si no hay MOCK_VIDEO, se genera uno con ffmpeg.
+const mockVideo = () => {
+  const v = process.env.MOCK_VIDEO ?? path.join(JOBS_DIR, '_muestra.mp4');
+  if (!existsSync(v)) spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x0b0b0c:s=1080x1920:d=6', '-f', 'lavfi', '-i', 'color=c=0xc8f135:s=360x360:d=6', '-filter_complex', '[0][1]overlay=(W-w)/2:(H-h)/2', '-pix_fmt', 'yuv420p', v]);
+  return v;
+};
+
+// ---------- utilidades ----------
+const json = (res: http.ServerResponse, code: number, body: unknown) => {
+  res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'});
+  res.end(JSON.stringify(body));
+};
+const fail = (res: http.ServerResponse, code: number, errCode: string, message: string, field?: string) =>
+  json(res, code, {error: {code: errCode, message, ...(field ? {field} : {})}});
+
+const readBody = (req: http.IncomingMessage) => new Promise<any>((resolve, reject) => {
+  let size = 0; const chunks: Buffer[] = [];
+  req.on('data', (c: Buffer) => { size += c.length; if (size > MAX_BODY) { reject(new Error('too_large')); req.destroy(); } else chunks.push(c); });
+  req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(new Error('bad_json')); } });
+  req.on('error', reject);
+});
+
+/** Acepta https://github.com/owner/repo(.git)(/...) u owner/repo. */
+const parseRepo = (v: unknown): string | null => {
+  const s = String(v ?? '').trim().replace(/\.git$/, '');
+  const m = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+)/i) ?? s.match(/^([\w.-]+)\/([\w.-]+)$/);
+  return m ? `${m[1]}/${m[2]}` : null;
+};
+const parseUrl = (v: unknown): string | null => {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  try { const u = new URL(/^https?:\/\//.test(s) ? s : `https://${s}`); return ['http:', 'https:'].includes(u.protocol) ? u.toString() : null; } catch { return null; }
+};
+
+const broadcast = (job: Job, final = false) => {
+  const subs = listeners.get(job.id);
+  if (!subs) return;
+  const data = `data: ${JSON.stringify(job.snapshot)}\n\n`;
+  for (const res of subs) {
+    res.write(data);
+    if (final) res.write(`event: ${job.snapshot.status === 'succeeded' ? 'done' : 'error'}\ndata: ${JSON.stringify({status: job.snapshot.status})}\n\n`);
+  }
+};
+
+const onChange = (job: Job) => (final?: boolean) => {
+  broadcast(job, final);
+  if (final) { active = null; runners.delete(job.id); }
+};
+
+const launch = (job: Job, revision?: string) => {
+  active = job.id;
+  const r = MOCK ? new MockRunner(job, mockVideo(), onChange(job)) : new Runner(job, cfg, onChange(job));
+  runners.set(job.id, r);
+  r.start(revision);
+  broadcast(job);
+};
+
+// ---------- rutas ----------
+async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
+  let body: any;
+  try { body = await readBody(req); } catch (e: any) {
+    return fail(res, e.message === 'too_large' ? 413 : 400, e.message, e.message === 'too_large' ? 'Las imágenes pesan demasiado (máximo 25 MB en total).' : 'No pude leer el formulario.');
+  }
+  const repo = parseRepo(body.repo_url);
+  if (!repo) return fail(res, 400, 'invalid_repo', 'Pega el link de un repositorio público de GitHub, por ejemplo github.com/tu-usuario/tu-app.', 'repo_url');
+  const landing = body.landing_url ? parseUrl(body.landing_url) : null;
+  if (body.landing_url && !landing) return fail(res, 400, 'invalid_landing', 'El link de tu página no parece válido.', 'landing_url');
+  if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso. Espera a que termine y vuelve a intentarlo.');
+
+  const id = 'j_' + randomBytes(3).toString('hex');
+  const dir = path.join(JOBS_DIR, id);
+  mkdirSync(path.join(dir, 'inputs'), {recursive: true});
+  const images: string[] = [];
+  for (const [i, img] of (Array.isArray(body.images) ? body.images.slice(0, 6) : []).entries()) {
+    const m = String(img?.data ?? '').match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/);
+    if (!m) continue;
+    const name = `ref-${i + 1}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+    writeFileSync(path.join(dir, 'inputs', name), Buffer.from(m[2], 'base64'));
+    images.push(name);
+  }
+  const job: Job = {
+    id, dir,
+    input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images},
+    sessionId: null, videoPath: null, snapshot: emptySnapshot(id),
+  };
+  jobs.set(id, job);
+  launch(job);
+  json(res, 202, {job_id: id, events_url: `/api/jobs/${id}/events`, status_url: `/api/jobs/${id}`});
+}
+
+async function revise(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
+  let body: any;
+  try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
+  const msg = String(body.message ?? '').trim().slice(0, 800);
+  if (!msg) return fail(res, 400, 'empty', 'Escribe qué quieres cambiar.', 'message');
+  if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
+  if (!MOCK && !job.sessionId) return fail(res, 409, 'no_session', 'Este video no se puede continuar; crea uno nuevo.');
+  launch(job, msg);
+  json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
+}
+
+function events(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
+  res.writeHead(200, {'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no'});
+  res.write(`retry: 3000\ndata: ${JSON.stringify(job.snapshot)}\n\n`);
+  if (!listeners.has(job.id)) listeners.set(job.id, new Set());
+  listeners.get(job.id)!.add(res);
+  const ping = setInterval(() => res.write(': ping\n\n'), 15000);
+  req.on('close', () => { clearInterval(ping); listeners.get(job.id)?.delete(res); });
+}
+
+function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, type: string, download?: string) {
+  const {size} = statSync(file);
+  const headers: Record<string, string> = {'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store'};
+  if (download) headers['Content-Disposition'] = `attachment; filename="${download}"`;
+  const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (range) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start >= size || start > end) { res.writeHead(416, {'Content-Range': `bytes */${size}`}); return res.end(); }
+    res.writeHead(206, {...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1)});
+    return createReadStream(file, {start, end}).pipe(res);
+  }
+  res.writeHead(200, {...headers, 'Content-Length': String(size)});
+  createReadStream(file).pipe(res);
+}
+
+const TYPES: Record<string, string> = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json'};
+
+function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, base: string, rel: string) {
+  const file = path.resolve(base, '.' + path.posix.normalize('/' + rel));
+  if (!file.startsWith(base + path.sep) && file !== base) return fail(res, 403, 'forbidden', 'No permitido.');
+  const target = existsSync(file) && statSync(file).isDirectory() ? path.join(file, 'index.html') : file;
+  if (!existsSync(target)) return fail(res, 404, 'not_found', 'No encontrado.');
+  sendFile(req, res, target, TYPES[path.extname(target)] ?? 'application/octet-stream');
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const p = url.pathname;
+  try {
+    if (p === '/api/health') return json(res, 200, {ok: true, mock: MOCK, busy: Boolean(active)});
+    if (p === '/api/jobs' && req.method === 'POST') return await createJob(req, res);
+    const m = p.match(/^\/api\/jobs\/(j_[0-9a-f]+)(\/.*)?$/);
+    if (m) {
+      const job = jobs.get(m[1]);
+      if (!job) return fail(res, 404, 'not_found', 'No encontré ese video.');
+      const sub = m[2] ?? '';
+      if (sub === '' && req.method === 'GET') return json(res, 200, job.snapshot);
+      if (sub === '/events') return events(job, req, res);
+      if (sub === '/revise' && req.method === 'POST') return await revise(job, req, res);
+      if (sub === '/video') {
+        if (!job.videoPath || !existsSync(job.videoPath)) return fail(res, 404, 'not_ready', 'El video todavía no está listo.');
+        return sendFile(req, res, job.videoPath, 'video/mp4', url.searchParams.get('download') === '1' ? `${job.input.repo.split('/')[1]}-lanzamiento.mp4` : undefined);
+      }
+      if (sub.startsWith('/files/')) return serveStatic(req, res, job.dir, sub.slice('/files/'.length));
+      return fail(res, 404, 'not_found', 'Ruta no encontrada.');
+    }
+    if (p.startsWith('/api/')) return fail(res, 404, 'not_found', 'Ruta no encontrada.');
+    if (req.method === 'GET') return serveStatic(req, res, WEB_DIR, p);
+    fail(res, 405, 'method', 'Método no permitido.');
+  } catch (e: any) {
+    console.error(e);
+    if (!res.headersSent) fail(res, 500, 'server', 'Algo falló de nuestro lado. Intenta de nuevo.');
+  }
+});
+
+const shutdown = () => { for (const r of runners.values()) r.stop(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
+
+server.listen(PORT, () => console.log(`Deskathon Studio en http://localhost:${PORT} ${MOCK ? '(simulación)' : `(director ${cfg.orchestratorModel}, especialistas ${cfg.workModel}/${cfg.lightModel})`}`));

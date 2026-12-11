@@ -34,8 +34,11 @@ RUN useradd --create-home --uid 10001 studio \
 USER studio
 WORKDIR /app
 COPY --chown=studio:studio harness/smoke.sh /app/smoke.sh
+COPY --chown=studio:studio server /app/server
+COPY --chown=studio:studio web /app/web
 
 ENV JOBS_DIR=/data/jobs PORT=8080
 EXPOSE 8080
-# El servidor llega en el siguiente PR; mientras tanto la imagen arranca la prueba de humo.
-CMD ["bash", "/app/smoke.sh"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD curl -fs http://localhost:8080/api/health || exit 1
+# Node 22 ejecuta TypeScript directo (type stripping). Prueba del entorno: docker compose run --rm studio bash /app/smoke.sh
+CMD ["node", "/app/server/index.ts"]

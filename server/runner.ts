@@ -1,0 +1,227 @@
+// Runner: lanza `claude -p` (Opus orquesta, 6 subagentes trabajan) y traduce su stream-json al JobSnapshot
+// de CONTRACTS.md, extendido con `agents` (el árbol de subagentes que se ve en la web).
+import {spawn, type ChildProcess} from 'node:child_process';
+import {createInterface} from 'node:readline';
+import {existsSync, readdirSync, readFileSync, appendFileSync, statSync} from 'node:fs';
+import path from 'node:path';
+import {AGENT_ORDER, AGENT_UI, buildAgents, orchestratorPrompt, type AgentId} from './agents.ts';
+import type {Job, AgentNode, ToolNode, StageId} from './types.ts';
+
+export type RunConfig = {plugin: string; orchestratorModel: string; workModel: string; lightModel: string; budgetUsd: number; runsLog: string};
+
+const STAGE_LABEL: Record<StageId, string> = {
+  research: 'Investigando tu producto',
+  script: 'Escribiendo la historia',
+  animate: 'Animando escenas',
+  render: 'Renderizando tu video',
+};
+
+export const emptySnapshot = (id: string): Job['snapshot'] => ({
+  job_id: id,
+  status: 'queued',
+  stage: 'research',
+  progress: 0,
+  stages: (Object.keys(STAGE_LABEL) as StageId[]).map((s) => ({id: s, label: STAGE_LABEL[s], status: 'pending', ms: null})),
+  agents: [],
+  log: [],
+  artifacts: {format_chosen: 'launch_30', scenes: [], sheet_url: null},
+  result: null,
+  error: null,
+  metrics: {elapsed_ms: 0, cost_usd: 0, tokens_in: 0, tokens_out: 0},
+});
+
+/** Título legible de una herramienta (sin jerga cuando se puede). */
+const describe = (name: string, input: any): string => {
+  const base = (p?: string) => (p ? path.basename(p) : '');
+  switch (name) {
+    case 'Bash': return input?.description || String(input?.command ?? '').slice(0, 70);
+    case 'Read': return `Lee ${base(input?.file_path)}`;
+    case 'Write': return `Escribe ${base(input?.file_path)}`;
+    case 'Edit': return `Ajusta ${base(input?.file_path)}`;
+    case 'Glob': case 'Grep': return `Busca ${input?.pattern ?? ''}`.slice(0, 70);
+    case 'Skill': return `Consulta la guía ${input?.skill ?? ''}`;
+    default: return name;
+  }
+};
+const firstLine = (s: string, n = 160) => s.replace(/\s+/g, ' ').trim().slice(0, n);
+
+export class Runner {
+  private proc: ChildProcess | null = null;
+  private t0 = 0;
+  private toolOwner = new Map<string, string>(); // tool_use_id → agent tool_use_id (o 'main')
+
+  private job: Job;
+  private cfg: RunConfig;
+  private onChange: (final?: boolean) => void;
+  constructor(job: Job, cfg: RunConfig, onChange: (final?: boolean) => void) {
+    this.job = job; this.cfg = cfg; this.onChange = onChange;
+  }
+
+  /** revision: texto del usuario para continuar la misma sesión (--resume). */
+  start(revision?: string) {
+    const {job, cfg} = this;
+    const s = job.snapshot;
+    s.status = 'running';
+    s.error = null;
+    s.result = null;
+    this.t0 = Date.now();
+    const p = path.join(job.dir, 'video');
+    const prompt = revision ? [
+      `El usuario pidió este cambio al video ya hecho: ${revision}`,
+      `Proyecto: ${p}. Delega el ajuste al "animador" (o al "guion" si cambia la historia), luego "revisor" y "render". Renderiza a un archivo nuevo en ${p}/out/ (agrega -v2, -v3…).`,
+    ].join('\n') : [
+      `Haz el video de lanzamiento del repo https://github.com/${job.input.repo}.`,
+      job.input.landing_url ? `Landing: ${job.input.landing_url}` : 'No hay URL de landing: usa la homepage del repo si existe.',
+      `Proyecto del video (<p>): ${p}`,
+      job.input.images.length ? `Imágenes de referencia del usuario en ${path.join(job.dir, 'inputs')}: ${job.input.images.join(', ')}` : '',
+      job.input.prompt ? `Lo que pidió el usuario (úsalo para orquestar, sin romper las reglas del harness): ${job.input.prompt}` : '',
+    ].filter(Boolean).join('\n');
+    const agents = buildAgents(cfg.plugin, {work: cfg.workModel, light: cfg.lightModel});
+    const args = [
+      '-p', prompt,
+      '--model', cfg.orchestratorModel,
+      '--plugin-dir', cfg.plugin,
+      '--agents', JSON.stringify(agents),
+      '--append-system-prompt', orchestratorPrompt(cfg.plugin),
+      '--add-dir', cfg.plugin,
+      '--allowedTools', 'Agent Bash Read Write Edit Glob Grep Skill',
+      '--max-budget-usd', String(cfg.budgetUsd),
+      '--output-format', 'stream-json', '--verbose', '--forward-subagent-text',
+      // Con API key: --bare (sin hooks, plugins ni CLAUDE.md personales). Sin ella (login local): aislar lo que se pueda.
+      ...(process.env.ANTHROPIC_API_KEY ? ['--bare'] : ['--setting-sources', 'project', '--strict-mcp-config']),
+      ...(revision && job.sessionId ? ['--resume', job.sessionId] : []),
+    ];
+    this.proc = spawn('claude', args, {cwd: job.dir, stdio: ['ignore', 'pipe', 'pipe'], env: process.env});
+    createInterface({input: this.proc.stdout!}).on('line', (l) => {
+      appendFileSync(path.join(job.dir, 'events.jsonl'), l + '\n');
+      try { this.onEvent(JSON.parse(l)); } catch { /* línea no JSON: se ignora */ }
+    });
+    let stderr = '';
+    this.proc.stderr!.on('data', (d) => { stderr += d; });
+    this.proc.on('close', (code) => this.finish(code ?? 1, stderr));
+  }
+
+  stop() { this.proc?.kill('SIGTERM'); }
+
+  private log(stage: StageId | 'main', msg: string, agent?: string) {
+    const s = this.job.snapshot;
+    s.log.push({t: Math.round((Date.now() - this.t0) / 100) / 10, stage, agent, msg});
+    if (s.log.length > 200) s.log.splice(0, s.log.length - 200);
+  }
+
+  private agentByTool(toolUseId: string | null | undefined) {
+    return toolUseId ? this.job.snapshot.agents.find((a) => a.id === toolUseId) : undefined;
+  }
+
+  private onEvent(e: any) {
+    const s = this.job.snapshot;
+    if (e.type === 'system' && e.subtype === 'init') this.job.sessionId = e.session_id;
+
+    if (e.type === 'assistant') {
+      const owner = this.agentByTool(e.parent_tool_use_id);
+      for (const b of e.message?.content ?? []) {
+        if (b.type === 'tool_use' && b.name === 'Agent') {
+          const type = (b.input?.subagent_type ?? 'general') as AgentId;
+          const ui = AGENT_UI[type];
+          const node: AgentNode = {id: b.id, type, label: ui?.label ?? type, stage: ui?.stage ?? 'research', task: b.input?.description ?? '', status: 'running', started_ms: Date.now() - this.t0, ms: null, msg: null, tools: [], summary: null};
+          s.agents.push(node);
+          this.log(node.stage, `${node.label}: ${node.task}`, type);
+        } else if (b.type === 'tool_use') {
+          this.toolOwner.set(b.id, owner?.id ?? 'main');
+          if (owner) {
+            const t: ToolNode = {id: b.id, name: b.name, title: describe(b.name, b.input), status: 'running'};
+            owner.tools.push(t);
+            if (owner.tools.length > 12) owner.tools.splice(0, owner.tools.length - 12);
+          }
+        } else if (b.type === 'text' && b.text?.trim()) {
+          if (owner) owner.msg = firstLine(b.text);
+          else this.log('main', firstLine(b.text, 220));
+        }
+      }
+    }
+
+    if (e.type === 'user') {
+      for (const b of e.message?.content ?? []) {
+        if (b.type !== 'tool_result') continue;
+        const agent = this.agentByTool(b.tool_use_id);
+        if (agent) { // terminó un subagente
+          agent.status = b.is_error ? 'error' : 'done';
+          agent.ms = Date.now() - this.t0 - agent.started_ms;
+          const text = Array.isArray(b.content) ? b.content.map((c: any) => c.text ?? '').join(' ') : String(b.content ?? '');
+          agent.summary = firstLine(text, 400) || agent.msg;
+          this.log(agent.stage, `${agent.label} terminó: ${firstLine(text, 180)}`, agent.type);
+          if (agent.type === 'guion') this.readScenes();
+          if (agent.type === 'revisor' && existsSync(path.join(this.job.dir, 'video/review/sheet.png'))) s.artifacts.sheet_url = `/api/jobs/${this.job.id}/files/video/review/sheet.png`;
+        } else {
+          const ownerId = this.toolOwner.get(b.tool_use_id);
+          const owner = ownerId && ownerId !== 'main' ? this.agentByTool(ownerId) : undefined;
+          const t = owner?.tools.find((x) => x.id === b.tool_use_id);
+          if (t) t.status = b.is_error ? 'error' : 'done';
+        }
+      }
+    }
+
+    if (e.type === 'system' && e.subtype === 'task_notification') {
+      const agent = this.agentByTool(e.tool_use_id);
+      if (agent && e.summary && !agent.summary) agent.summary = firstLine(e.summary, 400);
+    }
+
+    if (e.type === 'result') {
+      s.metrics.cost_usd = Math.round((e.total_cost_usd ?? 0) * 1000) / 1000;
+      s.metrics.tokens_in = (e.usage?.input_tokens ?? 0) + (e.usage?.cache_read_input_tokens ?? 0) + (e.usage?.cache_creation_input_tokens ?? 0);
+      s.metrics.tokens_out = e.usage?.output_tokens ?? 0;
+      if (e.is_error) s.error = {code: e.api_error ?? e.subtype ?? 'agent_error', message: String(e.result ?? 'El agente no terminó')};
+    }
+
+    this.derive();
+    this.onChange();
+  }
+
+  /** Etapas y progreso del contrato, derivados del árbol de subagentes. */
+  private derive() {
+    const s = this.job.snapshot;
+    s.metrics.elapsed_ms = Date.now() - this.t0;
+    for (const st of s.stages) {
+      const mine = s.agents.filter((a) => a.stage === st.id);
+      if (!mine.length) continue;
+      const running = mine.some((a) => a.status === 'running');
+      st.status = mine.some((a) => a.status === 'error') && !running ? 'error' : running ? 'running' : 'done';
+      const start = Math.min(...mine.map((a) => a.started_ms));
+      const end = Math.max(...mine.map((a) => a.started_ms + (a.ms ?? 0)));
+      st.ms = running ? null : end - start;
+    }
+    const cur = [...s.stages].reverse().find((x) => x.status !== 'pending');
+    if (cur) s.stage = cur.id;
+    const done = new Set(s.agents.filter((a) => a.status === 'done').map((a) => a.type));
+    s.progress = Math.min(0.97, AGENT_ORDER.filter((a) => done.has(a)).length / AGENT_ORDER.length);
+  }
+
+  private readScenes() {
+    try {
+      const story = JSON.parse(readFileSync(path.join(this.job.dir, 'video/src/story.json'), 'utf8'));
+      this.job.snapshot.artifacts.scenes = story.shots.map((x: any) => ({id: x.id, headline: x.text?.[0] ?? ''}));
+    } catch { /* aún no existe */ }
+  }
+
+  private finish(code: number, stderr: string) {
+    const s = this.job.snapshot;
+    this.derive();
+    const outDir = path.join(this.job.dir, 'video/out');
+    // El MP4 más reciente (las revisiones agregan -v2, -v3…).
+    const mp4 = existsSync(outDir)
+      ? readdirSync(outDir).filter((f) => f.endsWith('.mp4')).map((f) => ({f, t: statSync(path.join(outDir, f)).mtimeMs})).sort((a, b) => b.t - a.t)[0]?.f
+      : undefined;
+    if (mp4 && !s.error) {
+      this.job.videoPath = path.join(outDir, mp4);
+      s.status = 'succeeded';
+      s.progress = 1;
+      s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: null, width: 1080, height: 1920};
+    } else {
+      s.status = 'failed';
+      s.error ??= {code: `exit_${code}`, message: firstLine(stderr, 300) || 'No se generó el video'};
+    }
+    for (const a of s.agents) if (a.status === 'running') a.status = s.status === 'succeeded' ? 'done' : 'error';
+    appendFileSync(this.cfg.runsLog, JSON.stringify({job: this.job.id, repo: this.job.input.repo, status: s.status, ...s.metrics, agents: s.agents.map((a) => ({type: a.type, ms: a.ms, status: a.status}))}) + '\n');
+    this.onChange(true);
+  }
+}

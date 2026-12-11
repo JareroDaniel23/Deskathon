@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskathon Studio</title>
+<meta name="description" content="Pega tu repo de GitHub y recibe tu video de lanzamiento vertical, hecho por un equipo de agentes.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="./"><span class="dot" aria-hidden="true"></span>Deskathon Studio</a>
+  <span class="tag">Video de lanzamiento</span>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <h1>Tu repo, convertido en video de lanzamiento.</h1>
+    <p>Pega el link de tu proyecto. Un equipo de agentes lee tu código, mira tu página, escribe la historia, la anima y la revisa. Tú solo descargas el video.</p>
+  </section>
+
+  <div class="layout">
+    <!-- Formulario -->
+    <form id="form" class="panel form" novalidate>
+      <label class="field">
+        <span>Tu repo de GitHub</span>
+        <input id="repo" name="repo_url" type="text" inputmode="url" autocomplete="off" placeholder="github.com/tu-usuario/tu-app" required>
+        <small class="err" data-for="repo_url"></small>
+      </label>
+      <label class="field">
+        <span>Tu página <em>opcional</em></span>
+        <input id="landing" name="landing_url" type="text" inputmode="url" autocomplete="off" placeholder="tu-app.com">
+        <small class="hint">Si no la pones, usamos la que aparece en tu repo.</small>
+        <small class="err" data-for="landing_url"></small>
+      </label>
+      <label class="field">
+        <span>Qué quieres que se sienta <em>opcional</em></span>
+        <textarea id="prompt" name="prompt" rows="3" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie."></textarea>
+      </label>
+      <div class="field">
+        <span>Imágenes de tu producto <em>opcional</em></span>
+        <label class="drop" id="drop">
+          <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+          <b>Elegir imágenes</b> o arrástralas aquí · hasta 6
+        </label>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <button class="cta" id="submit" type="submit">Crear mi video</button>
+      <p class="form-msg" id="formMsg" role="alert"></p>
+    </form>
+
+    <!-- Tablero en vivo -->
+    <section class="panel board" id="board" aria-live="polite">
+      <div class="empty" id="empty">
+        <div class="team" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <h2>Así trabaja tu equipo</h2>
+        <p>Cuando des clic en <b>Crear mi video</b>, aquí verás a cada agente en vivo: qué está haciendo, qué descubrió y qué decidió.</p>
+      </div>
+
+      <div class="live" id="live" hidden>
+        <div class="status">
+          <div>
+            <p class="status-title" id="statusTitle">Empezando…</p>
+            <p class="status-sub" id="statusSub"></p>
+          </div>
+          <span class="clock" id="clock">0:00</span>
+        </div>
+        <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+        <ol class="stages" id="stages"></ol>
+        <div class="agents" id="agents"></div>
+        <div class="director">
+          <p class="director-title">Lo que va decidiendo el director</p>
+          <ul id="log"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Resultado -->
+  <section class="panel result" id="result" hidden>
+    <video id="video" controls playsinline preload="metadata"></video>
+    <div class="result-side">
+      <h2>Tu video está listo</h2>
+      <p id="resultMeta">Vertical 1080×1920, listo para publicar.</p>
+      <a class="cta" id="download" href="#" download>Descargar video</a>
+      <form id="revise" class="revise">
+        <label class="field">
+          <span>¿Quieres cambiar algo?</span>
+          <textarea id="reviseMsg" rows="2" maxlength="800" placeholder="Que el final dure un poco más y el botón se vea más grande."></textarea>
+        </label>
+        <button class="ghost" type="submit">Pedir el cambio</button>
+        <p class="form-msg" id="reviseMsgErr" role="alert"></p>
+      </form>
+      <button class="link" id="again" type="button">Crear otro video</button>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Deskathon 2026 · Hecho con Claude Code y Remotion</footer>
+<script src="app.js"></script>
+</body>
+</html>
