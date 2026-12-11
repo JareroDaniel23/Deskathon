@@ -1,0 +1,454 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Deskathon Studio · Video de lanzamiento con subagentes",
+    "locale": "es",
+    "quality_profile": "showcase",
+    "output": "docs/archify/studio.html",
+    "visual_preset": "signal-flow"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "builder",
+      "type": "external",
+      "label": "Builder",
+      "sublabel": "Navegador",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "Pega la URL de su repo público y, si quiere, la de su landing. Puede escribir qué espera del video y subir imágenes de su producto. Da clic en «Crear mi video» y ve a cada subagente trabajar."
+    },
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Landing del estudio",
+      "sublabel": "la sirve el contenedor",
+      "pos": [
+        40,
+        190
+      ],
+      "size": [
+        190,
+        64
+      ],
+      "explanation": "Una sola página, sin chat ni jerga (SPEC §2): formulario, las 4 etapas del contrato y una tarjeta por subagente con lo último que dijo y sus acciones. Al final, el reproductor 9:16 y el botón de descarga. HTML base para que JR le dé estilo."
+    },
+    {
+      "id": "servidor",
+      "type": "backend",
+      "label": "Servidor Node",
+      "sublabel": "API + SSE (CONTRACTS)",
+      "pos": [
+        350,
+        190
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "POST /api/jobs (202, o 409 si ya hay uno corriendo). GET /api/jobs/:id/events emite el JobSnapshot completo por SSE en cada cambio, con ping cada 15 s; GET /api/jobs/:id da lo mismo por consulta. GET /api/jobs/:id/video sirve el MP4 con Range y ?download=1. El snapshot suma el campo agents sin romper el contrato de JR."
+    },
+    {
+      "id": "runner",
+      "type": "backend",
+      "label": "Runner",
+      "sublabel": "stream-json → JobSnapshot",
+      "pos": [
+        664,
+        190
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "Lanza claude -p con --agents (los 6 subagentes), --plugin-dir (el harness launch-reel), --forward-subagent-text y tope de presupuesto. Aislado con --setting-sources project y --strict-mcp-config: sin hooks ni plugins personales. Cada llamada Agent abre una tarjeta; lo que llega con su parent_tool_use_id se cuelga de ella. Guarda events.jsonl y runs.jsonl con tiempo y costo."
+    },
+    {
+      "id": "director",
+      "type": "backend",
+      "label": "Director",
+      "sublabel": "Opus · orquesta, no escribe",
+      "pos": [
+        664,
+        360
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "Prepara el proyecto, lanza a los subagentes en orden (repo y landing en paralelo) y les pasa rutas y lo que pidió el usuario. Si el revisor devuelve correcciones, regresa al animador (máximo 2 vueltas). Entre etapas escribe una línea en lenguaje natural para la web."
+    },
+    {
+      "id": "modelos",
+      "type": "cloud",
+      "label": "Modelos Claude",
+      "sublabel": "Opus · Sonnet · Haiku",
+      "pos": [
+        970,
+        40
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "Opus solo para el director; Sonnet para los subagentes de trabajo y Haiku para el render. Así baja el costo frente a la corrida de hoy con Opus haciendo todo ($1.80). Con el login de Claude Code o, en la nube, Amazon Bedrock."
+    },
+    {
+      "id": "carpeta",
+      "type": "database",
+      "label": "jobs/<id>/",
+      "sublabel": "inputs · video · eventos",
+      "pos": [
+        350,
+        360
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "Una carpeta por video: inputs/ con las imágenes del usuario, video/ (el proyecto Remotion: facts.json, brand.json, script.md, Film.tsx, review/sheet.png, out/*.mp4) y events.jsonl. Todos los subagentes trabajan aquí."
+    },
+    {
+      "id": "repo",
+      "type": "backend",
+      "label": "Lee tu código",
+      "sublabel": "repo · Sonnet",
+      "pos": [
+        40,
+        540
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "facts.mjs por la API de GitHub, sin clonar: README y package.json, frases al pie de la letra. También describe las imágenes de referencia del usuario."
+    },
+    {
+      "id": "landing",
+      "type": "backend",
+      "label": "Explora tu página",
+      "sublabel": "landing · Playwright",
+      "pos": [
+        228,
+        540
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "Usa Playwright ya instalado en el contenedor: capture.mjs congela la landing (captura + anclas) y brand.mjs extrae colores, fuentes y botones del CSS; copia las fuentes. Si la página falla, el video sigue solo con el repo (CA-4)."
+    },
+    {
+      "id": "guion",
+      "type": "backend",
+      "label": "Escribe la historia",
+      "sublabel": "guion · Sonnet",
+      "pos": [
+        416,
+        540
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "script.md y story.json: protagonista, un solo mundo, mapa de lugares y recorrido de cámara. Formato launch_30 (20–30 s)."
+    },
+    {
+      "id": "animador",
+      "type": "backend",
+      "label": "Anima las escenas",
+      "sublabel": "animador · Sonnet",
+      "pos": [
+        604,
+        540
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "Escribe src/Film.tsx con el kit del harness (World, energy): movimiento con causa, primeros planos de la UI real, fondos por momento. Corre check.mjs hasta cero errores y aplica las correcciones del revisor."
+    },
+    {
+      "id": "revisor",
+      "type": "backend",
+      "label": "Revisa cuadro a cuadro",
+      "sublabel": "revisor · Sonnet",
+      "pos": [
+        792,
+        540
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "review.mjs renderiza una vista previa con Remotion y arma la hoja de contactos; puntúa la rúbrica de 9 líneas. Devuelve APROBADO o correcciones (segundo, qué falla, cómo arreglarlo). No edita código."
+    },
+    {
+      "id": "render",
+      "type": "backend",
+      "label": "Renderiza",
+      "sublabel": "render · Haiku · Remotion",
+      "pos": [
+        980,
+        540
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "Render final 1080×1920 a out/<slug>.mp4 y verificación con ffprobe."
+    },
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub API",
+      "sublabel": "README · package.json",
+      "pos": [
+        40,
+        900
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "sitio",
+      "type": "external",
+      "label": "Landing del producto",
+      "sublabel": "Página pública",
+      "pos": [
+        228,
+        900
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "skill",
+      "type": "backend",
+      "label": "Skill launch-reel",
+      "sublabel": "reglas · scripts · kit",
+      "pos": [
+        970,
+        190
+      ],
+      "size": [
+        170,
+        64
+      ],
+      "explanation": "El plugin viene copiado en la imagen y se carga con --plugin-dir. Trae SKILL.md (reglas de historia y movimiento con causa), los scripts facts.mjs, capture.mjs, brand.mjs, check.mjs y review.mjs, el kit de Remotion (World, energy) y el ejemplo de ya-cayo. Los subagentes lo leen; no lo instalan."
+    },
+    {
+      "id": "playwright",
+      "type": "backend",
+      "label": "Playwright + Chromium",
+      "sublabel": "preinstalado",
+      "pos": [
+        228,
+        720
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "Chromium headless instalado al construir la imagen (npx playwright install --with-deps chromium). Es el mismo navegador que usa Remotion para renderizar, así que se descarga una sola vez."
+    },
+    {
+      "id": "remotion",
+      "type": "backend",
+      "label": "Remotion + ffmpeg",
+      "sublabel": "node_modules listos",
+      "pos": [
+        980,
+        720
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "explanation": "Plantilla del estudio con node_modules ya instalados (Remotion 4, fuentes, kit). new.mjs copia el proyecto sin npm install; el render usa ffmpeg y el Chromium de la imagen."
+    }
+  ],
+  "connections": [
+    {
+      "id": "entrada",
+      "from": "builder",
+      "to": "web",
+      "label": "repo, landing, prompt, imágenes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "crear",
+      "from": "web",
+      "to": "servidor",
+      "label": "POST /api/jobs",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sse",
+      "from": "servidor",
+      "to": "web",
+      "label": "SSE: snapshot + subagentes",
+      "variant": "dashed"
+    },
+    {
+      "id": "iniciar",
+      "from": "servidor",
+      "to": "runner",
+      "label": "inicia (1 a la vez)"
+    },
+    {
+      "id": "preparar",
+      "from": "servidor",
+      "to": "carpeta",
+      "label": "crea · sirve MP4"
+    },
+    {
+      "id": "lanzar",
+      "from": "runner",
+      "to": "director",
+      "label": "claude -p --agents",
+      "variant": "emphasis"
+    },
+    {
+      "id": "eventos",
+      "from": "director",
+      "to": "runner",
+      "label": "stream-json",
+      "variant": "dashed"
+    },
+    {
+      "id": "inferencia",
+      "from": "director",
+      "to": "modelos",
+      "label": "inferencia",
+      "variant": "security"
+    },
+    {
+      "id": "a-repo",
+      "from": "director",
+      "to": "repo",
+      "label": "1 ∥"
+    },
+    {
+      "id": "a-landing",
+      "from": "director",
+      "to": "landing",
+      "label": "1 ∥"
+    },
+    {
+      "id": "a-guion",
+      "from": "director",
+      "to": "guion",
+      "label": "2"
+    },
+    {
+      "id": "a-animador",
+      "from": "director",
+      "to": "animador",
+      "label": "3"
+    },
+    {
+      "id": "a-revisor",
+      "from": "director",
+      "to": "revisor",
+      "label": "4 ↺"
+    },
+    {
+      "id": "a-render",
+      "from": "director",
+      "to": "render",
+      "label": "5"
+    },
+    {
+      "id": "lee-github",
+      "from": "repo",
+      "to": "github",
+      "label": "lee sin clonar"
+    },
+    {
+      "id": "carga-skill",
+      "from": "runner",
+      "to": "skill",
+      "label": "--plugin-dir"
+    },
+    {
+      "id": "usa-playwright",
+      "from": "landing",
+      "to": "playwright",
+      "label": "capture · brand"
+    },
+    {
+      "id": "abre",
+      "from": "playwright",
+      "to": "sitio",
+      "label": "abre la página"
+    },
+    {
+      "id": "usa-remotion",
+      "from": "render",
+      "to": "remotion",
+      "label": "render h264"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Cómo leer el mapa",
+      "items": [
+        "Las flechas indican quién inicia. Los números son el orden en que el director llama a cada subagente; ∥ = al mismo tiempo; ↺ = si el revisor pide correcciones, se repite el paso 3.",
+        "Las líneas punteadas son el tiempo real: Claude manda sus eventos al runner y el servidor empuja cada cambio a la web."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Contrato con JR",
+      "items": [
+        "Mismo POST /api/jobs, mismo JobSnapshot y mismas 4 etapas de CONTRACTS.md: research = código + página; script = historia; animate = animación + revisión; render = render.",
+        "Se agrega agents[]: una tarjeta por subagente con estado, lo último que dijo, sus acciones y su resumen. MOCK=1 simula una corrida en ~45 s para diseñar la web sin gastar."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Entorno listo en Docker",
+      "items": [
+        "Una imagen con Node 22, Claude Code, Chromium + Playwright, ffmpeg, la skill launch-reel y la plantilla de Remotion con node_modules. Los agentes no instalan nada: solo trabajan.",
+        "La misma imagen corre en tu laptop (docker run) y en AWS (ECS Fargate o un EC2) sin cambios."
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Contenedor Docker · entorno listo (Node, Chromium, Playwright, ffmpeg, skill)",
+      "wraps": [
+        "web",
+        "servidor",
+        "runner",
+        "skill",
+        "director",
+        "carpeta",
+        "repo",
+        "landing",
+        "guion",
+        "animador",
+        "revisor",
+        "render",
+        "playwright",
+        "remotion"
+      ]
+    }
+  ]
+}
