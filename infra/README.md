@@ -43,12 +43,16 @@ terraform apply -var desired_count=0
 
 # 2. Carga los secretos fuera de Terraform (así no quedan en el estado)
 aws secretsmanager put-secret-value --secret-id "$(terraform output -raw anthropic_api_key_secret)" --secret-string 'sk-ant-...'
+# Voz en off (ElevenLabs); sin este valor el estudio funciona sin voz
+aws secretsmanager put-secret-value --secret-id "$(terraform output -raw elevenlabs_api_key_secret)" --secret-string '...'
 # (opcional, solo con -var github_token_enabled=true)
 # aws secretsmanager put-secret-value --secret-id "$(terraform output -raw github_token_secret)" --secret-string 'ghp_...'
 
 # 3. Sube la imagen
 REPO=$(terraform output -raw ecr_repository_url)
 aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}"
+# Los efectos de sonido viajan dentro de la imagen: se bajan de S3 antes de construir
+SFX_S3_URI="s3://$(terraform output -raw outputs_bucket)/sfx/" bash ../harness/launch-reel/skills/launch-reel/scripts/sync-sfx.sh
 docker build -t "$REPO:latest" .. && docker push "$REPO:latest"
 
 # 4. Enciende el servicio

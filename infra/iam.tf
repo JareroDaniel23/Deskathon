@@ -27,7 +27,7 @@ resource "aws_iam_role_policy" "execution_secrets" {
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
-      Resource = concat(aws_secretsmanager_secret.github_token[*].arn, aws_secretsmanager_secret.anthropic_api_key[*].arn)
+      Resource = concat(aws_secretsmanager_secret.github_token[*].arn, aws_secretsmanager_secret.anthropic_api_key[*].arn, aws_secretsmanager_secret.elevenlabs_api_key[*].arn)
     }]
   })
 }

@@ -63,6 +63,13 @@ resource "aws_secretsmanager_secret" "anthropic_api_key" {
   recovery_window_in_days = 0
 }
 
+# Voz en off (ElevenLabs). Sin valor, el estudio funciona sin voz.
+resource "aws_secretsmanager_secret" "elevenlabs_api_key" {
+  count                   = var.voice_enabled ? 1 : 0
+  name                    = "${var.project}/elevenlabs-api-key"
+  recovery_window_in_days = 0
+}
+
 resource "aws_cloudwatch_log_group" "studio" {
   name              = "/ecs/${var.project}"
   retention_in_days = 14

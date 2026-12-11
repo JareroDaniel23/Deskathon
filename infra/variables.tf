@@ -73,3 +73,9 @@ variable "github_token_enabled" {
   type        = bool
   default     = false
 }
+
+variable "voice_enabled" {
+  description = "Crea el secreto de ElevenLabs para la voz en off (el valor se carga fuera de Terraform)."
+  type        = bool
+  default     = true
+}

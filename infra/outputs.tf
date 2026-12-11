@@ -35,3 +35,7 @@ output "anthropic_api_key_secret" {
   description = "Secreto donde se carga la ANTHROPIC_API_KEY (vacío si se usa Bedrock)."
   value       = one(aws_secretsmanager_secret.anthropic_api_key[*].name)
 }
+
+output "elevenlabs_api_key_secret" {
+  value = try(aws_secretsmanager_secret.elevenlabs_api_key[0].arn, null)
+}
