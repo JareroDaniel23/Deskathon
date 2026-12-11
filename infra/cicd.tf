@@ -7,6 +7,15 @@ variable "github_repo" {
   default     = "JareroDaniel23/Deskathon"
 }
 
+# GitHub con "sujetos inmutables" firma el token con los IDs numéricos del dueño y del repo:
+#   repo:JareroDaniel23@107593243/Deskathon@1492062469:ref:refs/heads/main
+# (gh api repos/<owner>/<repo>/actions/oidc/customization/sub → sub_claim_prefix). Se aceptan los dos formatos.
+variable "github_sub_prefix" {
+  description = "Prefijo inmutable del sujeto OIDC del repo (vacío si el repo usa el formato clásico)."
+  type        = string
+  default     = "repo:JareroDaniel23@107593243/Deskathon@1492062469"
+}
+
 variable "github_deploy_ref" {
   description = "Rama desde la que GitHub Actions puede desplegar."
   type        = string
@@ -33,7 +42,7 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:ref:${var.github_deploy_ref}"]
+      values   = compact(["repo:${var.github_repo}:ref:${var.github_deploy_ref}", var.github_sub_prefix == "" ? "" : "${var.github_sub_prefix}:ref:${var.github_deploy_ref}"])
     }
   }
 }
