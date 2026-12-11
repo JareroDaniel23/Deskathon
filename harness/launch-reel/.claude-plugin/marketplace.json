@@ -1,0 +1,5 @@
+{
+  "name": "launch-reel",
+  "owner": { "name": "Carlos Jarero" },
+  "plugins": [ { "name": "launch-reel", "source": "./", "description": "Video de lanzamiento vertical desde repo/URL con Remotion y storytelling." } ]
+}
