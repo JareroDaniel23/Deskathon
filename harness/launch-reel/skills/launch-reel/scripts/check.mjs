@@ -15,15 +15,15 @@ const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
 const hist = facts.history ? [facts.history.commits, facts.history.days, facts.history.first_commit, facts.history.first_message, ...(facts.history.milestones ?? []).flatMap((m) => [m.date, m.message])].map(String) : [];
 const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? "", ...hist, ...hist.flatMap((h) => h.split("-"))].join(" \n "));
 
-// 1. Estructura y ritmo (30–40 s con voz; el frame 0 ya muestra algo).
+// 1. Estructura y ritmo (45–55 s con voz; el frame 0 ya muestra algo).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);
 const total = Math.max(...shots.map((s) => s.from + s.dur));
 if (shots[0]?.from !== 0) errors.push("La primera toma debe empezar en 0 s (el frame 0 ya muestra al héroe).");
-if (total < 28 || total > 42) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: 30–40 s.`);
+if (total < 42 || total > 58) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: 45–55 s.`);
 for (const s of shots) s.text = Array.isArray(s.text) ? s.text : s.text ? [String(s.text)] : [];
 const vo = shots.map((s) => String(s.vo ?? "")).join(" ").trim();
 if (!vo) warns.push("Ninguna toma trae `vo`: el video va con voz en off (la frase del narrador en cada toma).");
-else if (vo.length < 280 || vo.length > 450) warns.push(`La voz suma ${vo.length} caracteres; para 30–40 s apunta a 330–430 (ElevenLabs habla ~12 por segundo).`);
+else if (vo.length < 420 || vo.length > 680) warns.push(`La voz suma ${vo.length} caracteres; para 45–55 s apunta a 480–620 (ElevenLabs habla ~12 por segundo).`);
 for (const s of shots) for (const n of String(s.vo ?? "").match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json. No se inventan cifras.`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);

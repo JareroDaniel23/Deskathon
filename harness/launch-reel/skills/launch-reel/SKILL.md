@@ -1,6 +1,6 @@
 ---
 name: launch-reel
-description: Crea un video de lanzamiento vertical (9:16, 30–40 s, con voz en off) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia propia de cada producto (sin plantilla). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
+description: Crea un video de lanzamiento vertical (9:16, 45–55 s, con voz en off) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia propia de cada producto (sin plantilla). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
 ---
 
 # launch-reel
@@ -36,7 +36,7 @@ Muestra progreso en una línea por paso: `① Hechos | …`, `② Marca | …`, 
 
 ## ③ Historia (`<p>/script.md`)
 
-**No hay fórmula.** Tú decides la historia de este producto con el repertorio de `references/craft.md` (léelo completo), las skills hermanas **story**, **backgrounds** y **motion-kit**, y los ejemplos de `references/examples/` (solo como nivel de oficio; nunca copies su estructura, texto ni datos). El video dura **30–40 s** y lo lleva una **voz en off**.
+**No hay fórmula.** Tú decides la historia de este producto con el repertorio de `references/craft.md` (léelo completo), las skills hermanas **story**, **backgrounds** y **motion-kit**, y los ejemplos de `references/examples/` (solo como nivel de oficio; nunca copies su estructura, texto ni datos). El video dura **45–55 s** y lo lleva una **voz en off**.
 
 Escribe en `script.md`:
 - **Espectador:** quién lo ve, qué ya sabe, qué duda tiene.
@@ -45,7 +45,7 @@ Escribe en `script.md`:
 - **Idea:** una sola imagen que solo este producto puede mostrar y que viaja por todo el video. Prueba de portabilidad: si cambiando el logo sirve para otra empresa, la idea está mal.
 - **Tomas:** tabla `| id | segundos | voz (lo que dice el narrador) | texto en pantalla | qué se ve (evidencia) | cámara y transición | sonido |`. La voz y el texto en pantalla van **entre comillas «»**, exactamente como saldrán. Cada afirmación cita su evidencia (frase de `facts.json` o captura).
 
-`<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "vo", "text": [...] }] }`. `vo` es la frase del narrador en esa toma (puede ir vacía en un respiro); `text` es lo que se lee en pantalla (puede ir vacío). El estudio genera la voz con ElevenLabs y **reajusta `from`/`dur` para que cada frase quepa**; la película siempre lee los tiempos de `story.json`. Voz: ElevenLabs habla en español ~12 caracteres por segundo; para 30–40 s escribe 330–430 caracteres en total (frases cortas, nada de relleno).
+`<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "vo", "text": [...] }] }`. `vo` es la frase del narrador en esa toma (puede ir vacía en un respiro); `text` es lo que se lee en pantalla (puede ir vacío). El estudio genera la voz con ElevenLabs y **reajusta `from`/`dur` para que cada frase quepa**; la película siempre lee los tiempos de `story.json`. Voz: ElevenLabs habla en español ~12 caracteres por segundo; para 45–55 s escribe 480–620 caracteres en total (frases cortas, nada de relleno).
 
 Idioma: todo el texto en pantalla va en **español** (o en el idioma que pida el usuario), aunque el README esté en inglés. Traduce las frases de `facts.json` con fidelidad (mismo sentido, mismas cifras; nada de exagerar). Se quedan tal cual: el nombre del producto, comandos (`bun install`), código y nombres de tecnologías (Node.js, Postgres). En `script.md`, junto a cada frase traducida, cita la original entre paréntesis como evidencia.
 

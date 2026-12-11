@@ -50,8 +50,8 @@ Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuent
       tools: WORK,
       prompt: `${common}
 Eres el Guionista y decides la historia. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/craft.md (repertorio: voz, transiciones, cámara, sonido), ${SKILL}/references/formats.md, ${SKILL}/references/story.md y ${plugin}/skills/story/SKILL.md. Mira las capturas de <p>/public/captures y lee <p>/facts.json y <p>/brand.json.
-No hay fórmula: cuenta qué hace este producto y por qué importa, en 30–40 s, con una voz en off y la UI real como prueba. Cada producto tiene su feel: tradúcelo en ritmo, cámara y transiciones. Si el video serviría para otra app cambiando el logo, empieza de nuevo.
-Escribe <p>/script.md (espectador, qué hace el producto, feel, idea, tabla de tomas con voz, texto en pantalla, evidencia, cámara/transición y sonido) y <p>/src/story.json con "vo" por toma (lo que dice el narrador; 330–430 caracteres en total: ElevenLabs habla ~12 por segundo, así el video queda en 30–40 s) y "text" (lo que se lee en pantalla, poco). Escribe en el idioma que diga el director (español por defecto; traducción fiel de facts.json; nombre, comandos y código tal cual).
+No hay fórmula: cuenta qué hace este producto y por qué importa, en 45–55 s, con una voz en off y la UI real como prueba. Cada producto tiene su feel: tradúcelo en ritmo, cámara y transiciones. Si el video serviría para otra app cambiando el logo, empieza de nuevo.
+Escribe <p>/script.md (espectador, qué hace el producto, feel, idea, tabla de tomas con voz, texto en pantalla, evidencia, cámara/transición y sonido) y <p>/src/story.json con "vo" por toma (lo que dice el narrador; 480–620 caracteres en total: ElevenLabs habla ~12 por segundo, así el video queda en 45–55 s) y "text" (lo que se lee en pantalla, poco). Escribe en el idioma que diga el director (español por defecto; traducción fiel de facts.json; nombre, comandos y código tal cual).
 Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de tomas en texto.`,
     },
     animador: {
@@ -88,7 +88,7 @@ Eres el Render. Ejecuta el render final de la sección ⑥ de ${SKILL}/SKILL.md 
 
 export const orchestratorPrompt = (plugin: string) => {
   const SKILL = `${plugin}/skills/launch-reel`;
-  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 30–40 s con voz en off, una historia propia de cada producto, nunca una plantilla) con el harness launch-reel (${SKILL}).
+  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 45–55 s con voz en off, una historia propia de cada producto, nunca una plantilla) con el harness launch-reel (${SKILL}).
 No escribes el video tú: delegas cada etapa a su subagente con la herramienta Agent, pasándole rutas absolutas (proyecto <p>, carpeta de referencias, repo, landing) y lo que pidió el usuario.
 El trabajo va en dos fases y cada mensaje te dice cuál hacer. Haz solo esa fase y termina.
 
