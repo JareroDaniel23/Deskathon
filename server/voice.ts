@@ -14,6 +14,7 @@ const API = 'https://api.elevenlabs.io';
 const KEY = () => process.env.ELEVENLABS_API_KEY ?? '';
 export const voiceEnabled = () => Boolean(KEY());
 export const VOICE_MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2';
+const VOICE_SPEED = Math.min(1.2, Math.max(0.7, Number(process.env.VOICE_SPEED) || 1.2)); // ritmo de anuncio (~16 caracteres por segundo)
 
 export type Voice = {voice_id: string; name: string; description: string; preview_url: string | null};
 
@@ -48,7 +49,7 @@ export async function speak(text: string, voiceId: string, prev: string, next: s
     method: 'POST',
     headers: {'xi-api-key': KEY(), 'Content-Type': 'application/json', Accept: 'audio/mpeg'},
     body: JSON.stringify({text, model_id: VOICE_MODEL, previous_text: prev || undefined, next_text: next || undefined,
-      voice_settings: {stability: 0.45, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true}}),
+      voice_settings: {stability: 0.35, similarity_boost: 0.8, style: 0.4, use_speaker_boost: true, speed: VOICE_SPEED}}),
   });
   if (!r.ok) throw Object.assign(new Error(`ElevenLabs no generó la voz (${r.status}): ${(await r.text()).slice(0, 200)}`), {status: 502});
   return Buffer.from(await r.arrayBuffer());
@@ -64,7 +65,7 @@ export async function narrate(p: string, voiceId: string, opts: {fake?: boolean}
   const dir = path.join(p, '.work/vo');
   mkdirSync(dir, {recursive: true});
   mkdirSync(path.join(p, 'public'), {recursive: true});
-  const LEAD = 0.18, GAP = 0.3, TAIL = 1.6; // entra la voz un poco después del corte; aire al final de cada frase
+  const LEAD = 0.1, GAP = 0.12, TAIL = 1.2; // entra la voz un poco después del corte; aire al final de cada frase
   let t = 0, chars = 0;
   const lines: {id: string; text: string; start: number; end: number; file: string}[] = [];
   for (const [i, s] of shots.entries()) {

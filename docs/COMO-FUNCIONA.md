@@ -1,6 +1,6 @@
 # Cómo funciona Deskathon Studio
 
-Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de lanzamiento de 45–55 s, con historia propia, la marca real de tu producto, voz en off y efectos de sonido. Lo hace un equipo de agentes que puedes ver trabajar en vivo.
+Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de lanzamiento de 30–40 s, con historia propia, la marca real de tu producto, voz en off y efectos de sonido. Lo hace un equipo de agentes que puedes ver trabajar en vivo.
 
 - Diagrama de arquitectura: [`docs/archify/studio.html`](archify/studio.html) (ábrelo en el navegador; cada nodo explica qué hace).
 - Contrato de la API: [`CONTRACTS.md`](../CONTRACTS.md).
@@ -59,7 +59,7 @@ Lo que es gusto (si se siente a plantilla, si cuenta qué hace el producto, si t
 
 ## 4. Voz y sonido
 
-1. El guionista escribe la voz de cada escena (`vo`, 480–620 caracteres en total; ElevenLabs habla ~12 por segundo en español).
+1. El guionista escribe la voz de cada escena (`vo`, 480–620 caracteres en total; ElevenLabs habla ~16 por segundo, voz a ritmo de anuncio en español).
 2. En la pantalla del guion editas voz y texto, y eliges entre 8 voces de ElevenLabs con muestra en español (o "Sin voz").
 3. Al aprobar, `server/voice.ts` graba una frase por escena con `eleven_multilingual_v2`, las mezcla (−16 LUFS) en `public/vo.mp3` y reacomoda los tiempos de cada escena a lo que dura su frase.
 4. El animador corta al ritmo de esa voz y coloca efectos del paquete de 130 (`sfx.mjs pick`), uno por evento con causa.

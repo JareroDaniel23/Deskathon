@@ -15,15 +15,24 @@ const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
 const hist = facts.history ? [facts.history.commits, facts.history.days, facts.history.first_commit, facts.history.first_message, ...(facts.history.milestones ?? []).flatMap((m) => [m.date, m.message])].map(String) : [];
 const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? "", ...hist, ...hist.flatMap((h) => h.split("-"))].join(" \n "));
 
-// 1. Estructura y ritmo (45–55 s con voz; el frame 0 ya muestra algo).
+// 1. Estructura y ritmo (30–40 s con voz; el frame 0 ya muestra algo).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);
 const total = Math.max(...shots.map((s) => s.from + s.dur));
 if (shots[0]?.from !== 0) errors.push("La primera toma debe empezar en 0 s (el frame 0 ya muestra al héroe).");
-if (total < 42 || total > 58) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: 45–55 s.`);
+if (total < 27 || total > 44) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: 30–40 s.`);
+if (shots.length < 12) warns.push(`Solo ${shots.length} planos: el pitch pide 14–20 (uno cada 1.5–2.5 s). Parte la voz en pedazos de ≤ 35 caracteres por toma.`);
+const beats = new Set(shots.map((s) => s.beat));
+for (const need of ["Gancho", "Giro", "Cierre"]) if (![...beats].some((b) => norm(String(b ?? "")).startsWith(norm(need)))) warns.push(`Falta el beat «${need}» (arco: Gancho → Giro → Prueba×N → Clímax → Cierre).`);
+for (const s of shots) if (String(s.vo ?? "").length > 45) warns.push(`«${s.id}»: la voz de esta toma tiene ${String(s.vo).length} caracteres; parte la frase en varias tomas (≤ 35) para que el plano no se alargue.`);
 for (const s of shots) s.text = Array.isArray(s.text) ? s.text : s.text ? [String(s.text)] : [];
 const vo = shots.map((s) => String(s.vo ?? "")).join(" ").trim();
 if (!vo) warns.push("Ninguna toma trae `vo`: el video va con voz en off (la frase del narrador en cada toma).");
-else if (vo.length < 420 || vo.length > 680) warns.push(`La voz suma ${vo.length} caracteres; para 45–55 s apunta a 480–620 (ElevenLabs habla ~12 por segundo).`);
+else if (vo.length < 420 || vo.length > 680) warns.push(`La voz suma ${vo.length} caracteres; para 30–40 s apunta a 480–620 (ElevenLabs habla ~16 por segundo).`);
+if (vo) {
+  const name = String(facts.name || facts.meta?.name || "").trim();
+  const head = vo.slice(0, 170).toLowerCase();
+  if (name && !head.includes(name.toLowerCase())) errors.push(`Es un pitch: la voz debe nombrar «${name}» y decir qué es en los primeros ~10 s (primeros 170 caracteres). Hoy no aparece.`);
+}
 for (const s of shots) for (const n of String(s.vo ?? "").match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json. No se inventan cifras.`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);
@@ -31,7 +40,7 @@ for (let i = 1; i < shots.length; i++) {
 }
 
 for (const s of shots) {
-  if (s.dur > 6) warns.push(`«${s.id}» dura ${s.dur} s: más de 6 s sin un cambio interno se vuelve lento.`);
+  if (s.dur > 3.6) warns.push(`«${s.id}» dura ${s.dur} s: más de 3.5 s necesita un cambio interno cada ≤ 2.5 s o partirse.`);
   const chars = s.text.join(" ").length;
   const need = Math.max(0.5, 0.06 * chars) + 0.5; // entrada + lectura
   if (s.dur < need) warns.push(`«${s.id}»: ${chars} caracteres necesitan ≥ ${need.toFixed(1)} s en pantalla (tiene ${s.dur}). Quita palabras antes que estirar.`);
@@ -70,12 +79,20 @@ for (const [f, code] of src) {
 }
 
 const film = src.find(([f]) => /Film\.tsx$/.test(f))?.[1] ?? "";
+if (film) {
+  const shotsInFilm = [...film.matchAll(/<Shot\b([^>]*)>/g)].map((m) => (m[1].match(/enter="(\w+)"/) ?? [, "cut"])[1]);
+  if (!shotsInFilm.length && !/<World\b/.test(film)) warns.push("Film.tsx no usa <Shot> (src/pitch.tsx) ni <World>: parece una plantilla de láminas. Ver SKILL.md ④.");
+  for (let i = 1; i < shotsInFilm.length; i++) if (shotsInFilm[i] !== "cut" && shotsInFilm[i] === shotsInFilm[i - 1]) warns.push(`Dos planos seguidos entran igual («${shotsInFilm[i]}», planos ${i} y ${i + 1}): cambia una entrada.`);
+  const kinds = new Set(shotsInFilm);
+  if (shotsInFilm.length && kinds.size < 4) warns.push(`Solo ${kinds.size} tipo(s) de entrada (${[...kinds].join(", ")}): usa al menos 4 entre cut, whip*, iris, zoomIn, flip, wipe.`);
+  if (!/<Morph\b/.test(film) && !shotsInFilm.includes("flip")) warns.push("Falta una transformación: un Morph (el último objeto de un plano se vuelve el primero del siguiente) o un flip cuyo reverso sea el producto.");
+}
 if (film && vo && !/<Voice\b/.test(film)) errors.push("Film.tsx no tiene <Voice /> (kit/audio.tsx): la voz en off no sonaría.");
 const saas = ["LiquidEther", "GridField", "Beam", "Bento", "Shine"].filter((n) => new RegExp(`<${n}\\b`).test(film));
-if (false) warns.push(`Solo ${saas.length} gráfico(s) de SaaS de kit/saas.tsx (${saas.join(", ") || "ninguno"}): usa 2–3 con causa (LiquidEther en el giro o el cierre, GridField en el clic, Beam en la tarjeta que importa, Bento para capacidades, Shine en el nombre).`);
+if (film && saas.length < 2) warns.push(`Solo ${saas.length} gráfico(s) de SaaS de kit/saas.tsx (${saas.join(", ") || "ninguno"}): usa 2–3 con causa (LiquidEther en el giro o el cierre, GridField en el clic, Beam en la tarjeta que importa, Bento para capacidades, Shine en el nombre).`);
 if ((film.match(/<LiquidEther\b/g) ?? []).length > 2) warns.push("LiquidEther en más de 2 planos: se vuelve adorno. Déjalo en el giro o el cierre.");
 const energy = ["Fly", "Squash", "Morph", "Stamp", "Odometer", "Slam", "shakeAt"].filter((n) => new RegExp(`\\b${n}\\b`).test(film));
-if (false) warns.push(`Poco movimiento con causa: solo ${energy.length} pieza(s) de kit/energy.tsx (${energy.join(", ") || "ninguna"}). Los mensajes llegan (Fly), los botones se presionan, lo pagado se voltea.`);
+if (film && energy.length < 3) warns.push(`Poco movimiento con causa: solo ${energy.length} pieza(s) de kit/energy.tsx (${energy.join(", ") || "ninguna"}). Los mensajes llegan (Fly), los botones se presionan, lo pagado se voltea.`);
 // Adornos que se vuelven "AI slop" cuando no tienen causa en el producto.
 const count = (re) => (film.match(re) ?? []).length;
 const slop = [[/<Burst\b/g, 1, "Burst (rayos)"], [/<Confetti\b/g, 1, "Confetti"], [/<Flash\b/g, 1, "Flash"], [/<Marquee\b/g, 0, "Marquee (cinta de texto decorativa)"], [/<Ring\b/g, 2, "Ring"], [/soft=\{false\}/g, 1, "Slam de golpe"]];

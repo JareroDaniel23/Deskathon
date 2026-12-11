@@ -1,10 +1,12 @@
-# Oficio: repertorio para un video de producto con voz (45–55 s)
+# Oficio: repertorio para un video de producto con voz (30–40 s)
+
+**Es un pitch: en los primeros 10 s la voz dice el dolor y nombra el producto diciendo qué es** (quien lo ve debe poder explicarlo con lo que oyó en esos 10 s). Después, 2 o 3 pruebas en la UI real, y el cierre. Nada de introducciones atmosféricas antes de decir de qué se trata.
 
 Esto no es una plantilla: es el repertorio del que eliges. El video lo decides tú (Opus) a partir del producto: qué hace, para quién, cómo se siente su marca. Si al terminar el video serviría para otra app cambiando el logo, está mal.
 La meta no es esconder la IA: es que se note el criterio. Ni circo ni sutilezas. (Base: la gramática de motion del taller de videos de Carlos.)
 
 ## La historia la lleva la voz
-- El narrador cuenta **qué hace el producto y por qué importa** en 45–55 s. Escribe como habla una persona, no como un anuncio: frases cortas, presente, tú. Una idea por frase.
+- El narrador cuenta **qué hace el producto y por qué importa** en 30–40 s. Escribe como habla una persona, no como un anuncio: frases cortas, presente, tú. Una idea por frase.
 - La pantalla **no repite la voz**: muestra la prueba (la UI real, el número, el gesto). El texto en pantalla es poco y solo cuando suma (un dato, una palabra clave, el nombre, el llamado).
 - Estructura: la que pida este producto. Opciones (elige o mezcla, no las recorras todas): observación y contraste · pregunta y demostración · antes y después · un día con alguien · el proceso de cómo funciona · la historia de cómo se construyó · el código que se vuelve producto.
 

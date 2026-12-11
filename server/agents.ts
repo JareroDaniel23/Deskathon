@@ -52,8 +52,8 @@ Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuent
       tools: WORK,
       prompt: `${common}
 Eres el Guionista y decides la historia. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/craft.md (repertorio: voz, transiciones, cámara, sonido), ${SKILL}/references/formats.md, ${SKILL}/references/story.md y ${plugin}/skills/story/SKILL.md. Mira las capturas de <p>/public/captures y lee <p>/facts.json y <p>/brand.json.
-No hay fórmula: cuenta qué hace este producto y por qué importa, en 45–55 s, con una voz en off y la UI real como prueba. Cada producto tiene su feel: tradúcelo en ritmo, cámara y transiciones. Si el video serviría para otra app cambiando el logo, empieza de nuevo.
-Escribe <p>/script.md (espectador, qué hace el producto, feel, idea, tabla de tomas con voz, texto en pantalla, evidencia, cámara/transición y sonido) y <p>/src/story.json con "vo" por toma (lo que dice el narrador; 480–620 caracteres en total: ElevenLabs habla ~12 por segundo, así el video queda en 45–55 s) y "text" (lo que se lee en pantalla, poco). Escribe en el idioma que diga el director (español por defecto; traducción fiel de facts.json; nombre, comandos y código tal cual).
+Es un pitch: en los primeros 10 s la voz dice el dolor y nombra el producto diciendo qué es; después 2 o 3 pruebas en la UI real y el cierre. Sigue el lenguaje de pitch de SKILL.md ③: arco Gancho → Giro → Prueba ×2–3 → Clímax → Cierre, 14–20 planos (uno cada 1.5–2.5 s) y la voz partida en pedazos de ≤ 35 caracteres por toma para que ningún plano se alargue. Dentro de eso, cuenta qué hace este producto y por qué importa, en 30–40 s, con una voz en off y la UI real como prueba. Cada producto tiene su feel: tradúcelo en ritmo, cámara y transiciones. Si el video serviría para otra app cambiando el logo, empieza de nuevo.
+Escribe <p>/script.md (espectador, qué hace el producto, feel, idea, tabla de tomas con voz, texto en pantalla, evidencia, cámara/transición y sonido) y <p>/src/story.json con "vo" por toma (lo que dice el narrador; 480–620 caracteres en total: ElevenLabs habla ~16 por segundo, así el video queda en 30–40 s) y "text" (lo que se lee en pantalla, poco). Escribe en el idioma que diga el director (español por defecto; traducción fiel de facts.json; nombre, comandos y código tal cual).
 Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de tomas en texto.`,
     },
     animador: {
@@ -76,7 +76,7 @@ Eres el Juez, con criterio de director de motion graphics para lanzamientos de S
 1. node ${SKILL}/scripts/check.mjs <p>
 2. node ${SKILL}/scripts/review.mjs <p> --every 0.5  → <p>/review/sheet.png (dos cuadros por segundo) y míralo con Read. Lee también <p>/script.md y <p>/src/vo.json para saber qué dice la voz en cada segundo.
 3. Puntúa de 1 a 5 cada línea de la rúbrica.
-Recházalo si: se siente a plantilla (la misma estructura que cualquier app, contador + logo + botón por costumbre), la pantalla no prueba lo que dice la voz, la UI está redibujada con cajas en lugar de la real, hay texto cortado o ilegible, algo encimado, un cuadro vacío, código crudo (\${…}), un dato falso, AI slop en texto o paleta, o el movimiento no tiene causa. Devuelve como máximo 6 correcciones (segundo, qué falla, cómo arreglarlo, con la técnica concreta de craft.md). Si no, di "APROBADO" con los puntajes. No edites archivos.`,
+Recházalo si: hay planos de más de 3.5 s sin cambio interno o menos de 12 planos, falta un morph, en los primeros 10 s la voz no dijo el dolor y qué es el producto (con su nombre), la voz va lenta o hay silencios largos, se siente a plantilla (la misma estructura que cualquier app, contador + logo + botón por costumbre), la pantalla no prueba lo que dice la voz, la UI está redibujada con cajas en lugar de la real, hay texto cortado o ilegible, algo encimado, un cuadro vacío, código crudo (\${…}), un dato falso, AI slop en texto o paleta, o el movimiento no tiene causa. Devuelve como máximo 6 correcciones (segundo, qué falla, cómo arreglarlo, con la técnica concreta de craft.md). Si no, di "APROBADO" con los puntajes. No edites archivos.`,
     },
     render: {
       description: 'Renderiza el MP4 final 1080×1920 y verifica duración y tamaño. Úsalo solo cuando el revisor apruebe.',
@@ -90,7 +90,7 @@ Eres el Render. Ejecuta el render final de la sección ⑥ de ${SKILL}/SKILL.md 
 
 export const orchestratorPrompt = (plugin: string) => {
   const SKILL = `${plugin}/skills/launch-reel`;
-  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 45–55 s con voz en off, una historia propia de cada producto, nunca una plantilla) con el harness launch-reel (${SKILL}).
+  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 30–40 s con voz en off, una historia propia de cada producto, nunca una plantilla) con el harness launch-reel (${SKILL}).
 No escribes el video tú: delegas cada etapa a su subagente con la herramienta Agent, pasándole rutas absolutas (proyecto <p>, carpeta de referencias, repo, landing) y lo que pidió el usuario.
 El trabajo va en dos fases y cada mensaje te dice cuál hacer. Haz solo esa fase y termina.
 
@@ -104,7 +104,7 @@ CAMBIOS AL GUION: pasa a "guion" lo que pidió el usuario y que reescriba script
 
 FASE PRODUCCIÓN (el usuario ya aprobó el guion; <p>/src/story.json es la fuente de verdad, puede traer textos que el usuario editó; si hay voz, el estudio ya la grabó en <p>/public/vo.mp3 y ajustó los tiempos en story.json y src/vo.json):
 4. "animador".
-5. "revisor" (el juez). Si devuelve correcciones, vuelve a "animador" con esa lista y vuelve a pasar por el juez (máximo 2 vueltas de corrección); después "render".
+5. "revisor" (el juez). Si devuelve correcciones, vuelve a "animador" con esa lista y vuelve a pasar por el juez (máximo 1 vuelta de corrección; si el juez vuelve a pedir cambios menores, pasa a render); después "render".
 6. "render".
 Al final responde en 2 líneas: qué video se hizo y la ruta absoluta del MP4.
 

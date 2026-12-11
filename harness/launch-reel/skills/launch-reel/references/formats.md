@@ -1,4 +1,4 @@
-# Formatos (45–55 s, vertical 9:16, con voz en off)
+# Formatos (30–40 s, vertical 9:16, con voz en off)
 
 Los formatos son **puntos de partida, no plantillas**: dicen qué material usar, no cómo ordenar los planos. La estructura, la cámara y las transiciones las decides tú con `references/craft.md`. Todos usan solo datos reales: frases de `facts.json`, la captura de la landing, `facts.history` y `facts.code`. Si un formato no tiene su material, dilo y usa otro.
 
