@@ -1,0 +1,69 @@
+variable "region" {
+  description = "Región de AWS (debe tener Claude en Bedrock si model_provider = bedrock)."
+  type        = string
+  default     = "us-east-2"
+}
+
+variable "project" {
+  description = "Prefijo de todos los recursos."
+  type        = string
+  default     = "deskathon-studio"
+}
+
+variable "image_tag" {
+  description = "Tag de la imagen en ECR que corre el servicio."
+  type        = string
+  default     = "latest"
+}
+
+variable "task_cpu" {
+  description = "CPU de la tarea Fargate (Chromium + Remotion necesitan 4 vCPU)."
+  type        = number
+  default     = 4096
+}
+
+variable "task_memory" {
+  description = "Memoria de la tarea Fargate en MiB."
+  type        = number
+  default     = 16384
+}
+
+variable "desired_count" {
+  description = "Tareas encendidas. 1 = un video a la vez (CONTRACTS.md); 0 = apagado sin destruir."
+  type        = number
+  default     = 1
+}
+
+variable "model_provider" {
+  description = "Cómo llama Claude Code a los modelos: bedrock (rol de la tarea, sin llaves) o api_key (secreto ANTHROPIC_API_KEY)."
+  type        = string
+  default     = "bedrock"
+  validation {
+    condition     = contains(["bedrock", "api_key"], var.model_provider)
+    error_message = "model_provider debe ser bedrock o api_key."
+  }
+}
+
+variable "model_env" {
+  description = "Variables opcionales de modelo para Claude Code (p. ej. ANTHROPIC_DEFAULT_SONNET_MODEL con un inference profile de Bedrock)."
+  type        = map(string)
+  default     = {}
+}
+
+variable "max_budget_usd" {
+  description = "Tope de gasto en modelo por video (--max-budget-usd)."
+  type        = number
+  default     = 5
+}
+
+variable "monthly_budget_usd" {
+  description = "Alerta de gasto mensual de la cuenta para este proyecto."
+  type        = number
+  default     = 100
+}
+
+variable "alert_email" {
+  description = "Correo para las alertas de presupuesto. Vacío = sin alerta."
+  type        = string
+  default     = ""
+}
