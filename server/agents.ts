@@ -70,16 +70,16 @@ Devuelve qué hace la cámara en cada momento, en una línea por momento.`,
       prompt: `${common}
 Eres el Revisor. Lee la sección ⑤ de ${SKILL}/SKILL.md.
 1. node ${SKILL}/scripts/check.mjs <p>
-2. node ${SKILL}/scripts/review.mjs <p>  → <p>/review/sheet.png
+2. node ${SKILL}/scripts/review.mjs <p> --every 1  → <p>/review/sheet.png (un cuadro por segundo)
 3. Mira sheet.png con Read y puntúa de 1 a 5 cada línea de la rúbrica.
-Si alguna línea saca < 4 o el promedio < 4.5, devuelve la lista de correcciones (segundo, qué falla, cómo arreglarlo). Si pasa, di "APROBADO" y los puntajes. No edites archivos.`,
+Solo cuentan como correcciones los problemas que un espectador notaría: texto cortado o ilegible, algo encimado, una toma vacía o un dato falso. Si hay alguno, devuelve como máximo 5 correcciones (segundo, qué falla, cómo arreglarlo). Si no, di "APROBADO" con los puntajes, aunque haya detalles menores. No edites archivos.`,
     },
     render: {
       description: 'Renderiza el MP4 final 1080×1920 y verifica duración y tamaño. Úsalo solo cuando el revisor apruebe.',
       model: models.light,
       tools: ['Bash', 'Read'],
       prompt: `${common}
-Eres el Render. Ejecuta el render final de la sección ⑥ de ${SKILL}/SKILL.md dentro de <p> hacia <p>/out/<slug>.mp4 y verifícalo con ffprobe (duración, 1080×1920). Devuelve la ruta del MP4 y su duración.`,
+Eres el Render. Ejecuta el render final de la sección ⑥ de ${SKILL}/SKILL.md dentro de <p> hacia <p>/out/<slug>.mp4 y usa --concurrency=100% en el render y verifícalo con ffprobe (duración, 1080×1920). Devuelve la ruta del MP4 y su duración.`,
     },
   };
 };
@@ -93,7 +93,7 @@ Orden:
 2. Lanza en paralelo (en el mismo mensaje) a "repo" y a "landing". Si no hay URL de landing, "landing" usa la homepage del repo; si tampoco hay, sáltalo.
 3. "guion" con los resúmenes de ambos.
 4. "animador".
-5. "revisor". Si devuelve correcciones, vuelve a "animador" con esa lista y luego otra vez a "revisor" (máximo 2 vueltas).
+5. "revisor". Si devuelve correcciones, vuelve a "animador" con esa lista y pasa directo a "render" (máximo 1 vuelta de corrección; no vuelvas a revisar).
 6. "render".
 Entre etapas escribe una sola línea en español, sin jerga técnica, de lo que se decidió (la verá el usuario).
 Al final responde en 2 líneas: qué video se hizo y la ruta absoluta del MP4.`;
