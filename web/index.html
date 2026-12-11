@@ -15,7 +15,8 @@
     <li data-step="2"><span>Tu página</span></li>
     <li data-step="3"><span>La idea</span></li>
     <li data-step="4"><span>El equipo</span></li>
-    <li data-step="5"><span>Producción</span></li>
+    <li data-step="5"><span>Tu guion</span></li>
+    <li data-step="6"><span>Tu video</span></li>
   </ol>
 </header>
 
@@ -73,10 +74,10 @@
       <fieldset class="step" data-step="4" hidden>
         <legend class="sr-only">El equipo</legend>
         <h1>Este es tu equipo.</h1>
-        <p class="lead">Un director reparte el trabajo entre seis especialistas. Dos arrancan al mismo tiempo, y el revisor puede regresar trabajo al animador.</p>
+        <p class="lead">Un director reparte el trabajo entre seis especialistas. Primero escriben tu guion en un par de minutos; lo revisas, eliges un estilo y hasta entonces lo animan.</p>
         <ol class="crew" id="crew"></ol>
         <dl class="recap" id="recap"></dl>
-        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" id="submit" type="submit">Crear mi video</button></div>
+        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" id="submit" type="submit">Escribir mi guion</button></div>
         <p class="form-msg" id="formMsg" role="alert"></p>
       </fieldset>
     </form>
@@ -90,6 +91,34 @@
       <div class="meter" aria-hidden="true"><i id="bar"></i></div>
       <ol class="timeline" id="timeline"></ol>
       <p class="director" id="director"></p>
+    </section>
+
+    <section class="script" id="script" hidden>
+      <h1>Tu historia, antes de animarla.</h1>
+      <p class="lead" id="idea"></p>
+      <ol class="scenes" id="scenes" aria-label="Escenas del guion"></ol>
+      <form id="rescript" class="rescript">
+        <p class="label">¿Le cambiamos algo a la historia?</p>
+        <div class="chips" data-target="rescriptMsg">
+          <button type="button">Que el gancho sea más directo</button>
+          <button type="button">Menos texto en pantalla</button>
+          <button type="button">Que el cierre invite a probarlo</button>
+        </div>
+        <div class="inline">
+          <input id="rescriptMsg" type="text" maxlength="800" placeholder="O dilo con tus palabras" aria-label="Cambio a la historia">
+          <button class="ghost" type="submit">Reescribir</button>
+        </div>
+        <p class="form-msg" id="rescriptErr" role="alert"></p>
+      </form>
+      <fieldset class="styles">
+        <legend class="label">Elige el estilo</legend>
+        <label class="style"><input type="radio" name="style" value="plano" checked><span class="mini mini-plano" aria-hidden="true"><i></i><i></i><i></i></span><strong>Plano secuencia</strong><small>Un solo mundo; la cámara viaja de un lugar a otro.</small></label>
+        <label class="style"><input type="radio" name="style" value="producto"><span class="mini mini-producto" aria-hidden="true"><i></i><i></i></span><strong>Producto de cerca</strong><small>Primeros planos de tu interfaz real y cortes rápidos.</small></label>
+        <label class="style"><input type="radio" name="style" value="tipografia"><span class="mini mini-tipografia" aria-hidden="true"><i>Ya</i><i>cayó</i></span><strong>Tipografía</strong><small>Tus frases en grande, al ritmo, con tus fuentes.</small></label>
+      </fieldset>
+      <div class="nav"><button class="cta" type="button" id="approve">Animar mi video</button></div>
+      <p class="hint">Animar, revisar y renderizar toma unos 8 a 12 minutos.</p>
+      <p class="form-msg" id="approveErr" role="alert"></p>
     </section>
 
     <section class="done" id="done" hidden>

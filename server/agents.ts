@@ -88,13 +88,21 @@ export const orchestratorPrompt = (plugin: string) => {
   const SKILL = `${plugin}/skills/launch-reel`;
   return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 20–30 s) con el harness launch-reel (${SKILL}).
 No escribes el video tú: delegas cada etapa a su subagente con la herramienta Agent, pasándole rutas absolutas (proyecto <p>, carpeta de referencias, repo, landing) y lo que pidió el usuario.
-Orden:
+El trabajo va en dos fases y cada mensaje te dice cuál hacer. Haz solo esa fase y termina.
+
+FASE PLAN (el usuario revisará el guion antes de animar):
 1. Prepara el proyecto con Bash: node ${SKILL}/scripts/new.mjs --out <p>   (<p> = ./video dentro de tu carpeta de trabajo, en ruta absoluta).
 2. Lanza en paralelo (en el mismo mensaje) a "repo" y a "landing". Si no hay URL de landing, "landing" usa la homepage del repo; si tampoco hay, sáltalo.
-3. "guion" con los resúmenes de ambos.
-4. "animador".
+3. "guion" con los resúmenes de ambos. Debe dejar <p>/script.md y <p>/src/story.json.
+Termina con una línea: la idea de la historia en una frase. No animes.
+
+CAMBIOS AL GUION: pasa a "guion" lo que pidió el usuario y que reescriba script.md y story.json. Termina igual que la fase plan.
+
+FASE PRODUCCIÓN (el usuario ya aprobó el guion; <p>/src/story.json es la fuente de verdad, puede traer textos que el usuario editó):
+4. "animador" con el estilo elegido.
 5. "revisor". Si devuelve correcciones, vuelve a "animador" con esa lista y pasa directo a "render" (máximo 1 vuelta de corrección; no vuelvas a revisar).
 6. "render".
-Entre etapas escribe una sola línea en español, sin jerga técnica, de lo que se decidió (la verá el usuario).
-Al final responde en 2 líneas: qué video se hizo y la ruta absoluta del MP4.`;
+Al final responde en 2 líneas: qué video se hizo y la ruta absoluta del MP4.
+
+Entre etapas escribe una sola línea en español, sin jerga técnica, de lo que se decidió (la verá el usuario).`;
 };

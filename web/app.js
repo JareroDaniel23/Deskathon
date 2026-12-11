@@ -40,7 +40,7 @@
     step = n;
     document.body.dataset.step = n;
     $$('.step').forEach((f) => { f.hidden = +f.dataset.step !== n; });
-    $$('#rail li').forEach((li) => { const k = +li.dataset.step; li.classList.toggle('now', k === n); li.classList.toggle('past', k < n); });
+    setRail(n);
     if (n === 4) fillTeam();
     const field = $(`.step[data-step="${n}"] input:not([type=file]), .step[data-step="${n}"] textarea`);
     if (field && n < 5) setTimeout(() => field.focus({preventScroll: true}), 60);
@@ -108,7 +108,8 @@
     el.textContent = msg;
     el.previousElementSibling?.querySelector('input')?.focus();
   }
-  const setBusy = (on) => { $('#submit').disabled = on; $('#submit').textContent = on ? 'Armando tu equipo…' : 'Crear mi video'; };
+  const setBusy = (on) => { $('#submit').disabled = on; $('#submit').textContent = on ? 'Armando tu equipo…' : 'Escribir mi guion'; };
+  const setRail = (now) => $$('#rail li').forEach((li) => { const k = +li.dataset.step; li.classList.toggle('now', k === now); li.classList.toggle('past', k < now); });
 
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -133,10 +134,9 @@
     jobId = id; lastStatus = null;
     history.replaceState(null, '', `#${id}`);
     es?.close();
-    $('#form').hidden = true; $('#done').hidden = true; $('#prod').hidden = false;
+    $('#form').hidden = true; $('#done').hidden = true; $('#script').hidden = true; $('#prod').hidden = false;
     setView('prod');
-    $$('#rail li').forEach((li) => { li.classList.toggle('past', +li.dataset.step < 5); li.classList.toggle('now', li.dataset.step === '5'); });
-    show('wait');
+    show($('#phone').dataset.show === 'sample' ? 'wait' : $('#phone').dataset.show);
     es = new EventSource(`/api/jobs/${id}/events`);
     es.onmessage = (ev) => render(JSON.parse(ev.data));
     es.addEventListener('done', () => es.close());
@@ -146,13 +146,15 @@
   function render(s) {
     if (s.status === 'running' && lastStatus !== 'running') { startedAt = Date.now() - (s.metrics?.elapsed_ms || 0); tickClock(); }
     lastStatus = s.status;
+    setRail(s.phase === 'produce' ? 6 : 5);
+    if (s.status === 'awaiting_approval') { stopClock(); renderPhone(s.artifacts || {}); return showScript(s); }
     const pct = Math.round((s.progress || 0) * 100);
     $('#bar').style.width = pct + '%';
 
     const running = TEAM.filter((t) => s.agents.some((a) => a.type === t.type && a.status === 'running')).map((t) => t.label);
     $('#statusTitle').textContent =
       s.status === 'failed' ? 'No se pudo terminar el video' :
-      running.length ? running.join(' y ') : (s.agents.length ? 'El director decide el siguiente paso' : 'Preparando tu proyecto');
+      running.length ? running.join(' y ') : s.phase === 'plan' ? (s.agents.length ? 'El director arma tu guion' : 'Preparando tu proyecto') : 'El director decide el siguiente paso';
     $('#statusSub').textContent = s.status === 'failed' ? (s.error?.message || 'Algo falló.') : `${pct}% · ${s.stages.find((x) => x.id === s.stage)?.label || 'Empezando'}`;
 
     $('#timeline').innerHTML = TEAM.map((t) => {
@@ -188,6 +190,7 @@
     if ($('#pPalette').dataset.html !== pal) { $('#pPalette').innerHTML = pal; $('#pPalette').dataset.html = pal; $('#pPalette').style.setProperty('--n', a.palette?.length || 5); }
     const story = (a.scenes || []).map((x, i) => `<li style="--i:${i}"><div><strong>${esc(x.headline)}</strong>${x.beat ? `<small>${esc(x.beat)}</small>` : ''}</div></li>`).join('');
     if ($('#pStory').dataset.html !== story) { $('#pStory').innerHTML = story; $('#pStory').dataset.html = story; }
+    if (document.body.dataset.view === 'script') return;
     const what = a.sheet_url ? 'sheet' : a.scenes?.length ? 'story' : a.palette?.length ? 'palette' : a.capture_url ? 'capture' : 'wait';
     if ($('#phone').dataset.show !== what && $('#phone').dataset.show !== 'final') show(what);
   }
@@ -211,6 +214,54 @@
     if (!reduce) v.play().catch(() => {});
   }
 
+  // ---------- tu guion ----------
+  const range = (sc) => (sc.from != null && sc.dur != null ? `${(+sc.from).toFixed(1)}–${(+sc.from + +sc.dur).toFixed(1)} s` : '');
+  function showScript(s) {
+    const a = s.artifacts || {};
+    $('#prod').hidden = true; $('#done').hidden = true; $('#script').hidden = false;
+    setView('script');
+    $('#idea').textContent = a.idea || 'Así va a contar tu producto el video. Edita cualquier frase antes de animar.';
+    const key = JSON.stringify(a.scenes);
+    if ($('#scenes').dataset.key !== key) {
+      $('#scenes').dataset.key = key;
+      $('#scenes').innerHTML = (a.scenes || []).map((sc) => `<li data-id="${esc(sc.id)}" data-orig="${esc(sc.headline)}"><span class="when"><b>${esc(sc.beat || '')}</b><span>${range(sc)}</span></span><input type="text" maxlength="140" value="${esc(sc.headline)}" aria-label="Texto de la escena ${esc(sc.id)}"></li>`).join('');
+    }
+    syncStory();
+    show('story');
+    $('#caption').textContent = 'Edita cualquier frase: aquí ves cómo queda la historia.';
+    $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video';
+  }
+  const editedScenes = () => $$('#scenes li').map((li) => ({id: li.dataset.id, headline: li.querySelector('input').value.trim(), beat: li.querySelector('.when b').textContent}));
+  function syncStory() {
+    $('#pStory').innerHTML = editedScenes().map((x, i) => `<li style="--i:${i}"><div><strong>${esc(x.headline)}</strong><small>${esc(x.beat)}</small></div></li>`).join('');
+    $('#pStory').dataset.html = '';
+  }
+  $('#scenes').addEventListener('input', (e) => {
+    const li = e.target.closest('li'); if (!li) return;
+    li.classList.toggle('edited', e.target.value.trim() !== li.dataset.orig);
+    syncStory();
+  });
+  $('#rescript').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('#rescriptMsg').value.trim();
+    $('#rescriptErr').textContent = '';
+    if (!msg) { $('#rescriptErr').textContent = 'Elige un cambio o escríbelo.'; return; }
+    const res = await fetch(`/api/jobs/${jobId}/script`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: msg})}).catch(() => null);
+    const body = await res?.json().catch(() => ({}));
+    if (!res?.ok) { $('#rescriptErr').textContent = body?.error?.message || 'No pude pedir el cambio.'; return; }
+    $('#rescriptMsg').value = '';
+    follow(jobId);
+  });
+  $('#approve').addEventListener('click', async () => {
+    $('#approveErr').textContent = '';
+    $('#approve').disabled = true; $('#approve').textContent = 'Llamando al animador…';
+    const style = $('input[name="style"]:checked')?.value || 'plano';
+    const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({style, scenes: editedScenes()})}).catch(() => null);
+    const body = await res?.json().catch(() => ({}));
+    if (!res?.ok) { $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video'; $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return; }
+    follow(jobId);
+  });
+
   // ---------- cambios ----------
   $('#revise').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -227,7 +278,7 @@
 
   $('#again').addEventListener('click', () => {
     es?.close(); jobId = null; history.replaceState(null, '', location.pathname);
-    $('#done').hidden = true; $('#prod').hidden = true; $('#form').hidden = false;
+    $('#done').hidden = true; $('#prod').hidden = true; $('#script').hidden = true; $('#form').hidden = false;
     $('#video').pause(); $('#form').reset(); images = []; renderThumbs(); stopClock();
     setView('brief'); show('sample'); go(1);
   });

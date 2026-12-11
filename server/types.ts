@@ -19,14 +19,17 @@ export type AgentNode = {
 
 export type Snapshot = {
   job_id: string;
-  status: 'queued' | 'running' | 'succeeded' | 'failed';
+  status: 'queued' | 'running' | 'awaiting_approval' | 'succeeded' | 'failed';
+  /** plan: investigar + guion (se detiene para que apruebes). produce: animar, revisar, renderizar. */
+  phase: 'plan' | 'produce';
+  style: string | null;
   stage: StageId;
   progress: number;
   stages: {id: StageId; label: string; status: Status; ms: number | null}[];
   brief?: {repo: string; landing_url: string | null; prompt: string | null; images: number};
   agents: AgentNode[];
   log: {t: number; stage: StageId | 'main'; agent?: string; msg: string}[];
-  artifacts: {format_chosen: 'launch_30'; scenes: {id: string; headline: string; beat?: string | null}[]; sheet_url: string | null; capture_url: string | null; palette: {name: string; value: string}[]};
+  artifacts: {format_chosen: 'launch_30'; scenes: {id: string; headline: string; beat?: string | null; from?: number | null; dur?: number | null}[]; idea: string | null; sheet_url: string | null; capture_url: string | null; palette: {name: string; value: string}[]};
   result: {video_url: string; download_url: string; duration_s: number | null; width: number; height: number} | null;
   error: {code: string; message: string} | null;
   metrics: {elapsed_ms: number; cost_usd: number; tokens_in: number; tokens_out: number};
@@ -40,3 +43,9 @@ export type Job = {
   videoPath: string | null;
   snapshot: Snapshot;
 };
+
+export type RunMode =
+  | {kind: 'plan'}
+  | {kind: 'replan'; feedback: string}
+  | {kind: 'produce'; style: string}
+  | {kind: 'revise'; message: string};

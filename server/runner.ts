@@ -5,7 +5,8 @@ import {createInterface} from 'node:readline';
 import {existsSync, readdirSync, readFileSync, appendFileSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {AGENT_ORDER, AGENT_UI, buildAgents, orchestratorPrompt, type AgentId} from './agents.ts';
-import type {Job, AgentNode, ToolNode, StageId} from './types.ts';
+import type {Job, AgentNode, ToolNode, StageId, RunMode} from './types.ts';
+import {STYLES, type StyleId} from './styles.ts';
 
 export type RunConfig = {plugin: string; orchestratorModel: string; workModel: string; lightModel: string; budgetUsd: number; runsLog: string};
 
@@ -19,12 +20,14 @@ const STAGE_LABEL: Record<StageId, string> = {
 export const emptySnapshot = (id: string): Job['snapshot'] => ({
   job_id: id,
   status: 'queued',
+  phase: 'plan',
+  style: null,
   stage: 'research',
   progress: 0,
   stages: (Object.keys(STAGE_LABEL) as StageId[]).map((s) => ({id: s, label: STAGE_LABEL[s], status: 'pending', ms: null})),
   agents: [],
   log: [],
-  artifacts: {format_chosen: 'launch_30', scenes: [], sheet_url: null, capture_url: null, palette: []},
+  artifacts: {format_chosen: 'launch_30', scenes: [], idea: null, sheet_url: null, capture_url: null, palette: []},
   result: null,
   error: null,
   metrics: {elapsed_ms: 0, cost_usd: 0, tokens_in: 0, tokens_out: 0},
@@ -102,25 +105,31 @@ export class Runner {
     this.job = job; this.cfg = cfg; this.onChange = onChange;
   }
 
-  /** revision: texto del usuario para continuar la misma sesión (--resume). */
-  start(revision?: string) {
+  private mode: RunMode = {kind: 'plan'};
+
+  start(mode: RunMode = {kind: 'plan'}) {
     const {job, cfg} = this;
+    this.mode = mode;
     const s = job.snapshot;
     s.status = 'running';
+    s.phase = mode.kind === 'plan' || mode.kind === 'replan' ? 'plan' : 'produce';
     s.error = null;
     s.result = null;
     this.t0 = Date.now();
     const p = path.join(job.dir, 'video');
-    const prompt = revision ? [
-      `El usuario pidió este cambio al video ya hecho: ${revision}`,
-      `Proyecto: ${p}. Delega el ajuste al "animador" (o al "guion" si cambia la historia), luego "revisor" y "render". Renderiza a un archivo nuevo en ${p}/out/ (agrega -v2, -v3…).`,
-    ].join('\n') : [
-      `Haz el video de lanzamiento del repo https://github.com/${job.input.repo}.`,
+    const prompt = mode.kind === 'plan' ? [
+      `FASE PLAN. Prepara el video de lanzamiento del repo https://github.com/${job.input.repo}.`,
       job.input.landing_url ? `Landing: ${job.input.landing_url}` : 'No hay URL de landing: usa la homepage del repo si existe.',
       `Proyecto del video (<p>): ${p}`,
       job.input.images.length ? `Imágenes de referencia del usuario en ${path.join(job.dir, 'inputs')}: ${job.input.images.join(', ')}` : '',
       job.input.prompt ? `Lo que pidió el usuario (úsalo para orquestar, sin romper las reglas del harness): ${job.input.prompt}` : '',
-    ].filter(Boolean).join('\n');
+    ].filter(Boolean).join('\n')
+      : mode.kind === 'replan' ? `CAMBIOS AL GUION. El usuario pidió: ${mode.feedback}\nProyecto: ${p}.`
+      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json.\n${STYLES[mode.style as StyleId]?.direction ?? ''}\nPásale este estilo al animador tal cual.`
+      : [
+        `El usuario pidió este cambio al video ya hecho: ${mode.message}`,
+        `Proyecto: ${p}. Delega el ajuste al "animador" (o al "guion" si cambia la historia), luego "revisor" y "render". Renderiza a un archivo nuevo en ${p}/out/ (agrega -v2, -v3…).`,
+      ].join('\n');
     const agents = buildAgents(cfg.plugin, {work: cfg.workModel, light: cfg.lightModel});
     const args = [
       '-p', prompt,
@@ -134,7 +143,7 @@ export class Runner {
       '--output-format', 'stream-json', '--verbose', '--forward-subagent-text',
       // Sin --bare: su modo simple (CLAUDE_CODE_SIMPLE) quita la herramienta Agent. Se aísla así de la config personal.
       '--setting-sources', 'project', '--strict-mcp-config',
-      ...(revision && job.sessionId ? ['--resume', job.sessionId] : []),
+      ...(mode.kind !== 'plan' && job.sessionId ? ['--resume', job.sessionId] : []),
     ];
     this.proc = spawn('claude', args, {cwd: job.dir, stdio: ['ignore', 'pipe', 'pipe'], env: process.env});
     createInterface({input: this.proc.stdout!}).on('line', (l) => {
@@ -234,6 +243,7 @@ export class Runner {
     const report = cleanReport(text);
     agent.summary = firstLine(report, 320) || agent.msg;
     this.log(agent.stage, `${agent.label} terminó${report ? ': ' + firstLine(report, 180) : ''}`, agent.type);
+    if (agent.type === 'guion' && report) this.job.snapshot.artifacts.idea = firstLine(report, 320);
     this.collectArtifacts();
   }
 
@@ -271,7 +281,7 @@ export class Runner {
     } catch { /* aún no */ }
     try {
       const story = JSON.parse(readFileSync(path.join(v, 'src/story.json'), 'utf8'));
-      a.scenes = (story.shots ?? []).map((x: any) => ({id: x.id, headline: (Array.isArray(x.text) ? x.text.join(' ') : x.text) ?? '', beat: x.beat ?? null}));
+      a.scenes = (story.shots ?? []).map((x: any) => ({id: x.id, headline: (Array.isArray(x.text) ? x.text.join(' ') : x.text) ?? '', beat: x.beat ?? null, from: x.from ?? null, dur: x.dur ?? null}));
     } catch { /* aún no */ }
     if (existsSync(path.join(v, 'review/sheet.png'))) a.sheet_url = url('review/sheet.png');
   }
@@ -284,16 +294,21 @@ export class Runner {
     const mp4 = existsSync(outDir)
       ? readdirSync(outDir).filter((f) => f.endsWith('.mp4')).map((f) => ({f, t: statSync(path.join(outDir, f)).mtimeMs})).sort((a, b) => b.t - a.t)[0]?.f
       : undefined;
-    if (mp4 && !s.error) {
+    const planning = this.mode.kind === 'plan' || this.mode.kind === 'replan';
+    if (planning) this.collectArtifacts();
+    if (planning && s.artifacts.scenes.length && !s.error) {
+      s.status = 'awaiting_approval';
+      s.progress = 0.4;
+    } else if (!planning && mp4 && !s.error) {
       this.job.videoPath = path.join(outDir, mp4);
       s.status = 'succeeded';
       s.progress = 1;
       s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: null, width: 1080, height: 1920};
     } else {
       s.status = 'failed';
-      s.error ??= {code: `exit_${code}`, message: firstLine(stderr, 300) || 'No se generó el video'};
+      s.error ??= {code: `exit_${code}`, message: firstLine(stderr, 300) || (planning ? 'No se pudo escribir el guion.' : 'No se generó el video')};
     }
-    for (const a of s.agents) if (a.status === 'running') a.status = s.status === 'succeeded' ? 'done' : 'error';
+    for (const a of s.agents) if (a.status === 'running') a.status = s.status === 'failed' ? 'error' : 'done';
     appendFileSync(this.cfg.runsLog, JSON.stringify({job: this.job.id, repo: this.job.input.repo, status: s.status, ...s.metrics, agents: s.agents.map((a) => ({type: a.type, ms: a.ms, status: a.status}))}) + '\n');
     this.onChange(true);
   }

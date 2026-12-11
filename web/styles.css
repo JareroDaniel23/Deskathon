@@ -184,3 +184,49 @@ textarea:focus { border-color: var(--accent); }
 @media (max-width: 640px) { .bar, .stage { padding-left: 16px; padding-right: 16px; } }
 .timeline li.pending .now-text { color: var(--faint); }
 body[data-view="done"] .rail li::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); content: '✓'; }
+
+/* ---------- tu guion ---------- */
+.script { animation: rise .55s var(--ease) both; }
+.script h1 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); }
+.label { margin: 0 0 10px; font-weight: 600; padding: 0; }
+.scenes { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 8px; }
+.scenes li { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; transition: border-color .2s; }
+.scenes li:focus-within { border-color: var(--accent); }
+.scenes .when { display: grid; gap: 2px; }
+.scenes .when b { color: var(--accent); font-size: .78rem; font-weight: 600; }
+.scenes .when span { white-space: nowrap; font-family: 'Geist Mono', monospace; font-size: .74rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+.scenes input { width: 100%; background: none; border: 0; outline: 0; padding: 6px 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.08rem; letter-spacing: -.01em; }
+.scenes li.edited .when b::after { content: ' · editada'; color: var(--muted); font-weight: 400; }
+.rescript { margin-bottom: 28px; }
+.rescript .chips { margin: 0 0 10px; }
+.inline { display: flex; gap: 8px; }
+.inline input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 12px 18px; outline: 0; }
+.inline input:focus { border-color: var(--accent); }
+
+.styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.styles legend { grid-column: 1 / -1; }
+.style { position: relative; display: grid; gap: 4px; padding: 10px; border: 1px solid var(--border); border-radius: 16px; cursor: pointer; transition: border-color .2s, background .2s; }
+.style input { position: absolute; opacity: 0; }
+.style:has(input:checked) { border-color: var(--accent); background: rgba(200, 241, 53, .05); }
+.style:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.style strong { font-size: .95rem; margin-top: 6px; }
+.style small { color: var(--muted); font-size: .82rem; line-height: 1.35; }
+@media (max-width: 640px) { .styles { grid-template-columns: 1fr; } .style { grid-template-columns: 72px 1fr; column-gap: 12px; } .style .mini { grid-row: span 2; } .style strong { margin-top: 0; } }
+
+/* Miniaturas: cada una se mueve como su estilo. */
+.mini { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.mini i { position: absolute; display: block; font-style: normal; }
+.mini-plano i { width: 46%; height: 52%; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); top: 24%; animation: travel 4.5s var(--ease) infinite; }
+.mini-plano i:nth-child(1) { left: 6%; }
+.mini-plano i:nth-child(2) { left: 58%; background: var(--accent); border-color: var(--accent); }
+.mini-plano i:nth-child(3) { left: 110%; }
+@keyframes travel { 0%, 25% { transform: translateX(0); } 40%, 65% { transform: translateX(-52%) scale(1.06); } 80%, 100% { transform: translateX(-104%); } }
+.mini-producto { background: var(--accent); }
+.mini-producto i:nth-child(1) { inset: 18% 22%; border-radius: 6px; background: var(--bg); animation: zoomin 3s var(--ease) infinite; }
+.mini-producto i:nth-child(2) { width: 30%; height: 14%; border-radius: 999px; background: var(--accent); left: 35%; top: 58%; border: 2px solid var(--bg); animation: zoomin 3s var(--ease) infinite; }
+@keyframes zoomin { 0%, 30% { transform: scale(1); } 55%, 85% { transform: scale(1.8); } 100% { transform: scale(1); } }
+.mini-tipografia i { left: 10%; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -.04em; line-height: .9; }
+.mini-tipografia i:nth-child(1) { top: 16%; font-size: 1.6rem; animation: slam 2.4s steps(1) infinite; }
+.mini-tipografia i:nth-child(2) { top: 48%; font-size: 2rem; color: var(--accent); animation: slam 2.4s steps(1) infinite .6s; }
+@keyframes slam { 0% { opacity: 0; } 20%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mini i { animation: none !important; } }

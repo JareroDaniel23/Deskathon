@@ -1,14 +1,15 @@
 // Servidor del estudio: contrato de CONTRACTS.md (POST /api/jobs, snapshot por SSE, video con Range)
 // + /api/health, /api/jobs/:id/revise y archivos de vista previa. Sin dependencias.
 import http from 'node:http';
-import {createReadStream, existsSync, mkdirSync, statSync, writeFileSync} from 'node:fs';
+import {createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {Runner, emptySnapshot, type RunConfig} from './runner.ts';
 import {MockRunner} from './mock.ts';
-import type {Job} from './types.ts';
+import type {Job, RunMode} from './types.ts';
+import {isStyle} from './styles.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 8080);
@@ -72,7 +73,7 @@ const broadcast = (job: Job, final = false) => {
   const data = `data: ${JSON.stringify(job.snapshot)}\n\n`;
   for (const res of subs) {
     res.write(data);
-    if (final) res.write(`event: ${job.snapshot.status === 'succeeded' ? 'done' : 'error'}\ndata: ${JSON.stringify({status: job.snapshot.status})}\n\n`);
+    if (final) res.write(`event: ${job.snapshot.status === 'failed' ? 'error' : 'done'}\ndata: ${JSON.stringify({status: job.snapshot.status})}\n\n`);
   }
 };
 
@@ -81,11 +82,11 @@ const onChange = (job: Job) => (final?: boolean) => {
   if (final) { active = null; runners.delete(job.id); }
 };
 
-const launch = (job: Job, revision?: string) => {
+const launch = (job: Job, mode: RunMode) => {
   active = job.id;
   const r = MOCK ? new MockRunner(job, mockVideo(), onChange(job)) : new Runner(job, cfg, onChange(job));
   runners.set(job.id, r);
-  r.start(revision);
+  r.start(mode);
   broadcast(job);
 };
 
@@ -119,7 +120,7 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   };
   job.snapshot.brief = {repo, landing_url: landing, prompt: job.input.prompt, images: images.length};
   jobs.set(id, job);
-  launch(job);
+  launch(job, {kind: 'plan'});
   json(res, 202, {job_id: id, events_url: `/api/jobs/${id}/events`, status_url: `/api/jobs/${id}`});
 }
 
@@ -130,7 +131,45 @@ async function revise(job: Job, req: http.IncomingMessage, res: http.ServerRespo
   if (!msg) return fail(res, 400, 'empty', 'Escribe qué quieres cambiar.', 'message');
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
   if (!MOCK && !job.sessionId) return fail(res, 409, 'no_session', 'Este video no se puede continuar; crea uno nuevo.');
-  launch(job, msg);
+  launch(job, {kind: 'revise', message: msg});
+  json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
+}
+
+/** Cambios al guion antes de animar. */
+async function rescript(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
+  let body: any;
+  try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
+  const msg = String(body.message ?? '').trim().slice(0, 800);
+  if (!msg) return fail(res, 400, 'empty', 'Escribe qué quieres cambiar de la historia.', 'message');
+  if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
+  if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya no se puede cambiar.');
+  launch(job, {kind: 'replan', feedback: msg});
+  json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
+}
+
+/** Aprueba el guion (con los textos que editó el usuario) y arranca la producción con el estilo elegido. */
+async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
+  let body: any;
+  try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
+  if (!isStyle(body.style)) return fail(res, 400, 'invalid_style', 'Elige uno de los tres estilos.', 'style');
+  if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
+  if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya se aprobó.');
+  const edits = new Map<string, string>((Array.isArray(body.scenes) ? body.scenes : []).map((x: any) => [String(x?.id), String(x?.headline ?? '').trim().slice(0, 140)] as [string, string]).filter(([, h]) => h));
+  const storyPath = path.join(job.dir, 'video/src/story.json');
+  if (edits.size && existsSync(storyPath)) {
+    try {
+      const story = JSON.parse(readFileSync(storyPath, 'utf8'));
+      for (const shot of story.shots ?? []) {
+        const h = edits.get(String(shot.id));
+        const old = Array.isArray(shot.text) ? shot.text.join(' ') : String(shot.text ?? '');
+        if (h && h !== old) shot.text = [h];
+      }
+      writeFileSync(storyPath, JSON.stringify(story, null, 2));
+    } catch { /* si story.json no es válido, el director trabaja con el original */ }
+  }
+  for (const sc of job.snapshot.artifacts.scenes) if (edits.has(sc.id)) sc.headline = edits.get(sc.id)!;
+  job.snapshot.style = body.style;
+  launch(job, {kind: 'produce', style: body.style});
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
 }
 
@@ -183,6 +222,8 @@ const server = http.createServer(async (req, res) => {
       if (sub === '' && req.method === 'GET') return json(res, 200, job.snapshot);
       if (sub === '/events') return events(job, req, res);
       if (sub === '/revise' && req.method === 'POST') return await revise(job, req, res);
+      if (sub === '/script' && req.method === 'POST') return await rescript(job, req, res);
+      if (sub === '/approve' && req.method === 'POST') return await approve(job, req, res);
       if (sub === '/video') {
         if (!job.videoPath || !existsSync(job.videoPath)) return fail(res, 404, 'not_ready', 'El video todavía no está listo.');
         return sendFile(req, res, job.videoPath, 'video/mp4', url.searchParams.get('download') === '1' ? `${job.input.repo.split('/')[1]}-lanzamiento.mp4` : undefined);
