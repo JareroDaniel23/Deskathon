@@ -12,7 +12,8 @@ const norm = (s) => s.normalize("NFC").toLowerCase().replace(/[\s ]+/g, " ").re
 const story = JSON.parse(await read("src/story.json"));
 const script = await read("script.md").catch(() => "");
 const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
-const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? ""].join(" \n "));
+const hist = facts.history ? [facts.history.commits, facts.history.days, facts.history.first_commit, facts.history.first_message, ...(facts.history.milestones ?? []).flatMap((m) => [m.date, m.message])].map(String) : [];
+const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? "", ...hist, ...hist.flatMap((h) => h.split("-"))].join(" \n "));
 
 // 1. Estructura y ritmo (pitch de 15–20 s, 8–11 planos; gancho en el primer frame).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);

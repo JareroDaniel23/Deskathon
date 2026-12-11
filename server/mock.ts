@@ -8,7 +8,7 @@ type Beat = {at: number; agent: AgentId; tools: string[]; msgs: string[]; summar
 const BEATS: Beat[] = [
   {at: 1, agent: 'repo', dur: 6, tools: ['Lee el README del repo', 'Lee package.json', 'Escribe facts.json'], msgs: ['Encontré el pitch: tus clientes reservan por WhatsApp y tú solo llegas a cortar'], summary: 'Turno contesta los mensajes de la barbería, ofrece horas libres y aparta la cita en la agenda.'},
   {at: 1, agent: 'landing', dur: 9, tools: ['Abre la landing en Chromium (Playwright)', 'Captura la página completa', 'Extrae colores y fuentes del CSS', 'Copia las fuentes del producto'], msgs: ['La marca usa naranja #ff7a45 sobre azul marino', 'Fuentes: Wix Madefor Display y Figtree'], summary: 'Paleta: fondo #12161f, acento naranja #ff7a45. El chat con las horas libres sirve para primeros planos.'},
-  {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['El barbero corta y suena el teléfono', 'Turno contesta por WhatsApp y la cita cae sola en la agenda'], summary: '9 planos en 19 s, del teléfono que suena a la agenda llena.'},
+  {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['El barbero corta y suena el teléfono', 'Turno contesta por WhatsApp y la cita cae sola en la agenda'], summary: '10 planos en 20 s, del teléfono que suena a la agenda llena.'},
   {at: 0.5, agent: 'animador', dur: 10, tools: ['Lee el ejemplo de película', 'Escribe Film.tsx', 'Corre la revisión automática'], msgs: ['Primer plano del toque en «11:30»', 'La hora tocada se transforma en la fila de la agenda'], summary: 'Película escrita: cortes al ritmo, un iris hacia la marca y una hora que se vuelve cita.'},
   {at: 11, agent: 'revisor', dur: 6, tools: ['Renderiza la vista previa', 'Arma la hoja de contactos', 'Mira la hoja de contactos'], msgs: ['Gancho claro en 2 s; ningún texto encimado'], summary: 'APROBADO · promedio 4.7 de 5.'},
   {at: 18, agent: 'render', dur: 6, tools: ['Renderiza el MP4 final', 'Verifica duración y tamaño'], msgs: ['18 s a 1080×1920'], summary: 'Listo: 18 s, 1080×1920.'},
@@ -58,9 +58,9 @@ export class MockRunner {
         if (b.agent === 'revisor') s.artifacts.sheet_url = '/mock/hoja.jpg';
         if (b.agent === 'guion') {
           s.artifacts.idea = 'Un barbero corta con el teléfono sonando; con Turno sus clientes reservan por WhatsApp y la agenda se llena sola.';
-          const lines = ['Estás cortando. Suena el teléfono.', 'Turno. Reservas por WhatsApp', 'Tu cliente escribe. Turno contesta con tus horarios libres.', 'Un toque. La cita se aparta sola en tu agenda.', 'Ves tu día completo en una sola pantalla.', 'Turno. Pruébalo gratis 14 días.'];
+          const lines = ['Estás cortando. Suena el teléfono. Las manos ocupadas.', 'Turno contesta.', 'Tu cliente escribe. Turno contesta con tus horarios libres.', 'Un toque. La cita se aparta sola en tu agenda.', 'Recordatorio automático un día antes. Menos citas perdidas.', 'Turno. Pruébalo gratis 14 días.'];
           if (mode.kind === 'replan') lines[0] = 'Estás cortando. Y otra vez el teléfono.';
-          const durs = [3.2, 2.2, 4.6, 4.0, 3.0, 2.3];
+          const durs = [4.6, 1.5, 3.2, 3.7, 4.8, 2.2];
           let from = 0;
           s.artifacts.scenes = lines.map((h, i) => { const sc = {id: `s${i + 1}`, headline: h, beat: ['Gancho', 'Tensión', 'Giro', 'Prueba', 'Clímax', 'Cierre'][i], from, dur: durs[i]}; from += durs[i]; return sc; });
         }
@@ -72,7 +72,7 @@ export class MockRunner {
       else if (existsSync(this.video)) {
         this.job.videoPath = this.video;
         s.status = 'succeeded'; s.progress = 1;
-        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 19.3, width: 1080, height: 1920};
+        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 20, width: 1080, height: 1920};
       } else {
         s.status = 'failed'; s.error = {code: 'mock_video_missing', message: `No existe MOCK_VIDEO: ${this.video}`};
       }
