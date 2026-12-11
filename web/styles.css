@@ -36,7 +36,7 @@ button, input, textarea { font: inherit; color: inherit; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 /* ---------- barra y rail de pasos ---------- */
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1240px; margin: 0 auto; padding: 22px 28px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1240px; margin: 0 auto; padding: 22px 28px; position: sticky; top: 0; z-index: 20; background: var(--bg); }
 .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .logo .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
 .rail { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; counter-reset: r; }

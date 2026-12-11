@@ -42,7 +42,7 @@
     step = n; document.body.dataset.step = n; setRail(n);
     $$('.step').forEach((f) => { f.hidden = +f.dataset.step !== n; });
     if (n === 2) formatPreview($('input[name="format"]:checked').value);
-    if (n === 1) { if (product) { clearInterval(demoTimer); show('first'); } else demoReel(); }
+    if (n === 1) demoReel();
     const field = n === 1 ? $('#repo') : n === 2 ? $('input[name="format"]:checked') : null;
     if (field) setTimeout(() => field.focus({preventScroll: true}), 60);
   }
@@ -106,8 +106,8 @@
     first.innerHTML = img
       ? `<img class="cover" src="${esc(img)}" alt="Portada de ${esc(name)}"><b>${esc(name)}</b>`
       : `${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<b>${esc(name)}</b>`;
-    show('first');
-    $('#caption').textContent = `Tu video de ${name}.`;
+    // El teléfono sigue con los videos de ejemplo: la tarjeta de la izquierda ya confirma que reconocimos tu producto.
+    if (step === 1) demoReel();
   }
   $('#repo').addEventListener('input', () => lookup());
   $('#repo').addEventListener('paste', () => setTimeout(() => lookup(true), 0));
@@ -193,7 +193,10 @@
     v.loop = demoList.length === 1;
     if (v.getAttribute('src') !== d.video) { v.poster = d.poster; v.src = d.video; } else v.currentTime = 0;
     show('sample');
-    $('#caption').textContent = `${d.name}, producto de ejemplo · ${FORMAT_NAME[d.fmt]}`;
+    const mine = product && ($('#pName').textContent || product.name);
+    $('#caption').textContent = mine
+      ? `Ejemplo: ${d.name} · ${FORMAT_NAME[d.fmt]}. El de ${mine} usará su página y sus colores.`
+      : `${d.name}, producto de ejemplo · ${FORMAT_NAME[d.fmt]}`;
   }
   $('#sample').addEventListener('ended', () => { if (demoList.length > 1) { demoIdx++; playDemo(); } });
   function demoReel() { playDemos(DEMOS); }
