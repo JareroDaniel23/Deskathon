@@ -87,8 +87,8 @@ export class Runner {
       '--allowedTools', 'Agent Bash Read Write Edit Glob Grep Skill',
       '--max-budget-usd', String(cfg.budgetUsd),
       '--output-format', 'stream-json', '--verbose', '--forward-subagent-text',
-      // Con API key: --bare (sin hooks, plugins ni CLAUDE.md personales). Sin ella (login local): aislar lo que se pueda.
-      ...(process.env.ANTHROPIC_API_KEY ? ['--bare'] : ['--setting-sources', 'project', '--strict-mcp-config']),
+      // Sin --bare: su modo simple (CLAUDE_CODE_SIMPLE) quita la herramienta Agent. Se aísla así de la config personal.
+      '--setting-sources', 'project', '--strict-mcp-config',
       ...(revision && job.sessionId ? ['--resume', job.sessionId] : []),
     ];
     this.proc = spawn('claude', args, {cwd: job.dir, stdio: ['ignore', 'pipe', 'pipe'], env: process.env});
