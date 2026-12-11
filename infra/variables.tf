@@ -1,5 +1,5 @@
 variable "region" {
-  description = "Región de AWS (debe tener Claude en Bedrock si model_provider = bedrock)."
+  description = "Región de AWS."
   type        = string
   default     = "us-east-2"
 }
@@ -17,9 +17,9 @@ variable "image_tag" {
 }
 
 variable "task_cpu" {
-  description = "CPU de la tarea Fargate (Chromium + Remotion necesitan 4 vCPU)."
+  description = "CPU de la tarea Fargate (8 vCPU: los renders de revisión y final bajan a la mitad)."
   type        = number
-  default     = 4096
+  default     = 8192
 }
 
 variable "task_memory" {
@@ -35,9 +35,9 @@ variable "desired_count" {
 }
 
 variable "model_provider" {
-  description = "Cómo llama Claude Code a los modelos: bedrock (rol de la tarea, sin llaves) o api_key (secreto ANTHROPIC_API_KEY)."
+  description = "Cómo llama Claude Code a los modelos: api_key (secreto ANTHROPIC_API_KEY) o bedrock (rol de la tarea, sin llaves)."
   type        = string
-  default     = "bedrock"
+  default     = "api_key"
   validation {
     condition     = contains(["bedrock", "api_key"], var.model_provider)
     error_message = "model_provider debe ser bedrock o api_key."
@@ -66,4 +66,16 @@ variable "alert_email" {
   description = "Correo para las alertas de presupuesto. Vacío = sin alerta."
   type        = string
   default     = ""
+}
+
+variable "github_token_enabled" {
+  description = "Inyectar GITHUB_TOKEN desde Secrets Manager. Sin token, el estudio usa la API pública de GitHub (60 consultas/h)."
+  type        = bool
+  default     = false
+}
+
+variable "voice_enabled" {
+  description = "Crea el secreto de ElevenLabs para la voz en off (el valor se carga fuera de Terraform)."
+  type        = bool
+  default     = true
 }

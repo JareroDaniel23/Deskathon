@@ -52,6 +52,7 @@ resource "aws_s3_bucket_public_access_block" "all" {
 # Secretos: Terraform crea el contenedor vacío; el valor se carga fuera de Terraform
 # para que no quede en el estado (ver README).
 resource "aws_secretsmanager_secret" "github_token" {
+  count                   = var.github_token_enabled ? 1 : 0
   name                    = "${var.project}/github-token"
   recovery_window_in_days = 0
 }
@@ -59,6 +60,13 @@ resource "aws_secretsmanager_secret" "github_token" {
 resource "aws_secretsmanager_secret" "anthropic_api_key" {
   count                   = var.model_provider == "api_key" ? 1 : 0
   name                    = "${var.project}/anthropic-api-key"
+  recovery_window_in_days = 0
+}
+
+# Voz en off (ElevenLabs). Sin valor, el estudio funciona sin voz.
+resource "aws_secretsmanager_secret" "elevenlabs_api_key" {
+  count                   = var.voice_enabled ? 1 : 0
+  name                    = "${var.project}/elevenlabs-api-key"
   recovery_window_in_days = 0
 }
 

@@ -8,8 +8,9 @@ locals {
     var.model_env,
   )
   secrets = concat(
-    [{ name = "GITHUB_TOKEN", valueFrom = aws_secretsmanager_secret.github_token.arn }],
+    [for s in aws_secretsmanager_secret.github_token : { name = "GITHUB_TOKEN", valueFrom = s.arn }],
     [for s in aws_secretsmanager_secret.anthropic_api_key : { name = "ANTHROPIC_API_KEY", valueFrom = s.arn }],
+    [for s in aws_secretsmanager_secret.elevenlabs_api_key : { name = "ELEVENLABS_API_KEY", valueFrom = s.arn }],
   )
 }
 
@@ -38,8 +39,7 @@ resource "aws_ecs_task_definition" "studio" {
       OUTPUTS_BUCKET = aws_s3_bucket.outputs.bucket
       MAX_BUDGET_USD = tostring(var.max_budget_usd)
     }) : { name = k, value = v }]
-    secrets         = local.secrets
-    linuxParameters = { sharedMemorySize = 1024 } # Chromium
+    secrets = local.secrets
     healthCheck = {
       command     = ["CMD-SHELL", "curl -fs http://localhost:8080/api/health || exit 1"]
       interval    = 30
