@@ -51,7 +51,19 @@ Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`,
 Arco base (formato `dia`; los otros lo adaptan):
 `Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×2–3 (la UI real resolviéndolo, con un morph) → Clímax: el número del gancho transformado → Cierre: logo + botón`.
 
-Reglas de texto: frases de ≤ 42 caracteres, una idea por toma, verbos concretos, sin palabras de IA ("revoluciona", "potencia", "sin esfuerzo", "seamless", "next-level"). Sin cifras que no estén en `facts.json`. Muéstrale al usuario el guion como tabla antes de construir.
+Reglas de texto (sin *AI slop*):
+- Frases de ≤ 42 caracteres, una idea por toma, **sustantivos y números concretos** del producto («11:30», «133 commits», «caído hace 12 s») en lugar de promesas.
+- Prohibido: palabras de IA («revoluciona», «potencia», «sin esfuerzo», «seamless», «next-level», «increíble», «el futuro»), frases de plantilla que sirven para cualquier app («todo en un solo lugar», «en una sola pantalla», «en segundos», «fácil y rápido», «olvídate de»), y preguntas retóricas.
+- Habla como el producto le habla a su usuario (tú, verbos en presente), no como un anuncio.
+- **No resaltes una palabra de color en cada frase**: el resaltado (`hot`) va en máximo 2 planos (el giro o el clímax). En los demás, la frase va de un solo color.
+- Nunca código crudo en pantalla: nada de `${…}`, `=>`, `30_000` ni nombres de variables. Si muestras una línea de `facts.code`, elige una sin interpolaciones o muestra su **resultado** («api.tuapp.com caído hace 12 s»).
+- Sin cifras que no estén en `facts.json`. Muéstrale al usuario el guion como tabla antes de construir.
+
+Paleta (sin *AI slop*):
+- Solo colores de `brand.json`: su fondo, su superficie, su texto y **un** acento. Un rojo o verde de estado solo si la historia lo pide (una caída, un pago).
+- El acento a pantalla completa va en máximo 2 planos (el giro con el logo y el cierre). En el resto, el acento es un objeto o un botón, no el fondo.
+- Nada de lavanda, violeta o degradados que no estén en la marca; nada de fondos casi negros genéricos (#0b0b0b, #111) si la marca tiene su propio oscuro.
+- Contraste ≥ 4.5:1 entre texto y fondo en cada plano.
 
 ## ④ Película (Remotion, código escrito por ti)
 
@@ -97,6 +109,7 @@ Reglas de texto: frases de ≤ 42 caracteres, una idea por toma, verbos concreto
    7. ¿Ningún frame está vacío, cortado o con texto encimado?
    8. ¿Es un pitch con cortes de verdad (cada plano con su composición y su entrada, al menos un morph, un objeto que regresa) y no N láminas con la frase arriba?
    9. ¿Cada movimiento es algo que el producto hace (sin rayos, confeti ni adornos sin causa), con primeros planos de la UI real?
+   10. ¿Texto y paleta sin *AI slop*: frases concretas del producto, resaltado en ≤ 2 planos, acento a pantalla completa en ≤ 2 planos, ningún código crudo (`${…}`), ninguna captura recortada ni cuadro vacío?
 
    Si alguna línea saca < 4 o el promedio < 4.5, corrige y repite. Máximo 3 pasadas; si no llega, dile al usuario qué falló.
 

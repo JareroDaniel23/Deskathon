@@ -252,16 +252,16 @@ export const Film = () => (
     </Shot>
     <Shot id="s3" bg={C.bg} enter="whipD">
       <Notice />
-      <Say id="s3" top={1300} size={120} color={C.ink} accent={C.red} hot={['cliente.']} font={S} />
+      <Say id="s3" top={1300} size={120} color={C.ink} accent={C.red} font={S} />
     </Shot>
     <Shot id="s4" bg={C.accent} enter="wipe"><PulseLogo /></Shot>
     <Shot id="s5" bg={C.editor} enter="zoomIn">
       <Editor />
-      <Say id="s5" top={1250} size={130} color={C.ink} accent={C.accent} hot={['línea']} font={S} />
+      <Say id="s5" top={1250} size={130} color={C.ink} accent={C.accent} font={S} />
     </Shot>
     <Shot id="s6" bg={C.editor}>
       <Monitor />
-      <Say id="s6" top={1360} size={120} color={C.ink} accent={C.accent} hot={['monitor.']} font={S} />
+      <Say id="s6" top={1360} size={120} color={C.ink} accent={C.accent} font={S} />
     </Shot>
     <Shot id="s7" bg={C.deep} enter="whipL">
       <Regions />

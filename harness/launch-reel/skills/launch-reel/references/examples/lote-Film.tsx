@@ -225,7 +225,7 @@ export const Film = () => (
     <Shot id="s1" bg={C.paper}>
       <Notebook />
       <FirstCommit />
-      <Say id="s1" top={1470} size={130} weight={700} color={C.ink} accent={C.green} hot={['hoja.']} font={D} />
+      <Say id="s1" top={1470} size={130} weight={700} color={C.ink} accent={C.green} font={D} />
     </Shot>
     <Shot id="s2" bg={C.green} enter="whipU">
       <Commits />
@@ -234,7 +234,7 @@ export const Film = () => (
     <Shot id="s3" bg={C.paper}><Days /></Shot>
     <Shot id="s4" bg={C.paper2} enter="whipL">
       <Timeline />
-      <Say id="s4" top={1440} size={110} weight={700} color={C.ink} accent={C.green} hot={['nuevo.']} font={D} />
+      <Say id="s4" top={1440} size={110} weight={700} color={C.ink} accent={C.green} font={D} />
     </Shot>
     <Shot id="s5" bg={C.paper} enter="flip">
       <Scan />

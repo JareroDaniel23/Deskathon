@@ -75,6 +75,17 @@ const count = (re) => (film.match(re) ?? []).length;
 const slop = [[/<Burst\b/g, 1, "Burst (rayos)"], [/<Confetti\b/g, 1, "Confetti"], [/<Flash\b/g, 1, "Flash"], [/<Marquee\b/g, 0, "Marquee (cinta de texto decorativa)"], [/<Ring\b/g, 2, "Ring"], [/soft=\{false\}/g, 1, "Slam de golpe"]];
 for (const [re, max, name] of slop) { const n = count(re); if (n > max) warns.push(`${name} ×${n} (máx. ${max}): adorno sin causa. Cada movimiento debe ser algo que el producto hace.`); }
 
+// 5. Sin AI slop en texto y paleta.
+const SLOP = /\b(revoluciona\w*|potencia\w*|sin esfuerzo|seamless|next[- ]level|increíble|el futuro|todo en un (solo )?lugar|en una sola pantalla|en segundos|fácil y rápido|olvídate de)\b/i;
+for (const s of shots) for (const t of s.text) if (SLOP.test(t)) errors.push(`«${s.id}»: «${t}» suena a plantilla de IA (${t.match(SLOP)[0]}). Di algo concreto del producto.`);
+if (film) {
+  const raw = film.match(/(['"])[^'"`\n]*\$\{[^'"`\n]*\1|>[^<{}`\n=]*\$\{[^<`\n]*</);
+  if (raw) errors.push(`Film.tsx muestra código crudo en pantalla (${raw[0].slice(0, 40)}…): enseña el resultado, no la plantilla.`);
+  if (/(['"])[^'"`\n]*\d_\d{3}[^'"`\n]*\1/.test(film)) warns.push("Film.tsx muestra un número con guion bajo (30_000): en pantalla va como lo lee una persona («30 s»).");
+  const hot = (film.match(/\bhot=\{/g) ?? []).length;
+  if (hot > 2) warns.push(`Resaltas palabras de color en ${hot} frases (máx. 2): el resto va de un solo color.`);
+}
+
 const out = [];
 if (errors.length) out.push(`✖ ${errors.length} error(es):\n- ${errors.join("\n- ")}`);
 if (warns.length) out.push(`⚠ ${warns.length} aviso(s):\n- ${warns.join("\n- ")}`);
