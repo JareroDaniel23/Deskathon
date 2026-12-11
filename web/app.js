@@ -78,30 +78,28 @@
     $('#pDesc').textContent = desc;
     const page = p.landing?.url || p.homepage;
     $('#pageText').textContent = page ? clean(page) : 'Sin página: solo con tu repo';
-    const raw = /^#[0-9a-f]{6}$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : null;
-    const lum = raw ? [1, 3, 5].map((k) => parseInt(raw.slice(k, k + 2), 16) / 255).reduce((t, v, k) => t + v * [0.2126, 0.7152, 0.0722][k], 0) : 0;
-    const color = raw && lum > 0.25 ? raw : null;
-    $('#pSwatch').style.background = color || 'var(--accent)';
     $('#product').hidden = false; $('#try').hidden = true;
-    // El teléfono se vuelve tu producto antes de crear nada.
+    // El teléfono muestra la portada de tu página tal cual; si no hay, tu avatar y tu nombre.
     const first = $('#pFirst');
-    first.innerHTML = `${!p.landing?.image && p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<b>${esc(name)}</b><span>${esc(desc)}</span>`;
-    first.style.setProperty('--c', color || '#c8f135');
-    first.style.backgroundImage = p.landing?.image ? `linear-gradient(transparent 35%, rgba(0,0,0,.9)), url("${p.landing.image.replace(/["\\]/g, '')}")` : '';
+    const img = p.landing?.image;
+    first.classList.toggle('has-cover', Boolean(img));
+    first.innerHTML = img
+      ? `<img class="cover" src="${esc(img)}" alt="Portada de ${esc(name)}"><b>${esc(name)}</b>`
+      : `${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<b>${esc(name)}</b>`;
     show('first');
-    $('#caption').textContent = 'Así empezaría tu video. Elige qué historia contamos.';
+    $('#caption').textContent = `Tu video de ${name}.`;
   }
   $('#repo').addEventListener('input', () => lookup());
   $('#repo').addEventListener('paste', () => setTimeout(() => lookup(true), 0));
   $('#pagePill').addEventListener('click', () => { $('#pageEdit').hidden = !$('#pageEdit').hidden; if (!$('#pageEdit').hidden) $('#landing').focus(); });
   $('#landing').addEventListener('change', () => lookup(true));
   const FORMAT_CAPTION = {
-    auto: 'El director elige el formato al leer tu repo.',
-    dia: 'Un día con tu producto: una persona, su problema y cómo lo resuelves.',
-    codigo: 'Del código al producto: tus líneas reales se vuelven tu interfaz.',
-    publico: 'Hecho en público: de tu primer commit a hoy.',
+    auto: 'El director lee tu repo y elige la mejor de las tres historias.',
+    dia: 'Una persona con un problema real; tu producto le cambia el día.',
+    codigo: 'Tu código real se transforma en tu interfaz, pantalla por pantalla.',
+    publico: 'De tu primer commit al lanzamiento, con los datos de tu repo.',
   };
-  $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => { $('#caption').textContent = FORMAT_CAPTION[r.value]; }));
+  $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => { $('#formatHelp').textContent = FORMAT_CAPTION[r.value]; }));
 
   // ---------- capturas ----------
   const drop = $('#drop'), fileInput = $('#images');
@@ -184,7 +182,7 @@
     $('#statusTitle').textContent =
       s.status === 'failed' ? 'No se pudo terminar el video' :
       running.length ? running.join(' y ') : s.phase === 'plan' ? (s.agents.length ? 'El director arma tu guion' : 'Preparando tu proyecto') : 'El director decide el siguiente paso';
-    $('#statusSub').textContent = s.status === 'failed' ? (s.error?.message || 'Algo falló.') : `${pct}% · ${s.stages.find((x) => x.id === s.stage)?.label || 'Empezando'}`;
+    $('#statusSub').textContent = s.status === 'failed' ? (s.error?.message || 'Algo falló.') : s.phase === 'plan' ? 'Tu guion estará listo en unos 2 minutos.' : 'Tu video estará listo en unos 8 a 12 minutos.';
 
     $('#timeline').innerHTML = TEAM.map((t) => {
       const runs = s.agents.filter((a) => a.type === t.type);
