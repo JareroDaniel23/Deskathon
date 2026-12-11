@@ -44,6 +44,8 @@ export type Job = {
   sessionId: string | null;
   videoPath: string | null;
   snapshot: Snapshot;
+  /** Cuánto se ha usado este video: cambios pedidos y gasto acumulado de todas sus fases. */
+  usage: {rewrites: number; langs: number; revisions: number; spent: number};
 };
 
 export type RunMode =

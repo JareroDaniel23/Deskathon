@@ -37,6 +37,7 @@
 ## 4. HTTP y SSE (servidor ↔ web)
 
 Errores siempre como `{ "error": { "code": "string", "field"?: "string", "message": "string" } }`.
+Códigos de protección: `off_topic` (400, el texto intenta cambiar las reglas o pedir algo que no es el video), `invalid_landing` (400, la página no es un sitio público), `rate_limited` (429, demasiados videos por hora o por día), `limit_reached` (429, el video llegó a su límite de cambios o de gasto). Detalle en `docs/COMO-FUNCIONA.md` § Seguridad y gasto.
 
 ### `GET /api/health`
 `{ "ok": true, "mock": false, "busy": false }`
@@ -107,5 +108,6 @@ MP4 con `Range` (`?download=1` lo baja como archivo). `files/` sirve capturas, h
 | `GITHUB_TOKEN` | Opcional: leer repos públicos sin topar 60 consultas/hora |
 | `ORCHESTRATOR_MODEL` / `WORK_MODEL` / `LIGHT_MODEL` / `JUDGE_MODEL` | opus / sonnet / haiku / opus |
 | `MAX_BUDGET_USD` | Tope por corrida de Claude Code |
+| `JOBS_PER_HOUR` / `JOBS_PER_DAY` / `MAX_SCRIPT_REWRITES` / `MAX_LANG_CHANGES` / `MAX_REVISIONS` / `JOB_BUDGET_USD` | Límites de uso (3 / 8 / 4 / 2 / 3 / $10) |
 | `MOCK=1` | Simulación completa sin gastar (para trabajar la web) |
 | `PORT`, `JOBS_DIR`, `OUTPUTS_BUCKET` | Servidor y almacenamiento |

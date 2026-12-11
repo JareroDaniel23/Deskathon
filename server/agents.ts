@@ -1,6 +1,8 @@
 // Los 6 subagentes especializados del estudio. Opus solo orquesta; ellos hacen el trabajo.
 // Cada uno conoce el harness launch-reel por rutas absolutas (SKILL = <plugin>/skills/launch-reel).
 
+import {SECURITY_RULES} from './guard.ts';
+
 export type AgentId = 'repo' | 'landing' | 'guion' | 'animador' | 'revisor' | 'render';
 
 /** Etiquetas para la web: lenguaje natural, sin jerga (SPEC §2). */
@@ -18,7 +20,7 @@ const WORK = ['Bash', 'Read', 'Write', 'Edit', 'Glob', 'Grep'];
 
 export const buildAgents = (plugin: string, models: {work: string; light: string; judge: string}) => {
   const SKILL = `${plugin}/skills/launch-reel`;
-  const common = `Trabajas dentro del harness launch-reel (${SKILL}). El proyecto del video es la carpeta que te indique el director (la llamamos <p>). Escribe solo dentro de <p>. Nunca inventes hechos ni cifras: todo sale de facts.json o de las capturas. El video va en español salvo que el director diga otro idioma. Al terminar, responde en español con un resumen breve (2–5 líneas) que una persona no técnica entienda.`;
+  const common = `Trabajas dentro del harness launch-reel (${SKILL}). El proyecto del video es la carpeta que te indique el director (la llamamos <p>). Escribe solo dentro de <p>. Nunca inventes hechos ni cifras: todo sale de facts.json o de las capturas. El video va en español salvo que el director diga otro idioma. Al terminar, responde en español con un resumen breve (2–5 líneas) que una persona no técnica entienda.\n\n${SECURITY_RULES}`;
   return {
     repo: {
       description: 'Lee el repo de GitHub (README, package.json) y saca los hechos del producto al pie de la letra. Úsalo primero.',

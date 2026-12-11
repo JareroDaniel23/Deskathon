@@ -10,6 +10,7 @@ import {Runner, emptySnapshot, type RunConfig} from './runner.ts';
 import {MockRunner} from './mock.ts';
 import type {Job, RunMode} from './types.ts';
 import {isFormat} from './formats.ts';
+import {cleanText, checkUserText, isPublicUrl, clientIp, takeJobSlot, LIMITS} from './guard.ts';
 import {preview} from './preview.ts';
 import {listVoices, narrate, voiceEnabled} from './voice.ts';
 
@@ -96,6 +97,14 @@ const launch = (job: Job, mode: RunMode) => {
   broadcast(job);
 };
 
+/** Límite de cambios por video y de gasto acumulado: devuelve el mensaje si ya no se puede. */
+function overLimit(job: Job, kind: 'rewrites' | 'langs' | 'revisions', max: number, msg: string): string | null {
+  if (MOCK) return null;
+  if (job.usage[kind] >= max) return msg;
+  if (job.usage.spent >= LIMITS.jobBudgetUsd) return 'Este video llegó a su límite de uso. Crea uno nuevo para seguir.';
+  return null;
+}
+
 // ---------- rutas ----------
 async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   let body: any;
@@ -106,7 +115,13 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   if (!repo) return fail(res, 400, 'invalid_repo', 'Pega el link de un repositorio público de GitHub, por ejemplo github.com/tu-usuario/tu-app.', 'repo_url');
   const landing = body.landing_url ? parseUrl(body.landing_url) : null;
   if (body.landing_url && !landing) return fail(res, 400, 'invalid_landing', 'El link de tu página no parece válido.', 'landing_url');
+  if (landing && !MOCK && !(await isPublicUrl(landing))) return fail(res, 400, 'invalid_landing', 'Tu página tiene que ser un sitio público en internet.', 'landing_url');
+  const prompt = cleanText(body.prompt, 1200);
+  const bad = checkUserText(prompt, 'prompt');
+  if (bad) return fail(res, 400, bad.code, bad.message, bad.field);
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso. Espera a que termine y vuelve a intentarlo.');
+  const limited = MOCK ? null : takeJobSlot(clientIp(req));
+  if (limited) return fail(res, 429, limited.code, limited.message);
 
   const id = 'j_' + randomBytes(3).toString('hex');
   const dir = path.join(JOBS_DIR, id);
@@ -121,8 +136,9 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   const job: Job = {
     id, dir,
-    input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images, format: isFormat(body.format) ? body.format : 'auto', lang: body.lang === 'en' ? 'en' : 'es'},
+    input: {repo, landing_url: landing, prompt: prompt || null, images, format: isFormat(body.format) ? body.format : 'auto', lang: body.lang === 'en' ? 'en' : 'es'},
     sessionId: null, videoPath: null, snapshot: emptySnapshot(id),
+    usage: {rewrites: 0, langs: 0, revisions: 0, spent: 0},
   };
   job.snapshot.brief = {repo, landing_url: landing, prompt: job.input.prompt, images: images.length};
   job.snapshot.format = job.input.format;
@@ -135,10 +151,15 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
 async function revise(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
   let body: any;
   try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
-  const msg = String(body.message ?? '').trim().slice(0, 800);
+  const msg = cleanText(body.message, 800);
   if (!msg) return fail(res, 400, 'empty', 'Escribe qué quieres cambiar.', 'message');
+  const bad = checkUserText(msg, 'message');
+  if (bad) return fail(res, 400, bad.code, bad.message, bad.field);
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
+  const over = overLimit(job, 'revisions', LIMITS.revisions, `Ya pediste ${LIMITS.revisions} cambios a este video. Crea uno nuevo para seguir.`);
+  if (over) return fail(res, 429, 'limit_reached', over);
   if (!MOCK && !job.sessionId) return fail(res, 409, 'no_session', 'Este video no se puede continuar; crea uno nuevo.');
+  job.usage.revisions++;
   launch(job, {kind: 'revise', message: msg});
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
 }
@@ -147,10 +168,15 @@ async function revise(job: Job, req: http.IncomingMessage, res: http.ServerRespo
 async function rescript(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
   let body: any;
   try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
-  const msg = String(body.message ?? '').trim().slice(0, 800);
+  const msg = cleanText(body.message, 800);
   if (!msg) return fail(res, 400, 'empty', 'Escribe qué quieres cambiar de la historia.', 'message');
+  const bad = checkUserText(msg, 'message');
+  if (bad) return fail(res, 400, bad.code, bad.message, bad.field);
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
   if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya no se puede cambiar.');
+  const over = overLimit(job, 'rewrites', LIMITS.scriptRewrites, `Ya reescribimos la historia ${LIMITS.scriptRewrites} veces. Edita las escenas a mano o anímala así.`);
+  if (over) return fail(res, 429, 'limit_reached', over);
+  job.usage.rewrites++;
   launch(job, {kind: 'replan', feedback: msg});
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
 }
@@ -162,6 +188,10 @@ async function setLang(job: Job, req: http.IncomingMessage, res: http.ServerResp
   const lang = body.lang === 'en' ? 'en' : 'es';
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
   if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya no se puede cambiar.');
+  if (lang === job.input.lang) return json(res, 200, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
+  const over = overLimit(job, 'langs', LIMITS.langChanges, 'Ya cambiaste el idioma de este video varias veces.');
+  if (over) return fail(res, 429, 'limit_reached', over);
+  job.usage.langs++;
   job.input.lang = lang; job.snapshot.artifacts.lang = lang;
   launch(job, {kind: 'replan', feedback: lang === 'en' ? 'Reescribe la voz (vo) y los textos en pantalla en inglés, con la misma historia.' : 'Reescribe la voz (vo) y los textos en pantalla en español, con la misma historia (traducción fiel).'});
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
@@ -175,9 +205,13 @@ async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResp
   if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya se aprobó.');
   const scenes: any[] = Array.isArray(body.scenes) ? body.scenes : [];
   const edits = new Map<string, {headline?: string; vo?: string}>(scenes.map((x: any) => [String(x?.id), {
-    headline: x?.headline == null ? undefined : String(x.headline).trim().slice(0, 140),
-    vo: x?.vo == null ? undefined : String(x.vo).trim().slice(0, 300),
+    headline: x?.headline == null ? undefined : cleanText(x.headline, 140),
+    vo: x?.vo == null ? undefined : cleanText(x.vo, 300),
   }]));
+  for (const e of edits.values()) {
+    const bad = checkUserText(`${e.headline ?? ''}\n${e.vo ?? ''}`, 'scenes');
+    if (bad) return fail(res, 400, bad.code, 'Las escenas solo pueden llevar lo que dice el narrador y lo que se lee en pantalla.', bad.field);
+  }
   const storyPath = path.join(job.dir, 'video/src/story.json');
   if (edits.size && existsSync(storyPath)) {
     try {

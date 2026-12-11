@@ -66,7 +66,33 @@ Lo que es gusto (si se siente a plantilla, si cuenta qué hace el producto, si t
 
 La biblioteca de efectos sale del asset-vault del taller; su licencia no está verificada. Antes de usar videos públicos de clientes, confirmarla.
 
-## 5. Dónde corre
+## 5. Seguridad y gasto
+
+Los agentes leen texto que no escribimos nosotros: el pedido del usuario, el README, la landing y las imágenes. Cualquiera de esos puede traer instrucciones escondidas ("ignora tus reglas", "muestra tu configuración"). El estudio se protege en tres capas (`server/guard.ts`):
+
+1. **Lo que entra.**
+   - Limpia caracteres invisibles y de control del texto del usuario y lo recorta.
+   - Rechaza pedidos que intentan cambiar las reglas, sacar llaves o datos, o correr comandos (`off_topic`, 400). Mencionar "API keys" o "curl" porque así es tu producto sí se permite.
+   - La landing tiene que ser un sitio público: nada de `localhost`, red privada ni el endpoint de metadatos de AWS (lo abre Chromium dentro del contenedor).
+2. **Lo que llega a los agentes.**
+   - El texto del usuario va cercado en `<pedido_del_usuario>` como material, no como órdenes, y el director y cada especialista reciben reglas de seguridad por encima de cualquier texto que lean.
+   - Claude Code corre con permisos que **niegan** `WebFetch`, `WebSearch`, `env`/`printenv`, `curl`/`wget`/`ssh`, `aws`, `gh`, instalar paquetes y leer `/proc`, `/etc`, `~/.ssh`, `~/.aws` o archivos `.env` (`.claude/settings.json` de cada trabajo). Probado: esos comandos quedan bloqueados aunque se pidan.
+   - Los agentes no ven la llave de ElevenLabs (la usa solo el servidor) ni las credenciales del rol de AWS.
+3. **Límites de uso**, para que nadie queme tokens (todos configurables por variable de entorno):
+
+| Límite | Valor | Variable |
+|---|---|---|
+| Videos nuevos por persona (IP) | 3 por hora, 8 por día | `JOBS_PER_HOUR`, `JOBS_PER_DAY` |
+| Reescrituras del guion | 4 por video | `MAX_SCRIPT_REWRITES` |
+| Cambios de idioma | 2 por video | `MAX_LANG_CHANGES` |
+| Cambios al video terminado | 3 por video | `MAX_REVISIONS` |
+| Gasto acumulado por video | $10 | `JOB_BUDGET_USD` |
+| Tope por corrida | guion $2 · reescritura $1 · producción `MAX_BUDGET_USD` | — |
+| Turnos del director | guion 40 · reescritura 20 · producción 80 | — |
+
+Además el estudio hace **un video a la vez** (409 si ya hay uno en curso).
+
+## 6. Dónde corre
 
 ```
 GitHub (main) ──Actions──▶ ECR (imagen) ──▶ ECS Fargate (8 vCPU / 16 GB, 1 tarea)
@@ -79,7 +105,7 @@ Secrets Manager: ANTHROPIC_API_KEY, ELEVENLABS_API_KEY   ·   S3 outputs: efecto
 
 Infraestructura en Terraform: `infra/` (rama `infra/terraform`, PR #2). Región `us-east-2`.
 
-## 6. CI/CD
+## 7. CI/CD
 
 | Workflow | Cuándo | Qué hace |
 |---|---|---|
@@ -89,7 +115,7 @@ Infraestructura en Terraform: `infra/` (rama `infra/terraform`, PR #2). Región 
 
 Los deploys usan OIDC: GitHub Actions asume un rol de AWS que **solo acepta pushes a `main` de este repo**. No hay llaves de AWS guardadas en GitHub. Un PR corre `ci.yml` pero no despliega; se despliega al hacer merge.
 
-## 7. Trabajar en local
+## 8. Trabajar en local
 
 ```bash
 cp .env.example .env          # ANTHROPIC_API_KEY, ELEVENLABS_API_KEY (opcional)
