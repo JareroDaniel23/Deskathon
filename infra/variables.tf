@@ -17,9 +17,9 @@ variable "image_tag" {
 }
 
 variable "task_cpu" {
-  description = "CPU de la tarea Fargate (Chromium + Remotion necesitan 4 vCPU)."
+  description = "CPU de la tarea Fargate (8 vCPU: los renders de revisión y final bajan a la mitad)."
   type        = number
-  default     = 4096
+  default     = 8192
 }
 
 variable "task_memory" {
