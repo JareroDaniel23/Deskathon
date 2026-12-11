@@ -32,7 +32,7 @@
     final: '',
   };
 
-  let step = 1, images = [], es = null, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null;
+  let step = 1, images = [], es = null, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null, lastArtifacts = {};
 
   // ---------- pasos ----------
   const setView = (view) => { document.body.dataset.view = view; };
@@ -145,7 +145,9 @@
 
   function render(s) {
     if (s.status === 'running' && lastStatus !== 'running') { startedAt = Date.now() - (s.metrics?.elapsed_ms || 0); tickClock(); }
+    if (lastStatus && s.status !== lastStatus && ['awaiting_approval', 'succeeded', 'failed'].includes(s.status)) alertUser(s.status);
     lastStatus = s.status;
+    lastArtifacts = s.artifacts || {};
     setRail(s.phase === 'produce' ? 6 : 5);
     if (s.status === 'awaiting_approval') { stopClock(); renderPhone(s.artifacts || {}); return showScript(s); }
     const pct = Math.round((s.progress || 0) * 100);
@@ -178,6 +180,7 @@
 
   // ---------- el teléfono ----------
   function show(what) {
+    if (what !== 'game') game.stop();
     $('#phone').dataset.show = what;
     $('#caption').textContent = CAPTION[what] ?? '';
     const sample = $('#sample');
@@ -192,7 +195,7 @@
     if ($('#pStory').dataset.html !== story) { $('#pStory').innerHTML = story; $('#pStory').dataset.html = story; }
     if (document.body.dataset.view === 'script') return;
     const what = a.sheet_url ? 'sheet' : a.scenes?.length ? 'story' : a.palette?.length ? 'palette' : a.capture_url ? 'capture' : 'wait';
-    if ($('#phone').dataset.show !== what && $('#phone').dataset.show !== 'final') show(what);
+    if (!['final', 'game', what].includes($('#phone').dataset.show)) show(what);
   }
   const NAMES = {bg: 'Fondo', surface: 'Superficie', text: 'Texto', muted: 'Texto suave', accent: 'Acento', border: 'Bordes'};
   const contrast = (hex) => {
@@ -282,6 +285,107 @@
     $('#video').pause(); $('#form').reset(); images = []; renderThumbs(); stopClock();
     setView('brief'); show('sample'); go(1);
   });
+
+  // ---------- avisos ----------
+  const ALERT = {
+    awaiting_approval: ['Tu guion está listo', 'Revísalo y elige un estilo para animarlo.'],
+    succeeded: ['Tu video está listo', 'Míralo y descárgalo.'],
+    failed: ['No se pudo terminar', 'Entra para ver qué pasó.'],
+  };
+  let notifyOn = false, flashTimer = null;
+  const baseTitle = document.title;
+  $('#notify').addEventListener('click', async () => {
+    notifyOn = !notifyOn;
+    if (notifyOn && 'Notification' in window && Notification.permission === 'default') await Notification.requestPermission().catch(() => {});
+    const native = 'Notification' in window && Notification.permission === 'granted';
+    $('#notify').setAttribute('aria-pressed', String(notifyOn));
+    $('#notify').textContent = !notifyOn ? 'Avísame cuando esté listo' : native ? 'Te avisamos aunque cambies de pestaña' : 'Te avisamos con sonido en esta pestaña';
+    if (notifyOn) chime();
+  });
+  function alertUser(status) {
+    const [title, body] = ALERT[status];
+    if (notifyOn) chime();
+    if (notifyOn && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification(title, {body, tag: jobId || 'deskathon'});
+      n.onclick = () => { window.focus(); n.close(); };
+    }
+    if (document.hidden) {
+      clearInterval(flashTimer);
+      let on = false;
+      flashTimer = setInterval(() => { document.title = (on = !on) ? `● ${title}` : baseTitle; }, 1000);
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(flashTimer); document.title = baseTitle; } });
+  function chime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [660, 880].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.16);
+        g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.16 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.16 + 0.35);
+        o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + i * 0.16); o.stop(ctx.currentTime + i * 0.16 + 0.4);
+      });
+    } catch { /* sin audio */ }
+  }
+
+  // ---------- minijuego: atrapa lo bueno, con los colores de tu producto ----------
+  const game = (() => {
+    const cv = $('#gameCanvas'), ctx = cv.getContext('2d');
+    let raf = 0, items = [], score = 0, lives = 3, x = 0.5, last = 0, spawn = 0, speed = 0, colors = null, name = '';
+    const pick = (n, fb) => lastArtifacts.palette?.find((c) => c.name === n)?.value || fb;
+    function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; }
+    function start() {
+      colors = {bg: pick('bg', '#0b0b0c'), fg: pick('text', '#f4f4f0'), good: pick('accent', '#c8f135'), bad: '#ff6b4a'};
+      $('#game').style.setProperty('--g-bg', colors.bg); $('#game').style.setProperty('--g-fg', colors.fg);
+      name = (lastArtifacts.scenes?.find((x) => x.beat === 'Giro')?.headline || $('#repo').value.split('/').pop() || 'Tu app').slice(0, 18);
+      items = []; score = 0; lives = 3; speed = 0.28; spawn = 0; last = performance.now();
+      $('#gameScore').textContent = '0'; $('#gameOver').hidden = true;
+      size(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    }
+    function loop(t) {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      const W = cv.width, H = cv.height, d = devicePixelRatio || 1, barW = W * 0.42, barH = 30 * d, barY = H - 56 * d;
+      spawn -= dt; speed += dt * 0.012;
+      if (spawn <= 0) { items.push({x: 0.08 + Math.random() * 0.84, y: -0.05, good: Math.random() > 0.35, r: 15 + Math.random() * 6}); spawn = Math.max(0.35, 0.95 - speed); }
+      ctx.fillStyle = colors.bg; ctx.fillRect(0, 0, W, H);
+      for (const it of items) {
+        it.y += speed * dt * (it.good ? 1 : 1.15);
+        const px = it.x * W, py = it.y * H, r = it.r * d;
+        const caught = py + r >= barY && py - r <= barY + barH && Math.abs(px - x * W) <= barW / 2 + r * 0.5;
+        if (caught) { it.dead = true; if (it.good) { score++; $('#gameScore').textContent = score; } else lose(); continue; }
+        if (py - r > H) { it.dead = true; continue; }
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fillStyle = it.good ? colors.good : colors.bad; ctx.fill();
+        ctx.fillStyle = colors.bg; ctx.font = `700 ${r}px "Geist Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(it.good ? '✓' : '✕', px, py + 1);
+      }
+      items = items.filter((i) => !i.dead);
+      ctx.fillStyle = colors.fg; ctx.beginPath(); ctx.roundRect(x * W - barW / 2, barY, barW, barH, barH / 2); ctx.fill();
+      ctx.fillStyle = colors.bg; ctx.font = `700 ${13 * d}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(name, x * W, barY + barH / 2 + 1);
+      for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < lives ? 1 : 0.2; ctx.fillStyle = colors.good; ctx.beginPath(); ctx.arc(W - (20 + i * 18) * d, 74 * d, 5 * d, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      if (lives > 0) raf = requestAnimationFrame(loop);
+    }
+    function lose() {
+      if (--lives > 0) return;
+      $('#gameFinal').textContent = `${score} ${score === 1 ? 'pago' : 'pagos'} atrapados. Tu equipo sigue trabajando.`;
+      $('#gameOver').hidden = false;
+    }
+    const move = (clientX) => { const r = cv.getBoundingClientRect(); x = Math.min(0.79, Math.max(0.21, (clientX - r.left) / r.width)); };
+    cv.addEventListener('pointermove', (e) => move(e.clientX));
+    cv.addEventListener('pointerdown', (e) => move(e.clientX));
+    window.addEventListener('keydown', (e) => {
+      if ($('#phone').dataset.show !== 'game') return;
+      if (e.key === 'ArrowLeft') x = Math.max(0.21, x - 0.07);
+      if (e.key === 'ArrowRight') x = Math.min(0.79, x + 0.07);
+    });
+    $('#gameAgain').addEventListener('click', start);
+    return {start, stop: () => cancelAnimationFrame(raf)};
+  })();
+  $('#play').addEventListener('click', () => { show('game'); $('#caption').textContent = 'Atrapa lo verde. Si atrapas tres rojos, pierdes. Mouse, dedo o flechas.'; game.start(); });
+  $('#gameClose').addEventListener('click', () => { show('wait'); renderPhone(lastArtifacts); });
 
   // ---------- reloj ----------
   const tickClock = () => { stopClock(); clockTimer = setInterval(() => { $('#clock').textContent = fmt(Date.now() - startedAt); }, 1000); };

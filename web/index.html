@@ -91,6 +91,10 @@
       <div class="meter" aria-hidden="true"><i id="bar"></i></div>
       <ol class="timeline" id="timeline"></ol>
       <p class="director" id="director"></p>
+      <div class="extras">
+        <button class="ghost small" type="button" id="notify">Avísame cuando esté listo</button>
+        <button class="ghost small" type="button" id="play">Jugar mientras esperas</button>
+      </div>
     </section>
 
     <section class="script" id="script" hidden>
@@ -151,6 +155,11 @@
       <ol class="layer story" id="pStory"></ol>
       <div class="layer sheet"><img id="pSheet" alt="Cuadros del video en revisión"></div>
       <video class="layer final" id="video" controls playsinline preload="metadata"></video>
+      <div class="layer game" id="game">
+        <canvas id="gameCanvas" aria-label="Minijuego: atrapa lo que cae con la barra"></canvas>
+        <div class="game-hud"><span id="gameScore">0</span><button type="button" id="gameClose" aria-label="Salir del juego">×</button></div>
+        <div class="game-over" id="gameOver" hidden><strong id="gameFinal"></strong><button class="cta" type="button" id="gameAgain">Otra vez</button></div>
+      </div>
     </div>
     <p class="caption" id="caption">Así queda un video hecho aquí: YaCayo, 25 segundos.</p>
   </aside>
