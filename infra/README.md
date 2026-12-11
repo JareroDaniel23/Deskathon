@@ -7,7 +7,7 @@ Navegador ──HTTPS──► CloudFront ─┬─ /        → S3 (web)
                                  └─ /api/*   → ALB → ECS Fargate (1 tarea, 4 vCPU / 16 GB)
                                                         │  imagen de ECR: Node + Claude Code + Chromium
                                                         │  + Playwright + ffmpeg + harness launch-reel
-                                                        ├─► Bedrock (Opus · Sonnet · Haiku) con el rol de la tarea
+                                                        ├─► API de Claude (ANTHROPIC_API_KEY)
                                                         ├─► GitHub API y la landing del producto
                                                         └─► S3 (videos)
 ```
@@ -20,15 +20,15 @@ Navegador ──HTTPS──► CloudFront ─┬─ /        → S3 (web)
 | ALB (idle timeout 300 s) | Recibe `/api/*`. Solo acepta tráfico desde CloudFront |
 | CloudFront | HTTPS sin dominio propio. `/api/*` va sin caché ni compresión, para que el SSE funcione |
 | S3 web + S3 videos | La web de JR (privada, detrás de CloudFront) y los MP4, que expiran a los 30 días |
-| Secrets Manager | `GITHUB_TOKEN` y, si `model_provider = "api_key"`, `ANTHROPIC_API_KEY` |
-| IAM | Rol de ejecución (imagen, logs y secretos) y rol de tarea (S3 de videos y Bedrock) |
+| Secrets Manager | `ANTHROPIC_API_KEY` y `GITHUB_TOKEN` |
+| IAM | Rol de ejecución (imagen, logs y secretos) y rol de tarea (S3 de videos; Bedrock solo si `model_provider = "bedrock"`) |
 | CloudWatch Logs | Logs del contenedor, 14 días |
 | AWS Budgets (opcional) | Alerta al 80 % y al 100 % proyectado del presupuesto mensual |
 
 ## Antes de empezar
 
 - AWS CLI con credenciales (`aws login`) en la región del despliegue (por defecto `us-east-2`).
-- **Bedrock:** en la consola de Bedrock, habilita el acceso a los modelos de Claude que vayas a usar (Opus, Sonnet y Haiku) en esa región.
+- Una API key de Claude. Conviene ponerle un límite de gasto en la consola de Claude.
 - Terraform ≥ 1.6. Si no lo tienes instalado:
   `alias terraform='docker run --rm -it -v $PWD:/w -w /w -v $HOME/.aws:/root/.aws hashicorp/terraform:1.9'`
 
@@ -42,6 +42,7 @@ terraform init
 terraform apply -var desired_count=0
 
 # 2. Carga los secretos fuera de Terraform (así no quedan en el estado)
+aws secretsmanager put-secret-value --secret-id "$(terraform output -raw anthropic_api_key_secret)" --secret-string 'sk-ant-...'
 aws secretsmanager put-secret-value --secret-id "$(terraform output -raw github_token_secret)" --secret-string 'ghp_...'
 
 # 3. Sube la imagen
@@ -73,5 +74,5 @@ Fargate de 4 vCPU / 16 GB encendido todo el día, más el ALB, es el grueso: del
 ## Notas
 
 - El healthcheck espera `GET /api/health`, que agrega el PR del servidor.
-- Si en Bedrock quieres fijar modelos concretos, pásalos en `model_env`, por ejemplo con el ID de un inference profile en `ANTHROPIC_DEFAULT_SONNET_MODEL`.
+- Para usar Bedrock en lugar de la API key: `-var model_provider=bedrock` y habilitar los modelos de Claude en la consola de Bedrock. Para fijar modelos concretos, usa `model_env`.
 - El estado de Terraform es local. Para trabajar en equipo conviene moverlo a un backend S3.

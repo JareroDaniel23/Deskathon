@@ -1,5 +1,5 @@
 variable "region" {
-  description = "Región de AWS (debe tener Claude en Bedrock si model_provider = bedrock)."
+  description = "Región de AWS."
   type        = string
   default     = "us-east-2"
 }
@@ -35,9 +35,9 @@ variable "desired_count" {
 }
 
 variable "model_provider" {
-  description = "Cómo llama Claude Code a los modelos: bedrock (rol de la tarea, sin llaves) o api_key (secreto ANTHROPIC_API_KEY)."
+  description = "Cómo llama Claude Code a los modelos: api_key (secreto ANTHROPIC_API_KEY) o bedrock (rol de la tarea, sin llaves)."
   type        = string
-  default     = "bedrock"
+  default     = "api_key"
   validation {
     condition     = contains(["bedrock", "api_key"], var.model_provider)
     error_message = "model_provider debe ser bedrock o api_key."
