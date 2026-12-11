@@ -20,7 +20,7 @@ output "outputs_bucket" {
 
 output "github_token_secret" {
   description = "Secreto donde se carga el GITHUB_TOKEN."
-  value       = aws_secretsmanager_secret.github_token.name
+  value       = one(aws_secretsmanager_secret.github_token[*].name)
 }
 
 output "cluster" {

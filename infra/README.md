@@ -43,7 +43,8 @@ terraform apply -var desired_count=0
 
 # 2. Carga los secretos fuera de Terraform (así no quedan en el estado)
 aws secretsmanager put-secret-value --secret-id "$(terraform output -raw anthropic_api_key_secret)" --secret-string 'sk-ant-...'
-aws secretsmanager put-secret-value --secret-id "$(terraform output -raw github_token_secret)" --secret-string 'ghp_...'
+# (opcional, solo con -var github_token_enabled=true)
+# aws secretsmanager put-secret-value --secret-id "$(terraform output -raw github_token_secret)" --secret-string 'ghp_...'
 
 # 3. Sube la imagen
 REPO=$(terraform output -raw ecr_repository_url)

@@ -52,6 +52,7 @@ resource "aws_s3_bucket_public_access_block" "all" {
 # Secretos: Terraform crea el contenedor vacío; el valor se carga fuera de Terraform
 # para que no quede en el estado (ver README).
 resource "aws_secretsmanager_secret" "github_token" {
+  count                   = var.github_token_enabled ? 1 : 0
   name                    = "${var.project}/github-token"
   recovery_window_in_days = 0
 }

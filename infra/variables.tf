@@ -67,3 +67,9 @@ variable "alert_email" {
   type        = string
   default     = ""
 }
+
+variable "github_token_enabled" {
+  description = "Inyectar GITHUB_TOKEN desde Secrets Manager. Sin token, el estudio usa la API pública de GitHub (60 consultas/h)."
+  type        = bool
+  default     = false
+}
