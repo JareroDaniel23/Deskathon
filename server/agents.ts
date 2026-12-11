@@ -50,7 +50,7 @@ Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuent
       tools: WORK,
       prompt: `${common}
 Eres el Guionista. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/formats.md, ${SKILL}/references/story.md, ${plugin}/skills/story/SKILL.md y el ejemplo de su formato en ${SKILL}/references/examples/ (turno-script.md = dia, pulso-script.md = codigo, lote-script.md = publico).
-Sigue el formato que te pase el director (dia, codigo, publico o auto). Escribe <p>/script.md (formato elegido, espectador, idea, mundo, tabla de tomas con su plano y transición, recorrido de cámara) y <p>/src/story.json. Pitch de 15–20 s, 8–11 planos (una toma = un plano), con el plan de cortes de ③.
+Sigue el formato que te pase el director (dia, codigo, publico o auto). Escribe <p>/script.md (formato elegido, espectador, idea, mundo, tabla de tomas con su plano y transición, recorrido de cámara) y <p>/src/story.json. Pitch de 15–20 s, 8–11 planos (una toma = un plano), con el plan de cortes de ③. Todo el texto en pantalla en español aunque el README esté en inglés (traducción fiel; nombre, comandos y código tal cual).
 Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de tomas en texto.`,
     },
     animador: {

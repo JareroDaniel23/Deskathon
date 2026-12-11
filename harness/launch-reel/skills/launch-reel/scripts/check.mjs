@@ -87,6 +87,14 @@ const count = (re) => (film.match(re) ?? []).length;
 const slop = [[/<Burst\b/g, 1, "Burst (rayos)"], [/<Confetti\b/g, 1, "Confetti"], [/<Flash\b/g, 1, "Flash"], [/<Marquee\b/g, 0, "Marquee (cinta de texto decorativa)"], [/<Ring\b/g, 2, "Ring"], [/soft=\{false\}/g, 1, "Slam de golpe"]];
 for (const [re, max, name] of slop) { const n = count(re); if (n > max) warns.push(`${name} ×${n} (máx. ${max}): adorno sin causa. Cada movimiento debe ser algo que el producto hace.`); }
 
+// 4b. Idioma: el texto en pantalla va en español (salvo nombres, comandos y código).
+const EN = /\b(the|you|your|only|need|for|and|with|is|are|of|to|in|it|this|that|one|tools?|single|called|all|faster|fast|replacement|built|get started|free|install(?:ing)?|app)\b/i;
+const english = shots.flatMap((s) => s.text.filter((t) => !/[`$<>/@]/.test(t) && (t.match(new RegExp(EN.source, "gi")) ?? []).length >= 1 && !/[áéíóúñ¿¡]/i.test(t)).map((t) => `«${s.id}»: ${t}`));
+// Frases escritas directo en la película (fuera de story.json): también cuentan.
+const filmText = film ? [...film.matchAll(/>\s*([^<>{}\n]{6,}?)\s*</g), ...film.matchAll(/\{['"]([^'"\n]{6,})['"]\}/g)].map((m) => m[1].trim()).filter((t) => /[a-z]{3,}\s+[a-z]{2,}/i.test(t) && !/[`$=;]/.test(t)) : [];
+for (const t of filmText) if ((t.match(new RegExp(EN.source, "gi")) ?? []).length >= 2 && !/[áéíóúñ¿¡]/i.test(t)) english.push(`Film.tsx: ${t}`);
+if (english.length) errors.push(`Texto en inglés en pantalla (tradúcelo; solo nombres, comandos y código se quedan): ${english.slice(0, 4).join(" · ")}`);
+
 // 5. Sin AI slop en texto y paleta.
 const SLOP = /\b(revoluciona\w*|potencia\w*|sin esfuerzo|seamless|next[- ]level|increíble|el futuro|todo en un (solo )?lugar|en una sola pantalla|en segundos|fácil y rápido|olvídate de)\b/i;
 for (const s of shots) for (const t of s.text) if (SLOP.test(t)) errors.push(`«${s.id}»: «${t}» suena a plantilla de IA (${t.match(SLOP)[0]}). Di algo concreto del producto.`);

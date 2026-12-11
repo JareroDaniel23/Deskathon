@@ -51,6 +51,8 @@ Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`,
 Arco base (formato `dia`; los otros lo adaptan):
 `Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×2–3 (la UI real resolviéndolo, con un morph) → Clímax: el número del gancho transformado → Cierre: logo + botón`.
 
+Idioma: todo el texto en pantalla va en **español** (o en el idioma que pida el usuario), aunque el README esté en inglés. Traduce las frases de `facts.json` con fidelidad (mismo sentido, mismas cifras; nada de exagerar). Se quedan tal cual: el nombre del producto, comandos (`bun install`), código y nombres de tecnologías (Node.js, Postgres). En `script.md`, junto a cada frase traducida, cita la original entre paréntesis como evidencia.
+
 Reglas de texto (sin *AI slop*):
 - Frases de ≤ 42 caracteres, una idea por toma, **sustantivos y números concretos** del producto («11:30», «133 commits», «caído hace 12 s») en lugar de promesas.
 - Prohibido: palabras de IA («revoluciona», «potencia», «sin esfuerzo», «seamless», «next-level», «increíble», «el futuro»), frases de plantilla que sirven para cualquier app («todo en un solo lugar», «en una sola pantalla», «en segundos», «fácil y rápido», «olvídate de»), y preguntas retóricas.
