@@ -1,6 +1,7 @@
 // Modo simulación (MOCK=1): reproduce una corrida completa en ~45 s, sin gastar en el modelo.
 // Sirve para diseñar la web contra datos realistas. Usa como resultado el video de MOCK_VIDEO.
-import {existsSync} from 'node:fs';
+import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
+import path from 'node:path';
 import {AGENT_UI, type AgentId} from './agents.ts';
 import type {Job, AgentNode, RunMode} from './types.ts';
 
@@ -8,7 +9,7 @@ type Beat = {at: number; agent: AgentId; tools: string[]; msgs: string[]; summar
 const BEATS: Beat[] = [
   {at: 1, agent: 'repo', dur: 6, tools: ['Lee el README del repo', 'Lee package.json', 'Escribe facts.json'], msgs: ['Encontré el pitch: tus clientes reservan por WhatsApp y tú solo llegas a cortar'], summary: 'Turno contesta los mensajes de la barbería, ofrece horas libres y aparta la cita en la agenda.'},
   {at: 1, agent: 'landing', dur: 9, tools: ['Abre la landing en Chromium (Playwright)', 'Captura la página completa', 'Extrae colores y fuentes del CSS', 'Copia las fuentes del producto'], msgs: ['La marca usa naranja #ff7a45 sobre azul marino', 'Fuentes: Wix Madefor Display y Figtree'], summary: 'Paleta: fondo #12161f, acento naranja #ff7a45. El chat con las horas libres sirve para primeros planos.'},
-  {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['El barbero corta y suena el teléfono', 'Turno contesta por WhatsApp y la cita cae sola en la agenda'], summary: '10 planos en 20 s, del teléfono que suena a la agenda llena.'},
+  {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['El barbero corta y suena el teléfono', 'Turno contesta por WhatsApp y la cita cae sola en la agenda'], summary: '6 momentos en 27 s con voz, del teléfono que suena a la agenda llena.'},
   {at: 0.5, agent: 'animador', dur: 10, tools: ['Lee el ejemplo de película', 'Escribe Film.tsx', 'Corre la revisión automática'], msgs: ['Primer plano del toque en «11:30»', 'La hora tocada se transforma en la fila de la agenda'], summary: 'Película escrita: cortes al ritmo, un iris hacia la marca y una hora que se vuelve cita.'},
   {at: 11, agent: 'revisor', dur: 6, tools: ['Renderiza la vista previa', 'Arma la hoja de contactos', 'Mira la hoja de contactos'], msgs: ['Gancho claro en 2 s; ningún texto encimado'], summary: 'APROBADO · promedio 4.7 de 5.'},
   {at: 18, agent: 'render', dur: 6, tools: ['Renderiza el MP4 final', 'Verifica duración y tamaño'], msgs: ['18 s a 1080×1920'], summary: 'Listo: 18 s, 1080×1920.'},
@@ -58,11 +59,20 @@ export class MockRunner {
         if (b.agent === 'revisor') s.artifacts.sheet_url = '/mock/hoja.jpg';
         if (b.agent === 'guion') {
           s.artifacts.idea = 'Un barbero corta con el teléfono sonando; con Turno sus clientes reservan por WhatsApp y la agenda se llena sola.';
-          const lines = ['Estás cortando. Suena el teléfono. Las manos ocupadas.', 'Turno contesta.', 'Tu cliente escribe. Turno contesta con tus horarios libres.', 'Un toque. La cita se aparta sola en tu agenda.', 'Recordatorio automático un día antes. Menos citas perdidas.', 'Turno. Pruébalo gratis 14 días.'];
-          if (mode.kind === 'replan') lines[0] = 'Estás cortando. Y otra vez el teléfono.';
-          const durs = [4.6, 1.5, 3.2, 3.7, 4.8, 2.2];
+          const en = this.job.input.lang === 'en';
+          const vo = en
+            ? ['You are mid-cut and the phone rings again. Your hands are busy.', 'Turno picks up for you.', 'Your client texts on WhatsApp, and Turno replies with your open slots.', 'One tap, and the appointment lands in your calendar.', 'A reminder goes out the day before, so fewer people miss their slot.', 'Turno. Try it free for 14 days.']
+            : ['Estás a medio corte y vuelve a sonar el teléfono. Tienes las manos ocupadas.', 'Turno contesta por ti.', 'Tu cliente escribe por WhatsApp y Turno le responde con tus horas libres.', 'Un toque, y la cita queda apartada en tu agenda.', 'Un día antes le llega un recordatorio, y se pierden menos citas.', 'Turno. Pruébalo gratis 14 días.'];
+          const text = en ? ['7 missed calls', '', '11:30?', 'Booked', '1 day before', 'Turno'] : ['7 llamadas perdidas', '', '¿11:30?', 'Apartada', '1 día antes', 'Turno'];
+          if (mode.kind === 'replan' && !/idioma|inglés|español/i.test(mode.feedback)) vo[0] = en ? 'The phone rings. Again.' : 'Suena el teléfono. Otra vez.';
+          const durs = [5.2, 2.2, 5.6, 4.4, 5.8, 3.6];
           let from = 0;
-          s.artifacts.scenes = lines.map((h, i) => { const sc = {id: `s${i + 1}`, headline: h, beat: ['Gancho', 'Tensión', 'Giro', 'Prueba', 'Clímax', 'Cierre'][i], from, dur: durs[i]}; from += durs[i]; return sc; });
+          s.artifacts.scenes = vo.map((v, i) => { const sc = {id: `s${i + 1}`, headline: text[i], vo: v, beat: null, from, dur: durs[i]}; from += durs[i]; return sc; });
+          s.artifacts.repo_lang = process.env.MOCK_REPO_LANG ?? null;
+          // story.json real para que la voz (simulada) pueda reajustar tiempos al aprobar.
+          const src = path.join(this.job.dir, 'video/src');
+          mkdirSync(src, {recursive: true});
+          writeFileSync(path.join(src, 'story.json'), JSON.stringify({fps: 30, shots: s.artifacts.scenes.map((x) => ({id: x.id, beat: '', from: x.from, dur: x.dur, vo: x.vo, text: x.headline ? [x.headline] : []}))}, null, 2));
         }
       });
     });

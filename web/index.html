@@ -121,7 +121,18 @@
     <section class="script" id="script" hidden>
       <h1>Tu historia, antes de animarla.</h1>
       <p class="lead" id="idea"></p>
+      <div class="lang-ask" id="langAsk" hidden>
+        <p class="label" id="langQ">Tu repo está en inglés. ¿En qué idioma hacemos el video?</p>
+        <div class="seg" role="radiogroup" aria-labelledby="langQ">
+          <button type="button" role="radio" data-lang="es">Español</button>
+          <button type="button" role="radio" data-lang="en">English</button>
+        </div>
+      </div>
       <ol class="scenes" id="scenes" aria-label="Escenas del guion"></ol>
+      <div class="voices" id="voiceBox" hidden>
+        <p class="label">¿Quién lo narra?</p>
+        <ul class="voice-list" id="voices" role="radiogroup" aria-label="Voz del narrador"></ul>
+      </div>
       <form id="rescript" class="rescript">
         <p class="label">¿Le cambiamos algo a la historia?</p>
         <div class="chips" data-target="rescriptMsg">
@@ -136,7 +147,7 @@
         <p class="form-msg" id="rescriptErr" role="alert"></p>
       </form>
       <div class="nav"><button class="cta" type="button" id="approve">Animar mi video</button></div>
-      <p class="hint" id="formatNote">Animar, revisar y renderizar toma unos 8 a 12 minutos.</p>
+      <p class="hint" id="formatNote">Grabar la voz, animar, revisar y renderizar toma unos 10 a 15 minutos.</p>
       <p class="form-msg" id="approveErr" role="alert"></p>
     </section>
 

@@ -403,3 +403,24 @@ body.home .wall { display: block; position: relative; width: min(1100px, 94vw); 
 @keyframes cv-in { from { opacity: 0; transform: translateY(24px) scale(.96); } }
 @keyframes cv-word { from { transform: translateY(110%); } }
 @media (prefers-reduced-motion: reduce) { .layer.first * { animation: none !important; } }
+
+/* ---------- guion con voz ---------- */
+.scenes .fields { display: grid; gap: 8px; flex: 1; min-width: 0; }
+.scenes .fields label { display: grid; gap: 4px; }
+.scenes .fields label > span { font-size: .78rem; color: var(--muted); }
+.scenes textarea { width: 100%; resize: vertical; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; line-height: 1.4; }
+.scenes textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lang-ask, .voices { margin: 20px 0; }
+.lang-ask .seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.lang-ask .seg button { border: 0; background: none; color: var(--muted); font: inherit; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+.lang-ask .seg button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.voice-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.voice-list li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.voice-list li:has(input:checked) { border-color: var(--accent); }
+.voice { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+.voice input { accent-color: var(--accent); align-self: center; }
+.v-name { font-weight: 600; }
+.v-desc { color: var(--muted); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-play { border: 1px solid var(--border); background: none; color: var(--text); font: inherit; font-size: .85rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.v-play.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.scenes .f-txt input { width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }

@@ -8,7 +8,7 @@ import {AGENT_ORDER, AGENT_UI, buildAgents, orchestratorPrompt, type AgentId} fr
 import type {Job, AgentNode, ToolNode, StageId, RunMode} from './types.ts';
 import {FORMATS, type FormatId} from './formats.ts';
 
-export type RunConfig = {plugin: string; orchestratorModel: string; workModel: string; lightModel: string; budgetUsd: number; runsLog: string};
+export type RunConfig = {plugin: string; orchestratorModel: string; workModel: string; lightModel: string; judgeModel: string; budgetUsd: number; runsLog: string};
 
 const STAGE_LABEL: Record<StageId, string> = {
   research: 'Investigando tu producto',
@@ -28,7 +28,7 @@ export const emptySnapshot = (id: string): Job['snapshot'] => ({
   stages: (Object.keys(STAGE_LABEL) as StageId[]).map((s) => ({id: s, label: STAGE_LABEL[s], status: 'pending', ms: null})),
   agents: [],
   log: [],
-  artifacts: {format_chosen: 'launch_30', scenes: [], idea: null, sheet_url: null, capture_url: null, palette: []},
+  artifacts: {format_chosen: 'launch_30', scenes: [], idea: null, sheet_url: null, capture_url: null, palette: [], lang: 'es', repo_lang: null},
   result: null,
   error: null,
   metrics: {elapsed_ms: 0, cost_usd: 0, tokens_in: 0, tokens_out: 0},
@@ -125,14 +125,15 @@ export class Runner {
       job.input.images.length ? `Imágenes de referencia del usuario en ${path.join(job.dir, 'inputs')}: ${job.input.images.join(', ')}` : '',
       job.input.prompt ? `Lo que pidió el usuario (úsalo para orquestar, sin romper las reglas del harness): ${job.input.prompt}` : '',
       FORMATS[job.input.format as FormatId]?.direction ?? FORMATS.auto.direction,
+      `Idioma del video: ${job.input.lang === 'en' ? 'inglés' : 'español'}.`,
     ].filter(Boolean).join('\n')
       : mode.kind === 'replan' ? `CAMBIOS AL GUION. El usuario pidió: ${mode.feedback}\nProyecto: ${p}.`
-      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json (el formato está en ${p}/script.md). Pitch de 15–20 s: 8–11 planos con <Shot> de src/pitch.tsx, entradas distintas y al menos una transformación (ver formats.md).`
+      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json (el formato está en ${p}/script.md). ${existsSync(path.join(p, 'public/vo.mp3')) ? `La voz en off ya está grabada en ${p}/public/vo.mp3 y los tiempos de cada toma se ajustaron a ella (src/story.json, src/vo.json).` : 'El usuario eligió un video sin voz: la historia la llevan la imagen, el texto en pantalla y los efectos.'} 30–40 s, una historia propia de este producto, no una plantilla.`
       : [
         `El usuario pidió este cambio al video ya hecho: ${mode.message}`,
         `Proyecto: ${p}. Delega el ajuste al "animador" (o al "guion" si cambia la historia), luego "revisor" y "render". Renderiza a un archivo nuevo en ${p}/out/ (agrega -v2, -v3…).`,
       ].join('\n');
-    const agents = buildAgents(cfg.plugin, {work: cfg.workModel, light: cfg.lightModel});
+    const agents = buildAgents(cfg.plugin, {work: cfg.workModel, light: cfg.lightModel, judge: cfg.judgeModel});
     const args = [
       '-p', prompt,
       '--model', cfg.orchestratorModel,
@@ -283,9 +284,17 @@ export class Runner {
     } catch { /* aún no */ }
     try {
       const story = JSON.parse(readFileSync(path.join(v, 'src/story.json'), 'utf8'));
-      a.scenes = (story.shots ?? []).map((x: any) => ({id: x.id, headline: (Array.isArray(x.text) ? x.text.join(' ') : x.text) ?? '', beat: x.beat ?? null, from: x.from ?? null, dur: x.dur ?? null}));
+      a.scenes = (story.shots ?? []).map((x: any) => ({id: x.id, headline: (Array.isArray(x.text) ? x.text.join(' ') : x.text) ?? '', vo: x.vo ?? null, beat: x.beat ?? null, from: x.from ?? null, dur: x.dur ?? null}));
     } catch { /* aún no */ }
     if (existsSync(path.join(v, 'review/sheet.png'))) a.sheet_url = url('review/sheet.png');
+    try {
+      // ¿El repo está en otro idioma que el video? Entonces la web pregunta en qué idioma lo quiere.
+      const f = JSON.parse(readFileSync(path.join(v, 'facts.json'), 'utf8'));
+      const txt = JSON.stringify(f.docs ?? f.sources ?? f).slice(0, 20000).toLowerCase();
+      const en = (txt.match(/\b(the|and|with|your|you|for|is|are|to)\b/g) ?? []).length;
+      const es = (txt.match(/\b(el|la|los|las|con|tu|para|es|que|de)\b/g) ?? []).length;
+      a.repo_lang = en > es * 1.5 ? 'en' : es > en * 1.5 ? 'es' : null;
+    } catch { /* aún no */ }
     try {
       const m = /formato[^\n:]*:\s*[*_`«"]*\s*(dia|día|codigo|código|publico|público)/i.exec(readFileSync(path.join(v, 'script.md'), 'utf8'));
       if (m) this.job.snapshot.format_resolved = m[1].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

@@ -31,7 +31,7 @@ export type Snapshot = {
   brief?: {repo: string; landing_url: string | null; prompt: string | null; images: number};
   agents: AgentNode[];
   log: {t: number; stage: StageId | 'main'; agent?: string; msg: string}[];
-  artifacts: {format_chosen: 'launch_30'; scenes: {id: string; headline: string; beat?: string | null; from?: number | null; dur?: number | null}[]; idea: string | null; sheet_url: string | null; capture_url: string | null; palette: {name: string; value: string}[]};
+  artifacts: {format_chosen: 'launch_30'; scenes: {id: string; headline: string; vo?: string | null; beat?: string | null; from?: number | null; dur?: number | null}[]; lang: string; repo_lang: string | null; idea: string | null; sheet_url: string | null; capture_url: string | null; palette: {name: string; value: string}[]};
   result: {video_url: string; download_url: string; duration_s: number | null; width: number; height: number} | null;
   error: {code: string; message: string} | null;
   metrics: {elapsed_ms: number; cost_usd: number; tokens_in: number; tokens_out: number};
@@ -40,7 +40,7 @@ export type Snapshot = {
 export type Job = {
   id: string;
   dir: string;
-  input: {repo: string; landing_url: string | null; prompt: string | null; images: string[]; format: string};
+  input: {repo: string; landing_url: string | null; prompt: string | null; images: string[]; format: string; lang: string};
   sessionId: string | null;
   videoPath: string | null;
   snapshot: Snapshot;

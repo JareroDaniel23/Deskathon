@@ -369,22 +369,62 @@
     const key = JSON.stringify(a.scenes);
     if ($('#scenes').dataset.key !== key) {
       $('#scenes').dataset.key = key;
-      $('#scenes').innerHTML = (a.scenes || []).map((sc) => `<li data-id="${esc(sc.id)}" data-orig="${esc(sc.headline)}"><span class="when"><b>${esc(sc.beat || '')}</b><span>${range(sc)}</span></span><input type="text" maxlength="140" value="${esc(sc.headline)}" aria-label="Texto de la escena ${esc(sc.id)}"></li>`).join('');
+      $('#scenes').innerHTML = (a.scenes || []).map((sc, i) => `<li data-id="${esc(sc.id)}" data-orig="${esc(sc.headline)}" data-orig-vo="${esc(sc.vo || '')}" data-beat="${esc(sc.beat || '')}"><span class="when"><b>${i + 1}</b><span>${range(sc)}</span></span><div class="fields"><label class="f-vo"><span>Voz</span><textarea rows="2" maxlength="300" aria-label="Lo que dice el narrador en la escena ${i + 1}">${esc(sc.vo || '')}</textarea></label><label class="f-txt"><span>En pantalla</span><input type="text" maxlength="140" value="${esc(sc.headline)}" placeholder="Nada" aria-label="Texto en pantalla de la escena ${i + 1}"></label></div></li>`).join('');
     }
+    // ¿El repo está en otro idioma? Se pregunta en qué idioma va el video.
+    const lang = a.lang || 'es';
+    $('#langAsk').hidden = !(a.repo_lang && a.repo_lang !== 'es') && lang === 'es';
+    $$('#langAsk [data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
+    $('#langQ').textContent = a.repo_lang === 'en' ? 'Tu repo está en inglés. ¿En qué idioma hacemos el video?' : '¿En qué idioma hacemos el video?';
+    loadVoices();
+    $('#approveErr').textContent = s.error?.code === 'voice_failed' ? s.error.message : '';
     syncStory();
     show('story');
     $('#caption').textContent = 'Edita cualquier frase: aquí ves cómo queda la historia.';
     $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video';
   }
-  const editedScenes = () => $$('#scenes li').map((li) => ({id: li.dataset.id, headline: li.querySelector('input').value.trim(), beat: li.querySelector('.when b').textContent}));
+  const editedScenes = () => $$('#scenes li').map((li) => ({id: li.dataset.id, headline: li.querySelector('input').value.trim(), vo: li.querySelector('textarea').value.trim(), beat: li.dataset.beat}));
   function syncStory() {
-    $('#pStory').innerHTML = editedScenes().map((x, i) => `<li style="--i:${i}"><div><strong>${esc(x.headline)}</strong><small>${esc(x.beat)}</small></div></li>`).join('');
+    $('#pStory').innerHTML = editedScenes().map((x, i) => `<li style="--i:${i}"><div><strong>${esc(x.headline || x.vo)}</strong>${x.headline && x.vo ? `<small>${esc(x.vo)}</small>` : ''}</div></li>`).join('');
     $('#pStory').dataset.html = '';
   }
   $('#scenes').addEventListener('input', (e) => {
     const li = e.target.closest('li'); if (!li) return;
-    li.classList.toggle('edited', e.target.value.trim() !== li.dataset.orig);
+    li.classList.toggle('edited', li.querySelector('input').value.trim() !== li.dataset.orig || li.querySelector('textarea').value.trim() !== li.dataset.origVo);
     syncStory();
+  });
+
+  // ---------- idioma y voz ----------
+  $('#langAsk').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-lang]'); if (!b || b.getAttribute('aria-checked') === 'true') return;
+    $$('#langAsk [data-lang]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    const res = await fetch(`/api/jobs/${jobId}/lang`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({lang: b.dataset.lang})}).catch(() => null);
+    const body = await res?.json().catch(() => ({}));
+    if (!res?.ok) { $('#approveErr').textContent = body?.error?.message || 'No pude cambiar el idioma.'; return; }
+    follow(jobId);
+  });
+  let voices = null, voiceId = null;
+  const player = new Audio();
+  async function loadVoices() {
+    if (voices) return;
+    const r = await fetch('/api/voices').then((x) => x.json()).catch(() => ({enabled: false, voices: []}));
+    voices = r.enabled ? r.voices : [];
+    $('#voiceBox').hidden = !voices.length;
+    if (!voices.length) return;
+    voiceId = voices[0].voice_id;
+    const row = (v) => `<li><label class="voice"><input type="radio" name="voice" value="${esc(v.voice_id)}" ${v.voice_id === voiceId ? 'checked' : ''}><span class="v-name">${esc(v.name)}</span><span class="v-desc">${esc(v.description || '')}</span></label>${v.preview_url ? `<button type="button" class="v-play" data-src="${esc(v.preview_url)}" aria-label="Escuchar a ${esc(v.name)}">Escuchar</button>` : ''}</li>`;
+    $('#voices').innerHTML = voices.slice(0, 12).map(row).join('') + `<li><label class="voice"><input type="radio" name="voice" value=""><span class="v-name">Sin voz</span><span class="v-desc">Solo imagen, texto y efectos</span></label></li>`;
+  }
+  $('#voices').addEventListener('change', (e) => { if (e.target.name === 'voice') voiceId = e.target.value || null; });
+  $('#voices').addEventListener('click', (e) => {
+    const b = e.target.closest('.v-play'); if (!b) return;
+    const playing = b.classList.contains('on');
+    $$('#voices .v-play').forEach((x) => { x.classList.remove('on'); x.textContent = 'Escuchar'; });
+    player.pause();
+    if (playing) return;
+    player.src = b.dataset.src; player.play().catch(() => {});
+    b.classList.add('on'); b.textContent = 'Detener';
+    player.onended = () => { b.classList.remove('on'); b.textContent = 'Escuchar'; };
   });
   $('#rescript').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -399,8 +439,9 @@
   });
   $('#approve').addEventListener('click', async () => {
     $('#approveErr').textContent = '';
-    $('#approve').disabled = true; $('#approve').textContent = 'Llamando al animador…';
-    const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({scenes: editedScenes()})}).catch(() => null);
+    $('#approve').disabled = true; $('#approve').textContent = voiceId ? 'Grabando la voz…' : 'Llamando al animador…';
+    player.pause();
+    const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({scenes: editedScenes(), voice_id: voiceId})}).catch(() => null);
     const body = await res?.json().catch(() => ({}));
     if (!res?.ok) { $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video'; $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return; }
     follow(jobId);

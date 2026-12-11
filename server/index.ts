@@ -11,6 +11,7 @@ import {MockRunner} from './mock.ts';
 import type {Job, RunMode} from './types.ts';
 import {isFormat} from './formats.ts';
 import {preview} from './preview.ts';
+import {listVoices, narrate, voiceEnabled} from './voice.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 8080);
@@ -24,6 +25,7 @@ const cfg: RunConfig = {
   orchestratorModel: process.env.ORCHESTRATOR_MODEL ?? 'opus',
   workModel: process.env.WORK_MODEL ?? 'sonnet',
   lightModel: process.env.LIGHT_MODEL ?? 'haiku',
+  judgeModel: process.env.JUDGE_MODEL ?? 'opus',
   budgetUsd: Number(process.env.MAX_BUDGET_USD ?? 5),
   runsLog: path.join(JOBS_DIR, 'runs.jsonl'),
 };
@@ -119,11 +121,12 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   const job: Job = {
     id, dir,
-    input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images, format: isFormat(body.format) ? body.format : 'auto'},
+    input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images, format: isFormat(body.format) ? body.format : 'auto', lang: body.lang === 'en' ? 'en' : 'es'},
     sessionId: null, videoPath: null, snapshot: emptySnapshot(id),
   };
   job.snapshot.brief = {repo, landing_url: landing, prompt: job.input.prompt, images: images.length};
   job.snapshot.format = job.input.format;
+  job.snapshot.artifacts.lang = job.input.lang;
   jobs.set(id, job);
   launch(job, {kind: 'plan'});
   json(res, 202, {job_id: id, events_url: `/api/jobs/${id}/events`, status_url: `/api/jobs/${id}`});
@@ -152,28 +155,72 @@ async function rescript(job: Job, req: http.IncomingMessage, res: http.ServerRes
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
 }
 
-/** Aprueba el guion (con los textos que editó el usuario) y arranca la producción con el estilo elegido. */
+/** Cambia el idioma del video antes de animar: el guionista reescribe voz y textos. */
+async function setLang(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
+  let body: any;
+  try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
+  const lang = body.lang === 'en' ? 'en' : 'es';
+  if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
+  if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya no se puede cambiar.');
+  job.input.lang = lang; job.snapshot.artifacts.lang = lang;
+  launch(job, {kind: 'replan', feedback: lang === 'en' ? 'Reescribe la voz (vo) y los textos en pantalla en inglés, con la misma historia.' : 'Reescribe la voz (vo) y los textos en pantalla en español, con la misma historia (traducción fiel).'});
+  json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
+}
+
+/** Aprueba el guion (con la voz y los textos que editó el usuario), graba la voz elegida y arranca la producción. */
 async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
   let body: any;
   try { body = await readBody(req); } catch { return fail(res, 400, 'bad_json', 'No pude leer tu pedido.'); }
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso.');
   if (job.snapshot.status !== 'awaiting_approval') return fail(res, 409, 'not_waiting', 'Este guion ya se aprobó.');
-  const edits = new Map<string, string>((Array.isArray(body.scenes) ? body.scenes : []).map((x: any) => [String(x?.id), String(x?.headline ?? '').trim().slice(0, 140)] as [string, string]).filter(([, h]) => h));
+  const scenes: any[] = Array.isArray(body.scenes) ? body.scenes : [];
+  const edits = new Map<string, {headline?: string; vo?: string}>(scenes.map((x: any) => [String(x?.id), {
+    headline: x?.headline == null ? undefined : String(x.headline).trim().slice(0, 140),
+    vo: x?.vo == null ? undefined : String(x.vo).trim().slice(0, 300),
+  }]));
   const storyPath = path.join(job.dir, 'video/src/story.json');
   if (edits.size && existsSync(storyPath)) {
     try {
       const story = JSON.parse(readFileSync(storyPath, 'utf8'));
       for (const shot of story.shots ?? []) {
-        const h = edits.get(String(shot.id));
+        const e = edits.get(String(shot.id));
+        if (!e) continue;
         const old = Array.isArray(shot.text) ? shot.text.join(' ') : String(shot.text ?? '');
-        if (h && h !== old) shot.text = [h];
+        if (e.headline !== undefined && e.headline !== old) shot.text = e.headline ? [e.headline] : [];
+        if (e.vo !== undefined) shot.vo = e.vo;
       }
       writeFileSync(storyPath, JSON.stringify(story, null, 2));
     } catch { /* si story.json no es válido, el director trabaja con el original */ }
   }
-  for (const sc of job.snapshot.artifacts.scenes) if (edits.has(sc.id)) sc.headline = edits.get(sc.id)!;
-  launch(job, {kind: 'produce'});
+  for (const sc of job.snapshot.artifacts.scenes) {
+    const e = edits.get(sc.id);
+    if (e?.headline !== undefined) sc.headline = e.headline;
+    if (e?.vo !== undefined) sc.vo = e.vo;
+  }
+  const voiceId = typeof body.voice_id === 'string' && body.voice_id ? body.voice_id : null;
+  if (voiceId && !MOCK && !voiceEnabled()) return fail(res, 400, 'no_voice', 'La voz en off no está configurada en este estudio.');
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
+  // Graba la voz antes de animar: el animador recibe los tiempos reales de cada frase.
+  if (voiceId && existsSync(storyPath)) {
+    active = job.id;
+    const s = job.snapshot;
+    s.status = 'running'; s.phase = 'produce';
+    s.log.push({t: 0, stage: 'animate', msg: 'Grabando la voz en off…'});
+    broadcast(job);
+    try {
+      const r = await narrate(path.join(job.dir, 'video'), voiceId, {fake: MOCK && !voiceEnabled()});
+      s.log.push({t: 0, stage: 'animate', msg: `Voz lista: ${r.lines} frases, ${r.duration} s.`});
+      const story = JSON.parse(readFileSync(storyPath, 'utf8'));
+      for (const sc of s.artifacts.scenes) { const x = story.shots.find((y: any) => y.id === sc.id); if (x) { sc.from = x.from; sc.dur = x.dur; } }
+    } catch (e: any) {
+      active = null;
+      s.status = 'awaiting_approval';
+      s.error = {code: 'voice_failed', message: e.message ?? 'No pude grabar la voz.'};
+      return broadcast(job);
+    }
+    active = null;
+  }
+  launch(job, {kind: 'produce'});
 }
 
 function events(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
@@ -201,7 +248,7 @@ function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: str
   createReadStream(file).pipe(res);
 }
 
-const TYPES: Record<string, string> = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json'};
+const TYPES: Record<string, string> = {'.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json'};
 
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, base: string, rel: string) {
   const file = path.resolve(base, '.' + path.posix.normalize('/' + rel));
@@ -224,6 +271,15 @@ const server = http.createServer(async (req, res) => {
       try { return json(res, 200, await preview(repo, landing)); }
       catch (e: any) { return fail(res, e.status ?? 502, 'preview_failed', e.message ?? 'No pude leer ese repo.', 'repo_url'); }
     }
+    if (p === '/api/voices' && req.method === 'GET') {
+      if (!voiceEnabled()) return json(res, 200, {enabled: MOCK, voices: MOCK ? [
+        {voice_id: 'demo-ana', name: 'Ana', description: 'Mujer · cálida · narración', preview_url: null},
+        {voice_id: 'demo-leo', name: 'Leo', description: 'Hombre · joven · enérgico', preview_url: null},
+        {voice_id: 'demo-sol', name: 'Sol', description: 'Mujer · tranquila · producto', preview_url: null},
+      ] : []});
+      try { return json(res, 200, {enabled: true, voices: await listVoices()}); }
+      catch (e: any) { return fail(res, 502, 'voices_failed', e.message ?? 'No pude leer las voces.'); }
+    }
     if (p === '/api/jobs' && req.method === 'POST') return await createJob(req, res);
     const m = p.match(/^\/api\/jobs\/(j_[0-9a-f]+)(\/.*)?$/);
     if (m) {
@@ -235,6 +291,7 @@ const server = http.createServer(async (req, res) => {
       if (sub === '/revise' && req.method === 'POST') return await revise(job, req, res);
       if (sub === '/script' && req.method === 'POST') return await rescript(job, req, res);
       if (sub === '/approve' && req.method === 'POST') return await approve(job, req, res);
+      if (sub === '/lang' && req.method === 'POST') return await setLang(job, req, res);
       if (sub === '/video') {
         if (!job.videoPath || !existsSync(job.videoPath)) return fail(res, 404, 'not_ready', 'El video todavía no está listo.');
         return sendFile(req, res, job.videoPath, 'video/mp4', url.searchParams.get('download') === '1' ? `${job.input.repo.split('/')[1]}-lanzamiento.mp4` : undefined);
