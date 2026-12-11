@@ -59,7 +59,7 @@ Lo que es gusto (si se siente a plantilla, si cuenta qué hace el producto, si t
 
 ## 4. Voz y sonido
 
-1. El guionista escribe la voz de cada escena (`vo`, 380–560 caracteres en total, ~15 por segundo).
+1. El guionista escribe la voz de cada escena (`vo`, 330–430 caracteres en total; ElevenLabs habla ~12 por segundo en español).
 2. En la pantalla del guion editas voz y texto, y eliges entre 8 voces de ElevenLabs con muestra en español (o "Sin voz").
 3. Al aprobar, `server/voice.ts` graba una frase por escena con `eleven_multilingual_v2`, las mezcla (−16 LUFS) en `public/vo.mp3` y reacomoda los tiempos de cada escena a lo que dura su frase.
 4. El animador corta al ritmo de esa voz y coloca efectos del paquete de 130 (`sfx.mjs pick`), uno por evento con causa.

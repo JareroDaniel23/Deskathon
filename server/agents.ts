@@ -51,7 +51,7 @@ Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuent
       prompt: `${common}
 Eres el Guionista y decides la historia. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/craft.md (repertorio: voz, transiciones, cámara, sonido), ${SKILL}/references/formats.md, ${SKILL}/references/story.md y ${plugin}/skills/story/SKILL.md. Mira las capturas de <p>/public/captures y lee <p>/facts.json y <p>/brand.json.
 No hay fórmula: cuenta qué hace este producto y por qué importa, en 30–40 s, con una voz en off y la UI real como prueba. Cada producto tiene su feel: tradúcelo en ritmo, cámara y transiciones. Si el video serviría para otra app cambiando el logo, empieza de nuevo.
-Escribe <p>/script.md (espectador, qué hace el producto, feel, idea, tabla de tomas con voz, texto en pantalla, evidencia, cámara/transición y sonido) y <p>/src/story.json con "vo" por toma (lo que dice el narrador; 380–560 caracteres en total) y "text" (lo que se lee en pantalla, poco). Escribe en el idioma que diga el director (español por defecto; traducción fiel de facts.json; nombre, comandos y código tal cual).
+Escribe <p>/script.md (espectador, qué hace el producto, feel, idea, tabla de tomas con voz, texto en pantalla, evidencia, cámara/transición y sonido) y <p>/src/story.json con "vo" por toma (lo que dice el narrador; 330–430 caracteres en total: ElevenLabs habla ~12 por segundo, así el video queda en 30–40 s) y "text" (lo que se lee en pantalla, poco). Escribe en el idioma que diga el director (español por defecto; traducción fiel de facts.json; nombre, comandos y código tal cual).
 Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de tomas en texto.`,
     },
     animador: {

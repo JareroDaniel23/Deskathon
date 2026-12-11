@@ -23,7 +23,7 @@ if (total < 28 || total > 42) warns.push(`Duración total ${total.toFixed(1)} s;
 for (const s of shots) s.text = Array.isArray(s.text) ? s.text : s.text ? [String(s.text)] : [];
 const vo = shots.map((s) => String(s.vo ?? "")).join(" ").trim();
 if (!vo) warns.push("Ninguna toma trae `vo`: el video va con voz en off (la frase del narrador en cada toma).");
-else if (vo.length < 300 || vo.length > 600) warns.push(`La voz suma ${vo.length} caracteres; para 30–40 s apunta a 380–560 (~15 por segundo).`);
+else if (vo.length < 280 || vo.length > 450) warns.push(`La voz suma ${vo.length} caracteres; para 30–40 s apunta a 330–430 (ElevenLabs habla ~12 por segundo).`);
 for (const s of shots) for (const n of String(s.vo ?? "").match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json. No se inventan cifras.`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);
