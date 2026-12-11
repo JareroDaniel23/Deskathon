@@ -1,6 +1,6 @@
 ---
 name: launch-reel
-description: Crea un video de lanzamiento vertical (9:16, 30–40 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
+description: Crea un video de lanzamiento vertical (9:16, pitch de 15–20 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
 ---
 
 # launch-reel
@@ -38,7 +38,7 @@ Muestra progreso en una línea por paso: `① Hechos | …`, `② Marca | …`, 
 
 Usa las skills hermanas del plugin: **story** (protagonista, tiempo, objeto que regresa), **backgrounds** (fondos por emoción desde la paleta, `scripts/bg-sheet.mjs`) y **motion-kit** (catálogo de gestos de `kit/motion.tsx` y `kit/energy.tsx`).
 
-Además de la tabla, escribe en `script.md` el **mapa del mundo** (islas y qué lugar de la historia es cada una) y el **recorrido de cámara** (una línea por movimiento: de dónde a dónde y por qué).
+Además de la tabla, escribe en `script.md` el **plan de cortes**: por plano, su fondo, su composición (número gigante, primer plano, UI completa…) y su entrada (`cut`, `whipL`, `iris`, `zoomIn`, `flip`, `wipe`, morph).
 
 Lee `references/story.md` y escribe `script.md` con estas secciones:
 
@@ -47,49 +47,42 @@ Lee `references/story.md` y escribe `script.md` con estas secciones:
 - **Mundo:** tipografía, colores y materiales reales (con su fuente en `brand.json`).
 - **Tomas:** una tabla `| id | beat | segundos | texto en pantalla | qué se ve (evidencia) | movimiento |`. El texto en pantalla va **entre comillas «»** y es exactamente lo que saldrá. Cada afirmación cita su evidencia (frase de `facts.json` o captura).
 
-Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Ritmo para todos: **30–40 s, plano nuevo cada 1–2.5 s, transiciones fuertes** (ver formats.md).
+Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Lenguaje para todos: **pitch de 15–20 s, 8–11 planos, texto grande como protagonista, una transición con causa por corte y al menos un morph** (ver formats.md).
 Arco base (formato `dia`; los otros lo adaptan):
-`Gancho (0–3 s) → Tensión (1–2 tomas) → Giro: aparece el producto (1 toma) → Prueba ×2–4 (una capacidad por toma, mostrada en su UI real) → Cierre: transformación + logo + llamado`.
+`Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×2–3 (la UI real resolviéndolo, con un morph) → Clímax: el número del gancho transformado → Cierre: logo + botón`.
 
 Reglas de texto: frases de ≤ 42 caracteres, una idea por toma, verbos concretos, sin palabras de IA ("revoluciona", "potencia", "sin esfuerzo", "seamless", "next-level"). Sin cifras que no estén en `facts.json`. Muéstrale al usuario el guion como tabla antes de construir.
 
 ## ④ Película (Remotion, código escrito por ti)
 
-**Es una historia, no una plantilla.** Prohibido el formato "N láminas" (cada toma con su fondo, frase arriba y gráfico abajo, cortando a la siguiente): se ve igual para cualquier producto. El video es **un solo mundo recorrido por una sola cámara** a lo largo del tiempo de la protagonista. Las tomas de `story.json` son momentos de esa caminata, no escenas separadas.
+**Es un pitch, no una plantilla.** Prohibido el formato "frase arriba a la izquierda + UI abajo" repetido en cada toma, o una cámara que pasea sobre tarjetas: se ve igual para cualquier producto. El video son **8–11 planos con cortes de verdad**, cada uno con su composición, su fondo y su entrada.
 
-- `<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "text": [...] }] }`. Los textos son los de `script.md`, al pie de la letra. Es la única fuente del texto en pantalla.
-- `<p>/src/Film.tsx`: **plano-secuencia** con `<World keys>` de `src/kit/camera.tsx` + la energía de `src/kit/energy.tsx`. Ejemplo completo: `<skill>/references/examples/ya-cayo-Film.tsx` (con su `ya-cayo-story.json`); léelo antes de escribir el tuyo.
+- `<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "text": [...] }] }`. Una toma = un plano. Los textos son los de `script.md`, al pie de la letra. Es la única fuente del texto en pantalla.
+- `<p>/src/Film.tsx`: una lista de `<Shot id enter bg>` de `src/pitch.tsx` (cada plano es una `Sequence` con su entrada de `Transit`; el anterior queda debajo para que la entrada lo cubra), con `<Say id>` para la frase grande y `<Hit at>` para un golpe con causa. Ejemplos completos: `<skill>/references/examples/*-Film.tsx` (con su `*-story.json` y `*-script.md`); lee los que haya antes de escribir el tuyo y **no copies su texto ni sus datos**.
 
-### Construye el mundo
-- Islas con coordenadas en px dentro de un canvas compacto (≈ 2200 × 3800 para 9:16): una isla por **lugar** de la historia (la agenda, el chat, el tablero…), no por toma. Ejemplo: agenda (gancho y 19:00), chat de capturas (tensión), chat del producto que baja con las horas del día (pruebas).
-- La UI se redibuja con los tokens reales de `brand.json`. Los objetos **persisten y regresan**: lo del gancho es lo mismo que se transforma en el cierre (12 casillas «?» → 12 casillas lima → un solo mensaje = el logo).
-- El tiempo de la historia vive **dentro** del mundo (chips de hora del chat, una línea de tiempo, un reloj), no como etiqueta encima de cada lámina.
+### Cada plano
+- **Una composición propia**: número gigante (`Odometer` 400–800 px), objeto en primer plano extremo (el botón de 680 px que se presiona con `Cursor`), la UI real a pantalla completa, una lista que se llena (`Fly`), una tarjeta que cae (`Stamp`). Dos vecinos nunca se parecen.
+- **La frase grande** (`<Say>`, 110–190 px, centrada o en bloque) en un lugar distinto según la composición (arriba, al centro, abajo). Nunca encima de la UI que la tapa.
+- **Su fondo** de la paleta de `brand.json` (oscuro, papel, acento; un rojo de alarma si la historia lo pide).
+- **Su entrada** (`enter` de `<Shot>`): `cut`, `whipL/R/U/D`, `iris` (desde el objeto que importa, con `at`), `zoomIn`, `flip`, `wipe`. Dos vecinos no repiten.
 
-### La cámara cuenta la historia (`CamKey {t, x, y, z, r, tilt, ease}`)
-Cada movimiento tiene causa narrativa. Repertorio:
-- **Revelación**: empieza pegada a un detalle (z 2–3) y se aleja para mostrar la escala (gancho).
-- **Latigazo** (`whip`, 0.3–0.45 s, desenfoque automático) para saltar de lugar; **seguimiento** (`cam`) que baja por un chat o una lista con el paso del tiempo.
-- **Empuje al detalle** (`snap`) en el momento de acción: el clic, la confirmación. **Golpe de cámara** (temblor de `shakeAt`) en cada impacto.
-- **Entrar en un objeto** (z → 10+) y que su color se vuelva la pantalla siguiente (`clipPath: circle()` desde el centro); **salir de un objeto** que resulta ser otro (el logo era el avatar del chat): match cut.
-- **Gran alejamiento** (z ≈ 0.45) que muestra que todo era un solo mundo, antes del cierre.
-- Deriva lenta (`drift`) entre golpes: la cámara nunca está muerta, pero los contadores se leen (deriva ≤ 5 %).
+### Continuidad (lo que lo vuelve historia)
+- **Al menos un morph**: el último objeto de un plano es el primero del siguiente y se transforma (`Morph` de `kit/energy.tsx`): la hora tocada → la fila de la agenda; la línea de código → la tarjeta del monitor. Corta con `cut` y que el morph haga el trabajo.
+- **Un objeto regresa** transformado en el clímax (el número del gancho, la hoja del inicio).
+- El logo nace de un punto (`DotToLogo`) en el giro y en el cierre; el cierre termina con el botón presionado por el `Cursor`.
 
 ### Movimiento con causa (`kit/energy.tsx`, todo determinista)
-**Cada cosa que se mueve es algo que el producto hace**: llega un mensaje, se presiona un botón, el banco confirma, una casilla se paga, un número sube. Si un efecto no tiene esa causa, es *AI slop* y se quita.
-- **Sí**: `Fly` (un mensaje que llega, cosas que se juntan), volteo 3D de tarjetas (`rotateY` + `backfaceVisibility`) para un cambio de estado, presión de botón (escala 0.94 → 1 con el cursor), `Odometer` (los números ruedan), `Stamp` (un rechazo o una aprobación), `Morph` (una figura se vuelve otra), `Squash` leve (≤ 0.15) en la llegada del momento clave, `shakeAt` en ≤ 2 impactos reales.
-- **Casi nunca** (máx. 1 por video, y solo si el producto celebra así): `Burst`, `Confetti`, `Flash`, `Slam soft={false}`. **Nunca**: `Marquee` decorativo, ondas en cada elemento, cosas que tiemblan "de ansiedad".
-- **Texto**: `Slam` (por defecto sube palabra por palabra desde una máscara, con énfasis en el acento) y `Track` para nombres.
-- **Acercamientos**: al menos 2 primeros planos (z ≈ 2–2.5) de la UI real en el momento de acción (el botón que se presiona, la confirmación), y uno de alejamiento que muestre el contexto.
-- **Fondos por momento**: el color del fondo cambia con el momento de la historia (oscuro, papel, color de marca), siempre de `brand.json`, y cambia durante un latigazo para que el desenfoque lo esconda. La frase cambia de color para seguir legible (oscura sobre claro).
-- **No sobrecargar**: una acción principal a la vez; el resto quieto o en deriva.
+**Cada cosa que se mueve es algo que el producto hace**: llega un mensaje, se presiona un botón, rueda un número, cae un sello, una fila se voltea. Si un efecto no tiene esa causa, es *AI slop* y se quita.
+- **Sí**: `Fly`, `Odometer`, `Stamp`, `Morph`, `Squash` leve (≤ 0.18) en la llegada del momento clave, `Jelly` para un aviso, presión de botón con `Cursor`, volteo de filas, `<Hit>` en ≤ 3 impactos reales.
+- **Casi nunca** (máx. 1 por video): `Burst`, `Confetti`, `Flash`, `Slam soft={false}`. **Nunca**: `Marquee` decorativo, ondas en cada elemento, cosas que tiemblan sin causa.
+- **No sobrecargar**: una acción principal por plano.
 
 ### Reglas
 - El frame 0 ya muestra al héroe; nunca abre en negro.
-- Texto siempre en capa de pantalla (HUD) arriba, ≥ 110 px, con un velo del color de fondo del momento (corte limpio, sin degradado largo) para que el mundo nunca lo tape. Mueve la cámara para que el contenido anterior quede **debajo del velo**; si una frase se encima con algo, es error.
 - Curvas de `EZ`/`E` (arrive, pop, overshoot, whip, snap, drift); nada de `interpolate` sin easing.
-- Estética de la marca: sin glows ni neón, aunque el CSS los tenga. La profundidad sale del movimiento, no de brillos.
+- Estética de la marca: sin glows ni neón, aunque el CSS los tenga. Tipografía de la marca, cargada con `loadFont` desde `public/fonts/`.
 - Determinismo: sin `Math.random` (usa `rng` con semilla), timers ni animaciones/transiciones CSS.
-- Variante (solo si no hay lugares que recorrer, p. ej. un CLI): tomas sueltas con `Transit` de `energy.tsx` (entradas `whip*`, `zoomIn`, `iris`, `flip`, `wipe`, `squash`, `spin` + salidas `push`, `shrink`, `tilt`, `fall`; dos tomas vecinas nunca repiten) y `ShotCam` por toma. Aun así, objetos que regresan entre tomas.
+- Variante: si el producto tiene lugares que recorrer y la historia lo pide, un plano puede ser un `<World>` de `kit/camera.tsx` (ejemplo largo `ya-cayo-Film.tsx`), pero el video sigue siendo un pitch de 15–20 s.
 
 ## ⑤ Revisión (antes del render final)
 
@@ -102,7 +95,7 @@ Cada movimiento tiene causa narrativa. Repertorio:
    5. ¿Hay ritmo sin caos (una cosa se mueve a la vez)?
    6. ¿El cierre deja claro qué es y qué hacer?
    7. ¿Ningún frame está vacío, cortado o con texto encimado?
-   8. ¿Es una historia en un mundo (la cámara viaja, los objetos regresan) y no N láminas?
+   8. ¿Es un pitch con cortes de verdad (cada plano con su composición y su entrada, al menos un morph, un objeto que regresa) y no N láminas con la frase arriba?
    9. ¿Cada movimiento es algo que el producto hace (sin rayos, confeti ni adornos sin causa), con primeros planos de la UI real?
 
    Si alguna línea saca < 4 o el promedio < 4.5, corrige y repite. Máximo 3 pasadas; si no llega, dile al usuario qué falló.

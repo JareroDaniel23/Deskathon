@@ -119,7 +119,7 @@ export class Runner {
     this.t0 = Date.now();
     const p = path.join(job.dir, 'video');
     const prompt = mode.kind === 'plan' ? [
-      `FASE PLAN. Prepara el video de lanzamiento del repo https://github.com/${job.input.repo}.`,
+      job.input.repo.startsWith('/') ? `FASE PLAN. Prepara el video de lanzamiento del repo local ${job.input.repo} (pásale esa carpeta a facts.mjs con --repo).` : `FASE PLAN. Prepara el video de lanzamiento del repo https://github.com/${job.input.repo}.`,
       job.input.landing_url ? `Landing: ${job.input.landing_url}` : 'No hay URL de landing: usa la homepage del repo si existe.',
       `Proyecto del video (<p>): ${p}`,
       job.input.images.length ? `Imágenes de referencia del usuario en ${path.join(job.dir, 'inputs')}: ${job.input.images.join(', ')}` : '',
@@ -127,7 +127,7 @@ export class Runner {
       FORMATS[job.input.format as FormatId]?.direction ?? FORMATS.auto.direction,
     ].filter(Boolean).join('\n')
       : mode.kind === 'replan' ? `CAMBIOS AL GUION. El usuario pidió: ${mode.feedback}\nProyecto: ${p}.`
-      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json (el formato está en ${p}/script.md). Ritmo: 30–40 s, plano nuevo cada 1–2.5 s, transiciones fuertes.`
+      : mode.kind === 'produce' ? `FASE PRODUCCIÓN. El usuario aprobó el guion de ${p}/src/story.json (el formato está en ${p}/script.md). Pitch de 15–20 s: 8–11 planos con <Shot> de src/pitch.tsx, entradas distintas y al menos una transformación (ver formats.md).`
       : [
         `El usuario pidió este cambio al video ya hecho: ${mode.message}`,
         `Proyecto: ${p}. Delega el ajuste al "animador" (o al "guion" si cambia la historia), luego "revisor" y "render". Renderiza a un archivo nuevo en ${p}/out/ (agrega -v2, -v3…).`,

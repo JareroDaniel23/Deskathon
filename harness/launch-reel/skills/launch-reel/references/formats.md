@@ -1,39 +1,31 @@
-# Formatos (30–40 s, vertical 9:16)
+# Formatos (pitch de 15–20 s, vertical 9:16)
 
-Cada formato cambia **qué historia se cuenta** y **con qué material**. Los tres usan el mismo ritmo (abajo) y solo datos reales: frases de `facts.json`, la captura de la landing, `facts.history` y `facts.code`. Si un formato no tiene su material (sin historial, sin código legible), dilo y usa «Un día con tu producto».
+Cada formato cambia **qué historia se cuenta** y **con qué material**. Los tres usan el mismo lenguaje (abajo) y solo datos reales: frases de `facts.json`, la captura de la landing, `facts.history` y `facts.code`. Si un formato no tiene su material (sin historial, sin código legible), dilo y usa «Un día con tu producto».
 
-## Ritmo para los tres (lo que nos separa de los videos genéricos de IA)
-- **30–40 s, plano nuevo cada 1–2.5 s** (14–22 planos). Un plano = un encuadre distinto: otro lugar del mundo, otro zoom o el mismo objeto visto de otra forma. Una toma de `story.json` puede tener 2–3 planos.
-- **Transiciones fuertes y con causa, nunca un fundido.** Repertorio:
-  - **Latigazo** (whip 0.3 s con desenfoque) entre lugares.
-  - **Entrar en un objeto** (zoom > 10 hasta que su color es la pantalla) y **salir** de otro: match cut.
-  - **Corte al ritmo** del texto: la palabra clave entra y la cámara golpea (snap + `shakeAt`).
-  - **Barrido de color** de marca que cruza la pantalla y deja la escena nueva detrás.
-  - **Volteo 3D** de tarjeta o pantalla para un cambio de estado.
-  - **Morph**: la forma del plano anterior se convierte en la del siguiente (una línea de código en un botón, un commit en un punto de la línea de tiempo).
-  - Dos transiciones seguidas nunca son del mismo tipo.
-- **Cambios de cámara constantes**: cada plano tiene su propio movimiento (empuje, paneo, giro de 3–8°, alejamiento); entre golpes, deriva. La cámara nunca está quieta y nunca tiembla sin causa.
-- **La idea se entiende en los primeros 5 s** y se repite en el cierre con el mismo objeto.
-- Cada movimiento sigue siendo algo que el producto hace o algo que pasa en la historia. Sin confeti, rayos ni partículas decorativas.
+Ejemplos completos en `references/examples/` (`*-Film.tsx`, `*-story.json`, `*-script.md`): `turno` = `dia`, `pulso` = `codigo`, `lote` = `publico`. Lee el de tu formato antes de escribir; **nunca copies su texto ni sus datos**, solo el lenguaje.
+
+## El lenguaje del pitch (lo que nos separa de los videos genéricos de IA)
+- **15–20 s, 8–11 planos** de 1.5–2.5 s. Estructura de pitch: **problema → aparece el producto → la prueba → el número que cambia → llamado**. Una idea por pantalla.
+- **El texto es el protagonista**: una frase corta por plano (≤ 5 palabras cuando se pueda), **grande (110–190 px), centrada o en bloque**, nunca una etiqueta arriba a la izquierda sobre un fondo que se repite. La UI real aparece solo cuando **prueba** algo (el chat que contesta, el botón que se presiona, la alerta que llega).
+- **Composición distinta en cada plano**: un número gigante (`Odometer` de 400–800 px), un objeto en primer plano extremo, la UI a pantalla completa, una lista que se llena, una tarjeta que cae. Dos planos seguidos nunca se ven iguales.
+- **Fondos por plano** con los colores de la marca (oscuro, papel, acento, un rojo de alarma si la historia lo pide). Cambiar de fondo es parte del corte.
+- **Transiciones con causa, nunca un fundido.** Cada plano entra con `<Shot enter=…>` (ver `src/pitch.tsx`), y dos vecinos no repiten entrada:
+  - `cut` seco al ritmo de la palabra clave, con golpe (`<Hit>`) si algo cae o se rompe.
+  - `whipL/R/U/D` (latigazo) para saltar de lugar o de tiempo.
+  - `iris` desde el objeto que importa (el número, el punto) hacia el plano de la marca.
+  - `zoomIn` para entrar a la UI; `flip` para un cambio de estado (la hoja que se voltea y del otro lado está la app); `wipe` con el color de marca.
+  - **Al menos una transformación por video**: un `Morph` de `kit/energy.tsx` (la forma del plano anterior se vuelve la del siguiente: la hora tocada → la fila de la agenda; la línea de código → la tarjeta del monitor) o un `flip` donde el reverso es el producto.
+- **Un objeto regresa**: lo del gancho vuelve en el clímax transformado (7 llamadas perdidas → 0).
+- Cada movimiento es algo que el producto hace o algo que pasa en la historia: llega un mensaje, se presiona un botón, rueda un número, cae un sello. Sin confeti, rayos ni partículas decorativas.
 
 ## 1. Un día con tu producto (`dia`)
-Una protagonista y su problema a lo largo de un día. Un solo mundo (la agenda, el chat, el tablero) recorrido por la cámara; los objetos regresan y se transforman. Es el ejemplo `examples/ya-cayo-*`.
-Arco: gancho con el problema → tensión → aparece el producto → 3–5 pruebas en su UI real → cierre con la transformación + logo + llamado.
+Una persona y su problema concreto. Gancho con el problema en un objeto (las tijeras, el teléfono que suena) → la tensión en un número (llamadas perdidas) → **iris** a la marca → la UI real resolviéndolo (el chat contesta, un toque) → **morph** al resultado (la cita en la agenda) → el número del gancho transformado → cierre con logo y botón presionado. Ejemplo: `turno`.
 
 ## 2. Del código al producto (`codigo`)
-El video arranca en **el código real** (`facts.code`, archivos guardados en `<p>/../code/` o donde los dejó facts.mjs): un editor con los colores de la marca, líneas que se escriben solas.
-- Gancho: 1–2 líneas reales del código, legibles (≤ 40 caracteres por línea en pantalla; recorta con «…», nunca inventes código).
-- Cada prueba es un **morph**: una función o una cadena del código se transforma en la pieza de interfaz que produce (un endpoint en el mensaje que llega, un componente en el botón de la captura).
-- Cierre: el editor se aleja y resulta ser la pantalla del producto con el logo.
-- El texto en pantalla sigue saliendo de `facts.json`; el código mostrado sale tal cual de `facts.code`.
+Arranca en el problema técnico (la hora, el error) → el producto → **el código real** (`facts.code`): una línea legible (≤ 32 caracteres en pantalla, recortada con «…», nunca inventada) que se escribe sola en un editor con los colores de la marca → **morph**: esa línea se transforma en la interfaz que produce → la prueba (regiones, alerta, recuperación) → cierre. Ejemplo: `pulso`.
 
 ## 3. Hecho en público (`publico`)
-La historia de cómo se construyó, con `facts.history`: primer commit (fecha y mensaje), días, número de commits, personas, hitos (`milestones`) y releases.
-- Gancho: el primer commit tal cual, con su fecha, como si fuera el primer mensaje de un chat o la primera línea de una terminal.
-- Tensión: el contador de commits rueda (`Odometer`) mientras la cámara corre por una línea de tiempo con los hitos reales (máx. 4, sus mensajes recortados).
-- Giro: «hoy» — la línea de tiempo desemboca en la captura real del producto.
-- Pruebas: 2–3 capacidades en su UI, cada una conectada con el hito que la trajo.
-- Cierre: cifras reales (commits, días) + logo + llamado. Solo cifras que estén en `facts.json`.
+La historia de cómo se construyó, con `facts.history`: el primer commit tal cual (fecha y mensaje) → el contador de commits rueda (`Odometer`) → los días como cuadritos que se llenan → máx. 3 hitos reales con fecha → **flip**: del otro lado está el producto funcionando → 1–2 pruebas → «hoy lo lanzamos» con sello → cierre. Solo cifras que estén en `facts.json`. Ejemplo: `lote`.
 
 ## Automático (`auto`)
 Elige el guionista: `publico` si hay ≥ 30 commits e hitos con mensajes legibles; `codigo` si es una herramienta para desarrolladores (CLI, librería, API) con código legible; si no, `dia`. Escribe en `script.md` qué formato eligió y por qué en una línea.

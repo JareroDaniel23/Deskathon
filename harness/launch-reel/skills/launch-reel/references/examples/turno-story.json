@@ -1,0 +1,97 @@
+{
+ "fps": 30,
+ "shots": [
+  {
+   "id": "s1",
+   "beat": "Gancho",
+   "from": 0,
+   "dur": 1.8,
+   "text": [
+    "Estás cortando."
+   ]
+  },
+  {
+   "id": "s2",
+   "beat": "Tensión",
+   "from": 1.8,
+   "dur": 1.6,
+   "text": [
+    "Y suena el teléfono."
+   ]
+  },
+  {
+   "id": "s3",
+   "beat": "Tensión",
+   "from": 3.4,
+   "dur": 1.8,
+   "text": [
+    "llamadas perdidas."
+   ]
+  },
+  {
+   "id": "s4",
+   "beat": "Giro",
+   "from": 5.2,
+   "dur": 1.9,
+   "text": [
+    "Turno",
+    "Reservas por WhatsApp, solas"
+   ]
+  },
+  {
+   "id": "s5",
+   "beat": "Prueba",
+   "from": 7.1,
+   "dur": 2.0,
+   "text": [
+    "Tu cliente escribe. Turno contesta."
+   ]
+  },
+  {
+   "id": "s6",
+   "beat": "Prueba",
+   "from": 9.1,
+   "dur": 1.5,
+   "text": [
+    "Un toque."
+   ]
+  },
+  {
+   "id": "s7",
+   "beat": "Prueba",
+   "from": 10.6,
+   "dur": 2.0,
+   "text": [
+    "Se aparta sola en tu agenda."
+   ]
+  },
+  {
+   "id": "s8",
+   "beat": "Clímax",
+   "from": 12.6,
+   "dur": 1.8,
+   "text": [
+    "citas hoy."
+   ]
+  },
+  {
+   "id": "s9",
+   "beat": "Clímax",
+   "from": 14.4,
+   "dur": 1.6,
+   "text": [
+    "llamadas perdidas."
+   ]
+  },
+  {
+   "id": "s10",
+   "beat": "Cierre",
+   "from": 16.0,
+   "dur": 2.5,
+   "text": [
+    "Turno",
+    "Pruébalo gratis"
+   ]
+  }
+ ]
+}

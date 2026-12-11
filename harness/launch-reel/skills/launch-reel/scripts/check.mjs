@@ -14,12 +14,12 @@ const script = await read("script.md").catch(() => "");
 const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
 const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? ""].join(" \n "));
 
-// 1. Estructura y ritmo (30–40 s; plano nuevo cada 1–2.5 s; gancho en el primer frame).
+// 1. Estructura y ritmo (pitch de 15–20 s, 8–11 planos; gancho en el primer frame).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);
 const total = Math.max(...shots.map((s) => s.from + s.dur));
 if (shots[0]?.from !== 0) errors.push("La primera toma debe empezar en 0 s (el frame 0 ya muestra al héroe).");
-if (total < 28 || total > 42) warns.push(`Duración total ${total.toFixed(1)} s; objetivo 30–40 s.`);
-if (shots.length < total / 3.2) warns.push(`Solo ${shots.length} tomas en ${total.toFixed(0)} s: el ritmo pide un plano nuevo cada 1–2.5 s (parte las tomas largas o dales 2–3 planos internos).`);
+if (total < 14 || total > 22) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: pitch de 15–20 s.`);
+if (shots.length < 8) warns.push(`Solo ${shots.length} planos: el pitch pide 8–11 (uno cada 1.5–2.5 s).`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);
   if (gap > 0.05) errors.push(`Hueco de ${gap.toFixed(2)} s entre «${shots[i - 1].id}» y «${shots[i].id}» (pantalla vacía).`);
@@ -58,9 +58,16 @@ for (const [f, code] of src) {
   for (const m of code.matchAll(/interpolate\(([^;]*?)\)/gs)) if (!/easing|EASE|clamp/.test(m[1])) warns.push(`${f}: interpolate sin easing es lineal; usa EASE.* o useP.`);
 }
 
-// 4. Historia, no plantilla: un mundo con cámara (World) o, como mínimo, transiciones y cámara por toma.
+// 4. Pitch, no plantilla: planos con entradas distintas (<Shot enter>), al menos un morph.
 const film = src.find(([f]) => /Film\.tsx$/.test(f))?.[1] ?? "";
-if (film && !/<World\b/.test(film)) warns.push(film.includes("<Transit") ? "Film.tsx no usa <World>: tomas sueltas. Asegúrate de que los objetos regresen entre tomas (historia, no N láminas)." : "Film.tsx no usa <World> ni <Transit>: parece una plantilla de láminas. Ver SKILL.md ④.");
+if (film) {
+  const shotsInFilm = [...film.matchAll(/<Shot\b([^>]*)>/g)].map((m) => (m[1].match(/enter="(\w+)"/) ?? [, "cut"])[1]);
+  if (!shotsInFilm.length && !/<World\b/.test(film)) warns.push("Film.tsx no usa <Shot> (src/pitch.tsx) ni <World>: parece una plantilla de láminas. Ver SKILL.md ④.");
+  for (let i = 1; i < shotsInFilm.length; i++) if (shotsInFilm[i] !== "cut" && shotsInFilm[i] === shotsInFilm[i - 1]) warns.push(`Dos planos seguidos entran igual («${shotsInFilm[i]}», planos ${i} y ${i + 1}): cambia una entrada.`);
+  const kinds = new Set(shotsInFilm);
+  if (shotsInFilm.length && kinds.size < 4) warns.push(`Solo ${kinds.size} tipo(s) de entrada (${[...kinds].join(", ")}): usa al menos 4 entre cut, whip*, iris, zoomIn, flip, wipe.`);
+  if (!/<Morph\b/.test(film) && !shotsInFilm.includes("flip")) warns.push("Falta una transformación: un Morph (el último objeto de un plano se vuelve el primero del siguiente) o un flip cuyo reverso sea el producto.");
+}
 const energy = ["Fly", "Squash", "Morph", "Stamp", "Odometer", "Slam", "shakeAt"].filter((n) => new RegExp(`\\b${n}\\b`).test(film));
 if (film && energy.length < 3) warns.push(`Poco movimiento con causa: solo ${energy.length} pieza(s) de kit/energy.tsx (${energy.join(", ") || "ninguna"}). Los mensajes llegan (Fly), los botones se presionan, lo pagado se voltea.`);
 // Adornos que se vuelven "AI slop" cuando no tienen causa en el producto.

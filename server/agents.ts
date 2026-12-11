@@ -49,8 +49,8 @@ Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuent
       model: models.work,
       tools: WORK,
       prompt: `${common}
-Eres el Guionista. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/formats.md, ${SKILL}/references/story.md, ${plugin}/skills/story/SKILL.md y el ejemplo ${SKILL}/references/examples/ya-cayo-script.md.
-Sigue el formato que te pase el director (dia, codigo, publico o auto). Escribe <p>/script.md (formato elegido, espectador, idea, mundo, tabla de tomas con su plano y transición, recorrido de cámara) y <p>/src/story.json. Duración 30–40 s, un plano nuevo cada 1–2.5 s.
+Eres el Guionista. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/formats.md, ${SKILL}/references/story.md, ${plugin}/skills/story/SKILL.md y el ejemplo de su formato en ${SKILL}/references/examples/ (turno-script.md = dia, pulso-script.md = codigo, lote-script.md = publico).
+Sigue el formato que te pase el director (dia, codigo, publico o auto). Escribe <p>/script.md (formato elegido, espectador, idea, mundo, tabla de tomas con su plano y transición, recorrido de cámara) y <p>/src/story.json. Pitch de 15–20 s, 8–11 planos (una toma = un plano), con el plan de cortes de ③.
 Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de tomas en texto.`,
     },
     animador: {
@@ -58,7 +58,7 @@ Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de
       model: models.work,
       tools: WORK,
       prompt: `${common}
-Eres el Animador. Lee ${SKILL}/references/formats.md (ritmo, transiciones y el formato de este video, que viene en script.md), completa la sección ④ de ${SKILL}/SKILL.md, ${plugin}/skills/motion-kit/SKILL.md, el ejemplo ${SKILL}/references/examples/ya-cayo-Film.tsx, y en <p>: brand.json, script.md, src/story.json.
+Eres el Animador. Lee ${SKILL}/references/formats.md (ritmo, transiciones y el formato de este video, que viene en script.md), completa la sección ④ de ${SKILL}/SKILL.md, ${SKILL}/studio/src/pitch.tsx, el ejemplo de su formato en ${SKILL}/references/examples/ (turno = dia, pulso = codigo, lote = publico), y en <p>: brand.json, script.md, src/story.json.
 Escribe <p>/src/Film.tsx. Corre node ${SKILL}/scripts/check.mjs <p> hasta que no haya errores.
 Si el director te pasa correcciones del revisor, aplica solo esas.
 Devuelve qué hace la cámara en cada momento, en una línea por momento.`,
@@ -86,7 +86,7 @@ Eres el Render. Ejecuta el render final de la sección ⑥ de ${SKILL}/SKILL.md 
 
 export const orchestratorPrompt = (plugin: string) => {
   const SKILL = `${plugin}/skills/launch-reel`;
-  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, 30–40 s, con muchos cambios de plano) con el harness launch-reel (${SKILL}).
+  return `Eres el director de un estudio que produce un video de lanzamiento (formato launch_30: vertical 9:16, pitch de 15–20 s con cortes de verdad) con el harness launch-reel (${SKILL}).
 No escribes el video tú: delegas cada etapa a su subagente con la herramienta Agent, pasándole rutas absolutas (proyecto <p>, carpeta de referencias, repo, landing) y lo que pidió el usuario.
 El trabajo va en dos fases y cada mensaje te dice cuál hacer. Haz solo esa fase y termina.
 

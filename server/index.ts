@@ -60,6 +60,8 @@ const readBody = (req: http.IncomingMessage) => new Promise<any>((resolve, rejec
 /** Acepta https://github.com/owner/repo(.git)(/...) u owner/repo. */
 const parseRepo = (v: unknown): string | null => {
   const s = String(v ?? '').trim().replace(/\.git$/, '');
+  // Solo para preparar ejemplos en local: ALLOW_LOCAL_REPOS=1 acepta una carpeta absoluta con git.
+  if (process.env.ALLOW_LOCAL_REPOS === '1' && s.startsWith('/') && existsSync(path.join(s, '.git'))) return s;
   const m = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+)/i) ?? s.match(/^([\w.-]+)\/([\w.-]+)$/);
   return m ? `${m[1]}/${m[2]}` : null;
 };

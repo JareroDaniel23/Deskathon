@@ -31,6 +31,11 @@ if (await exists(repo)) {
     meta.history = { commits: log.length, first_commit: first[0], first_message: first[1], days, milestones: log.filter(([, m]) => /^(feat|add|launch|release|v\d|first|init|mvp|ship)/i.test(m)).slice(0, 14).map(([date, message]) => ({ date, message })) };
     docs.push({ source: "historia del repo", text: [`${log.length} commits`, `${days} días desde el primer commit`, `Primer commit: ${first[1]}`, ...meta.history.milestones.map((m) => m.message)].join("\n") });
   } catch { /* no es repo git */ }
+  try {
+    const files = execFileSync("git", ["-C", root, "ls-files"], { encoding: "utf8" }).split("\n").filter((f) => /^(src|lib|app)\/.+\.(ts|js|mjs|py|go|rs)$/.test(f) && !/test|spec|\.d\.ts/.test(f));
+    const picks = files.sort((a, b) => a.split("/").length - b.split("/").length).slice(0, 2);
+    if (picks.length) meta.code = await Promise.all(picks.map(async (p) => ({ path: p, text: (await readFile(path.join(root, p), "utf8")).split("\n").slice(0, 60).join("\n") })));
+  } catch { /* sin código legible */ }
 } else if (/^[\w.-]+\/[\w.-]+$/.test(repo)) {
   // API pública de GitHub: con GITHUB_TOKEN/GH_TOKEN si existe; si no, sin autenticar (60 consultas/h bastan).
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
