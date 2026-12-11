@@ -78,6 +78,16 @@ Paleta (sin *AI slop*):
 - **Su fondo** de la paleta de `brand.json` (oscuro, papel, acento; un rojo de alarma si la historia lo pide).
 - **Su entrada** (`enter` de `<Shot>`): `cut`, `whipL/R/U/D`, `iris` (desde el objeto que importa, con `at`), `zoomIn`, `flip`, `wipe`. Dos vecinos no repiten.
 
+### Gráficos de SaaS (`kit/saas.tsx`)
+Lo que hace que se sienta como un lanzamiento de SaaS y no como diapositivas. Usa **2–3 por video**, siempre con los colores de `brand.json` y con causa. Los tiempos van en segundos dentro de la toma.
+- `LiquidEther` (fluido de color con shader): fondo del giro o del cierre, con `push` en el momento en que nace el logo o se toca el botón. Máx. 2 planos.
+- `GridField` (retícula que se enciende como onda desde un punto): el clic, el deploy, la alerta que llega.
+- `Beam` (haz que recorre el borde de una tarjeta): marca la tarjeta o el botón que importa en ese plano.
+- `Bento` (tarjetas que vuelan a su cuadrícula): las 3–4 capacidades del producto en un solo plano, cada celda con su UI o su número real.
+- `Shine` (barrido de luz, una vez): el nombre del producto o el botón final.
+- `Grain` (grano fino): encima de todo el video, opacidad 0.05–0.1.
+Nunca como adorno continuo: el fluido no va detrás de cada frase, el haz no gira sin parar, la retícula no parpadea sola.
+
 ### Continuidad (lo que lo vuelve historia)
 - **Al menos un morph**: el último objeto de un plano es el primero del siguiente y se transforma (`Morph` de `kit/energy.tsx`): la hora tocada → la fila de la agenda; la línea de código → la tarjeta del monitor. Corta con `cut` y que el morph haga el trabajo.
 - **Un objeto regresa** transformado en el clímax (el número del gancho, la hoja del inicio).

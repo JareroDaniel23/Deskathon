@@ -69,6 +69,9 @@ if (film) {
   if (shotsInFilm.length && kinds.size < 4) warns.push(`Solo ${kinds.size} tipo(s) de entrada (${[...kinds].join(", ")}): usa al menos 4 entre cut, whip*, iris, zoomIn, flip, wipe.`);
   if (!/<Morph\b/.test(film) && !shotsInFilm.includes("flip")) warns.push("Falta una transformación: un Morph (el último objeto de un plano se vuelve el primero del siguiente) o un flip cuyo reverso sea el producto.");
 }
+const saas = ["LiquidEther", "GridField", "Beam", "Bento", "Shine"].filter((n) => new RegExp(`<${n}\\b`).test(film));
+if (film && saas.length < 2) warns.push(`Solo ${saas.length} gráfico(s) de SaaS de kit/saas.tsx (${saas.join(", ") || "ninguno"}): usa 2–3 con causa (LiquidEther en el giro o el cierre, GridField en el clic, Beam en la tarjeta que importa, Bento para capacidades, Shine en el nombre).`);
+if ((film.match(/<LiquidEther\b/g) ?? []).length > 2) warns.push("LiquidEther en más de 2 planos: se vuelve adorno. Déjalo en el giro o el cierre.");
 const energy = ["Fly", "Squash", "Morph", "Stamp", "Odometer", "Slam", "shakeAt"].filter((n) => new RegExp(`\\b${n}\\b`).test(film));
 if (film && energy.length < 3) warns.push(`Poco movimiento con causa: solo ${energy.length} pieza(s) de kit/energy.tsx (${energy.join(", ") || "ninguna"}). Los mensajes llegan (Fly), los botones se presionan, lo pagado se voltea.`);
 // Adornos que se vuelven "AI slop" cuando no tienen causa en el producto.

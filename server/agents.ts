@@ -58,7 +58,7 @@ Respeta lo que pidió el usuario si el director te lo pasa. Devuelve la tabla de
       model: models.work,
       tools: WORK,
       prompt: `${common}
-Eres el Animador. Lee ${SKILL}/references/formats.md (ritmo, transiciones y el formato de este video, que viene en script.md), completa la sección ④ de ${SKILL}/SKILL.md, ${SKILL}/studio/src/pitch.tsx, el ejemplo de su formato en ${SKILL}/references/examples/ (turno = dia, pulso = codigo, lote = publico), y en <p>: brand.json, script.md, src/story.json.
+Eres el Animador. Lee ${SKILL}/references/formats.md (ritmo, transiciones y el formato de este video, que viene en script.md), completa la sección ④ de ${SKILL}/SKILL.md, ${SKILL}/studio/src/pitch.tsx, ${SKILL}/studio/src/kit/saas.tsx (gráficos de SaaS: LiquidEther, GridField, Beam, Bento, Shine, Grain), el ejemplo de su formato en ${SKILL}/references/examples/ (turno = dia, pulso = codigo, lote = publico), y en <p>: brand.json, script.md, src/story.json.
 Escribe <p>/src/Film.tsx. Corre node ${SKILL}/scripts/check.mjs <p> hasta que no haya errores.
 Si el director te pasa correcciones del revisor, aplica solo esas.
 Devuelve qué hace la cámara en cada momento, en una línea por momento.`,

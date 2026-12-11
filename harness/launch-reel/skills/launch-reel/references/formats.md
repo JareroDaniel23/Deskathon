@@ -15,6 +15,7 @@ Ejemplos completos en `references/examples/` (`*-Film.tsx`, `*-story.json`, `*-s
   - `iris` desde el objeto que importa (el número, el punto) hacia el plano de la marca.
   - `zoomIn` para entrar a la UI; `flip` para un cambio de estado (la hoja que se voltea y del otro lado está la app); `wipe` con el color de marca.
   - **Al menos una transformación por video**: un `Morph` de `kit/energy.tsx` (la forma del plano anterior se vuelve la del siguiente: la hora tocada → la fila de la agenda; la línea de código → la tarjeta del monitor) o un `flip` donde el reverso es el producto.
+- **Gráficos de SaaS** (`kit/saas.tsx`, ver SKILL.md ④): 2–3 por video con causa: `LiquidEther` en el giro o el cierre, `GridField` en el clic, `Beam` en la tarjeta que importa, `Bento` para las capacidades, `Shine` en el nombre, `Grain` encima de todo.
 - **Un objeto regresa**: lo del gancho vuelve en el clímax transformado (7 llamadas perdidas → 0).
 - Cada movimiento es algo que el producto hace o algo que pasa en la historia: llega un mensaje, se presiona un botón, rueda un número, cae un sello. Sin confeti, rayos ni partículas decorativas.
 
