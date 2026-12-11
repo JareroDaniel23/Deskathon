@@ -38,8 +38,7 @@ resource "aws_ecs_task_definition" "studio" {
       OUTPUTS_BUCKET = aws_s3_bucket.outputs.bucket
       MAX_BUDGET_USD = tostring(var.max_budget_usd)
     }) : { name = k, value = v }]
-    secrets         = local.secrets
-    linuxParameters = { sharedMemorySize = 1024 } # Chromium
+    secrets = local.secrets
     healthCheck = {
       command     = ["CMD-SHELL", "curl -fs http://localhost:8080/api/health || exit 1"]
       interval    = 30
