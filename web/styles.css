@@ -353,28 +353,41 @@ html, body { max-width: 100%; overflow-x: clip; }
 .fake-ui span { justify-self: start; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: .85rem; padding: 8px 14px; border-radius: 999px; }
 .fprev { color: var(--text); }
 
-/* ---------- Portada: el muro de videos ---------- */
+/* ---------- Portada: collage ---------- */
 .wall { display: none; }
-body.home .stage { grid-template-columns: minmax(0, 1fr); max-width: 1080px; justify-items: center; min-height: 0; padding-top: 6vh; }
+body.home .stage { grid-template-columns: minmax(0, 1fr); max-width: 1180px; justify-items: center; min-height: 0; padding-top: 5vh; }
 body.home .screen { display: none; }
 body.home .flow { width: 100%; }
 body.home .step[data-step="1"] { display: flex; flex-direction: column; align-items: center; text-align: center; }
 body.home .step[data-step="1"] h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: .98; max-width: none; white-space: nowrap; }
-@media (max-width: 560px) { body.home .step[data-step="1"] h1 { white-space: normal; } }
 body.home .step[data-step="1"] .lead { max-width: 34ch; margin-left: auto; margin-right: auto; }
 body.home .step[data-step="1"] .big-input { width: min(640px, 100%); }
 body.home .step[data-step="1"] .nav { justify-content: center; }
-body.home .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 3vw, 36px); width: min(900px, 100%); margin-top: 48px; }
-.wall figure { margin: 0; text-align: left; }
-.wall video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 26px; background: #000; border: 7px solid #1d1d21; box-sizing: border-box; }
-.wall figure:nth-child(2) { transform: translateY(-28px); }
-.wall figcaption { margin-top: 14px; font-size: .9rem; color: var(--muted); line-height: 1.35; }
-.wall figcaption b { display: block; color: var(--text); font-weight: 600; font-size: 1rem; }
-@media (max-width: 760px) {
-  body.home .wall { grid-template-columns: repeat(3, 72%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; margin-top: 32px; }
-  .wall figure { scroll-snap-align: center; }
-  .wall figure:nth-child(2) { transform: none; }
+body.home .wall { display: block; position: relative; width: min(1100px, 94vw); flex: none; height: 640px; margin-top: 48px; text-align: left; }
+.wall > * { position: absolute; margin: 0; }
+.c-vid video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 22px; background: #000; border: 6px solid #1d1d21; box-sizing: border-box; }
+.c-vid figcaption { margin-top: 10px; font-size: .86rem; color: var(--muted); line-height: 1.3; }
+.c-vid figcaption b { display: block; color: var(--text); font-weight: 600; font-size: .95rem; }
+.c1 { left: 17%; top: 46px; width: 210px; transform: rotate(-4deg); z-index: 3; }
+.c2 { left: calc(50% - 125px); top: 0; width: 250px; z-index: 4; }
+.c3 { right: 17%; top: 56px; width: 210px; transform: rotate(3.5deg); z-index: 3; }
+.c-still { display: block; border-radius: 14px; object-fit: cover; aspect-ratio: 9 / 16; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.s1 { left: 1%; top: 70px; width: 128px; transform: rotate(-6deg); z-index: 2; }
+.s2 { left: 5%; top: 360px; width: 112px; transform: rotate(5deg); z-index: 2; }
+.s3 { right: 5%; top: 370px; width: 112px; transform: rotate(-4deg); z-index: 2; }
+.s4 { right: 1%; top: 80px; width: 128px; transform: rotate(6deg); z-index: 2; }
+.c-bit { z-index: 6; padding: 9px 14px; border-radius: 12px; font-size: .9rem; white-space: nowrap; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.b1 { left: 12%; top: 8px; background: #1c2230; color: #f5f1ea; border: 1px solid #323b50; transform: rotate(-3deg); }
+.b2 { left: 15%; top: 590px; background: #0e0e16; color: #8b93ff; border: 1px solid #262640; font: 500 .85rem/1.2 'Geist Mono', monospace; transform: rotate(2deg); }
+.b3 { right: 13%; top: 600px; background: #f4f1e8; color: #2b3f8c; font-style: italic; transform: rotate(-2deg); }
+.b4 { right: 14%; top: 18px; background: #ff5a6e; color: #1a0508; font-weight: 700; transform: rotate(4deg); }
+@media (max-width: 860px) {
+  body.home .wall { height: auto; display: grid; grid-template-columns: repeat(3, 70%); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 4px 12px; margin-top: 32px; }
+  .wall > * { position: static; transform: none; }
+  .c-vid { scroll-snap-align: center; }
+  .c-still, .c-bit { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { .wall video { display: none; } .c-vid figure { background: #000; } }
 
 /* ---------- La portada de su video (al reconocer el repo) ---------- */
 .layer.first { display: block; padding: 0; background: var(--brand, #141416); text-align: left; overflow: hidden; }
