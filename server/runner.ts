@@ -144,14 +144,11 @@ export class Runner {
       for (const b of e.message?.content ?? []) {
         if (b.type !== 'tool_result') continue;
         const agent = this.agentByTool(b.tool_use_id);
-        if (agent) { // terminó un subagente
-          agent.status = b.is_error ? 'error' : 'done';
-          agent.ms = Date.now() - this.t0 - agent.started_ms;
+        if (agent) {
           const text = Array.isArray(b.content) ? b.content.map((c: any) => c.text ?? '').join(' ') : String(b.content ?? '');
-          agent.summary = firstLine(text, 400) || agent.msg;
-          this.log(agent.stage, `${agent.label} terminó: ${firstLine(text, 180)}`, agent.type);
-          if (agent.type === 'guion') this.readScenes();
-          if (agent.type === 'revisor' && existsSync(path.join(this.job.dir, 'video/review/sheet.png'))) s.artifacts.sheet_url = `/api/jobs/${this.job.id}/files/video/review/sheet.png`;
+          // Agente en segundo plano: este resultado solo confirma el lanzamiento; termina con task_notification.
+          if (/async agent launched/i.test(text)) continue;
+          this.completeAgent(agent, !b.is_error, text);
         } else {
           const ownerId = this.toolOwner.get(b.tool_use_id);
           const owner = ownerId && ownerId !== 'main' ? this.agentByTool(ownerId) : undefined;
@@ -161,9 +158,14 @@ export class Runner {
       }
     }
 
+    // Fin de un agente en segundo plano (los que el director lanza en paralelo).
     if (e.type === 'system' && e.subtype === 'task_notification') {
       const agent = this.agentByTool(e.tool_use_id);
-      if (agent && e.summary && !agent.summary) agent.summary = firstLine(e.summary, 400);
+      if (agent && agent.status === 'running') this.completeAgent(agent, !/fail|error|kill|stop/i.test(String(e.status ?? '')), String(e.summary ?? ''));
+    }
+    if (e.type === 'system' && e.subtype === 'task_progress') {
+      const agent = this.agentByTool(e.tool_use_id);
+      if (agent && !agent.msg && e.description) agent.msg = firstLine(String(e.description));
     }
 
     if (e.type === 'result') {
@@ -175,6 +177,17 @@ export class Runner {
 
     this.derive();
     this.onChange();
+  }
+
+  private completeAgent(agent: AgentNode, ok: boolean, text: string) {
+    const s = this.job.snapshot;
+    agent.status = ok ? 'done' : 'error';
+    agent.ms = Date.now() - this.t0 - agent.started_ms;
+    for (const t of agent.tools) if (t.status === 'running') t.status = ok ? 'done' : 'error';
+    agent.summary = firstLine(text, 400) || agent.msg;
+    this.log(agent.stage, `${agent.label} terminó: ${firstLine(text, 180)}`, agent.type);
+    if (agent.type === 'guion') this.readScenes();
+    if (agent.type === 'revisor' && existsSync(path.join(this.job.dir, 'video/review/sheet.png'))) s.artifacts.sheet_url = `/api/jobs/${this.job.id}/files/video/review/sheet.png`;
   }
 
   /** Etapas y progreso del contrato, derivados del árbol de subagentes. */
