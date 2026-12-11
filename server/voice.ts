@@ -5,6 +5,10 @@
 import {spawnSync} from 'node:child_process';
 import {mkdirSync, readFileSync, writeFileSync, existsSync} from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {CURATED_VOICES} from './voices-catalog.ts';
+
+const WEB_VOICES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web/voices');
 
 const API = 'https://api.elevenlabs.io';
 const KEY = () => process.env.ELEVENLABS_API_KEY ?? '';
@@ -20,6 +24,13 @@ export async function listVoices(): Promise<Voice[]> {
   if (!voiceEnabled()) return [];
   if (cache && Date.now() - cache.at < 3600_000) return cache.voices;
   const r = await fetch(`${API}/v2/voices?page_size=100&sort=name&sort_direction=asc`, {headers: {'xi-api-key': KEY()}});
+  if (r.status === 401 || r.status === 403) {
+    // Llave solo con Text to Speech: catálogo propio con muestras en español generadas por el estudio.
+    const voices = CURATED_VOICES.filter((v) => existsSync(path.join(WEB_VOICES, `${v.voice_id}.mp3`)))
+      .map((v) => ({...v, preview_url: `/voices/${v.voice_id}.mp3`}));
+    cache = {at: Date.now(), voices: voices.length ? voices : CURATED_VOICES.map((v) => ({...v, preview_url: null}))};
+    return cache.voices;
+  }
   if (!r.ok) throw Object.assign(new Error(`ElevenLabs respondió ${r.status}`), {status: 502});
   const d: any = await r.json();
   const voices: Voice[] = (d.voices ?? []).map((v: any) => {
@@ -32,7 +43,7 @@ export async function listVoices(): Promise<Voice[]> {
   return voices;
 }
 
-async function speak(text: string, voiceId: string, prev: string, next: string): Promise<Buffer> {
+export async function speak(text: string, voiceId: string, prev: string, next: string): Promise<Buffer> {
   const r = await fetch(`${API}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: {'xi-api-key': KEY(), 'Content-Type': 'application/json', Accept: 'audio/mpeg'},
