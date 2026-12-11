@@ -38,11 +38,18 @@
 
   // ---------- formulario: un solo paso que reconoce tu producto ----------
   const setView = (view) => { document.body.dataset.view = view; };
+  // Portada: mientras no hay repo, la pantalla es el muro de los tres videos.
+  function setHome() {
+    const home = step === 1 && !product && document.body.dataset.view === 'brief';
+    document.body.classList.toggle('home', home);
+    $$('#wall video').forEach((v) => { if (home) v.play().catch(() => {}); else v.pause(); });
+  }
   function go(n) {
     step = n; document.body.dataset.step = n; setRail(n);
     $$('.step').forEach((f) => { f.hidden = +f.dataset.step !== n; });
     if (n === 2) formatPreview($('input[name="format"]:checked').value);
-    if (n === 1) demoReel();
+    if (n === 1) { if (product) showCover(); else demoReel(); }
+    setHome();
     const field = n === 1 ? $('#repo') : n === 2 ? $('input[name="format"]:checked') : null;
     if (field) setTimeout(() => field.focus({preventScroll: true}), 60);
   }
@@ -76,7 +83,7 @@
   function lookup(now = false) {
     clearTimeout(lookTimer);
     const repo = $('#repo').value.trim();
-    if (!/github\.com\/[\w.-]+\/[\w.-]+|^[\w.-]+\/[\w.-]+$/.test(repo)) { if (product) { product = null; $('#product').hidden = true; $('#try').hidden = false; demoReel(); } return; }
+    if (!/github\.com\/[\w.-]+\/[\w.-]+|^[\w.-]+\/[\w.-]+$/.test(repo)) { if (product) { product = null; $('#product').hidden = true; $('#try').hidden = false; demoReel(); setHome(); } return; }
     lookTimer = setTimeout(async () => {
       const seq = ++lookSeq;
       $('#repoSpin').classList.add('on'); clearErrors();
@@ -87,7 +94,7 @@
       $('#repoSpin').classList.remove('on');
       const body = res ? await res.json().catch(() => ({})) : {};
       if (!res || !res.ok) { $('#product').hidden = true; product = null; return fieldError('repo_url', body.error?.message || 'No pude leer ese repo.'); }
-      product = body; clearInterval(demoTimer); showProduct(body);
+      product = body; clearInterval(demoTimer); showProduct(body); setHome();
     }, now ? 0 : 450);
   }
   function showProduct(p) {
@@ -99,15 +106,22 @@
     const page = p.landing?.url || p.homepage;
     $('#pageText').textContent = page ? clean(page) : 'Sin página: solo con tu repo';
     $('#product').hidden = false; $('#try').hidden = true;
-    // El teléfono muestra la portada de tu página tal cual; si no hay, tu avatar y tu nombre.
+    // El teléfono arma la portada de su video: su imagen, su nombre y su frase, con su color.
     const first = $('#pFirst');
     const img = p.landing?.image;
-    first.classList.toggle('has-cover', Boolean(img));
-    first.innerHTML = img
-      ? `<img class="cover" src="${esc(img)}" alt="Portada de ${esc(name)}"><b>${esc(name)}</b>`
-      : `${p.avatar ? `<img src="${esc(p.avatar)}" alt="">` : ''}<b>${esc(name)}</b>`;
-    // El teléfono sigue con los videos de ejemplo: la tarjeta de la izquierda ya confirma que reconocimos tu producto.
-    if (step === 1) demoReel();
+    const line = desc.split(/(?<=[.!?:])\s/)[0].replace(/[:.]$/, '');
+    const short = line.length > 70 ? line.slice(0, line.lastIndexOf(' ', 68)) + '…' : line;
+    const words = (s) => s.split(' ').map((w, i) => `<span style="--i:${i}"><i>${esc(w)}</i></span>`).join(' ');
+    first.style.setProperty('--brand', /^#[0-9a-f]{3,8}$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : '#141416');
+    first.innerHTML = `${img ? `<div class="cv-bg" style="background-image:url('${esc(img)}')"></div><img class="cv-shot" src="${esc(img)}" alt="Portada de ${esc(name)}">` : `${p.avatar ? `<img class="cv-avatar" src="${esc(p.avatar)}" alt="">` : ''}`}
+      <div class="cv-text"><strong>${words(name)}</strong><p>${words(short)}</p></div>`;
+    if (step === 1) showCover();
+  }
+  function showCover() {
+    clearInterval(demoTimer);
+    const f = $('#pFirst'); f.innerHTML = f.innerHTML; // reinicia la animación de entrada
+    show('first');
+    $('#caption').textContent = `Así empezaría el video de ${$('#pName').textContent}.`;
   }
   $('#repo').addEventListener('input', () => lookup());
   $('#repo').addEventListener('paste', () => setTimeout(() => lookup(true), 0));
