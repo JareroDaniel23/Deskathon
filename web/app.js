@@ -330,61 +330,151 @@
     } catch { /* sin audio */ }
   }
 
-  // ---------- minijuego: atrapa lo bueno, con los colores de tu producto ----------
+  // ---------- minijuego: atrapa los pagos, con los colores de tu producto ----------
+  // Verdes suman (con combo), dorado «¡Ya cayó!» vale 5, rojos quitan vida.
+  // Power-ups: imán, escudo, barra ancha, cámara lenta. La velocidad sube por nivel.
   const game = (() => {
     const cv = $('#gameCanvas'), ctx = cv.getContext('2d');
-    let raf = 0, items = [], score = 0, lives = 3, x = 0.5, last = 0, spawn = 0, speed = 0, colors = null, name = '';
+    const POWERS = {
+      magnet: {icon: '🧲', label: 'Imán', ms: 7000},
+      shield: {icon: '🛡️', label: 'Escudo', ms: 0},
+      wide: {icon: '↔', label: 'Barra ancha', ms: 8000},
+      slow: {icon: '⏳', label: 'Cámara lenta', ms: 6000},
+    };
+    let raf = 0, items = [], fx = [], score = 0, best = 0, lives = 3, combo = 0, level = 1, caught = 0;
+    let x = 0.5, tx = 0.5, last = 0, spawn = 0, t0 = 0, active = {}, shield = false, banner = null, colors = null, name = '', running = false;
+    try { best = +localStorage.getItem('dk-best') || 0; } catch { /* sin almacenamiento */ }
     const pick = (n, fb) => lastArtifacts.palette?.find((c) => c.name === n)?.value || fb;
-    function size() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; }
+    const d = () => devicePixelRatio || 1;
+    function size() { const r = cv.getBoundingClientRect(); cv.width = r.width * d(); cv.height = r.height * d(); }
     function start() {
-      colors = {bg: pick('bg', '#0b0b0c'), fg: pick('text', '#f4f4f0'), good: pick('accent', '#c8f135'), bad: '#ff6b4a'};
+      colors = {bg: pick('bg', '#0b0b0c'), fg: pick('text', '#f4f4f0'), good: pick('accent', '#c8f135'), bad: '#ff6b4a', gold: '#ffd23f', power: '#7cc4ff'};
       $('#game').style.setProperty('--g-bg', colors.bg); $('#game').style.setProperty('--g-fg', colors.fg);
-      name = (lastArtifacts.scenes?.find((x) => x.beat === 'Giro')?.headline || $('#repo').value.split('/').pop() || 'Tu app').slice(0, 18);
-      items = []; score = 0; lives = 3; speed = 0.28; spawn = 0; last = performance.now();
+      name = (lastArtifacts.scenes?.find((x) => x.beat === 'Giro')?.headline || $('#repo').value.split('/').pop() || 'Tu app').slice(0, 16);
+      items = []; fx = []; score = 0; lives = 3; combo = 0; level = 1; caught = 0; active = {}; shield = false; spawn = 0.4;
+      x = tx = 0.5; t0 = last = performance.now(); banner = {text: '¡Atrapa los pagos!', until: t0 + 1600};
       $('#gameScore').textContent = '0'; $('#gameOver').hidden = true;
-      size(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+      document.body.classList.add('gaming');
+      requestAnimationFrame(() => { size(); running = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
     }
+    function stop() { running = false; cancelAnimationFrame(raf); document.body.classList.remove('gaming'); }
+    const on = (k, t) => active[k] && active[k] > t;
+    function spawnItem(t) {
+      const r = Math.random();
+      const kind = r < 0.06 ? 'gold' : r < 0.14 ? 'power' : r < 0.14 + Math.min(0.42, 0.22 + level * 0.03) ? 'bad' : 'good';
+      const power = kind === 'power' ? Object.keys(POWERS)[Math.floor(Math.random() * 4)] : null;
+      items.push({x: 0.08 + Math.random() * 0.84, y: -0.04, kind, power, r: kind === 'gold' ? 20 : 16, wob: Math.random() * 6, born: t});
+    }
+    function pop(text, px, py, color) { fx.push({text, x: px, y: py, color, born: performance.now()}); }
     function loop(t) {
+      if (!running) return;
       const dt = Math.min(0.05, (t - last) / 1000); last = t;
-      const W = cv.width, H = cv.height, d = devicePixelRatio || 1, barW = W * 0.42, barH = 30 * d, barY = H - 56 * d;
-      spawn -= dt; speed += dt * 0.012;
-      if (spawn <= 0) { items.push({x: 0.08 + Math.random() * 0.84, y: -0.05, good: Math.random() > 0.35, r: 15 + Math.random() * 6}); spawn = Math.max(0.35, 0.95 - speed); }
+      const D = d(), W = cv.width, H = cv.height;
+      level = 1 + Math.floor(caught / 12);
+      const slow = on('slow', t) ? 0.5 : 1;
+      const speed = (0.26 + level * 0.045) * slow;
+      const barW = W * (on('wide', t) ? 0.6 : 0.38), barH = 30 * D, barY = H - 70 * D;
+      x += (tx - x) * Math.min(1, dt * 18);
+      spawn -= dt * slow;
+      if (spawn <= 0) { spawnItem(t); spawn = Math.max(0.28, 0.9 - level * 0.07); }
+
       ctx.fillStyle = colors.bg; ctx.fillRect(0, 0, W, H);
+      // carril tenue para dar profundidad
+      ctx.globalAlpha = 0.06; ctx.fillStyle = colors.fg;
+      for (let k = 1; k < 4; k++) ctx.fillRect((W / 4) * k, 0, D, H);
+      ctx.globalAlpha = 1;
+
       for (const it of items) {
-        it.y += speed * dt * (it.good ? 1 : 1.15);
-        const px = it.x * W, py = it.y * H, r = it.r * d;
-        const caught = py + r >= barY && py - r <= barY + barH && Math.abs(px - x * W) <= barW / 2 + r * 0.5;
-        if (caught) { it.dead = true; if (it.good) { score++; $('#gameScore').textContent = score; } else lose(); continue; }
-        if (py - r > H) { it.dead = true; continue; }
-        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fillStyle = it.good ? colors.good : colors.bad; ctx.fill();
-        ctx.fillStyle = colors.bg; ctx.font = `700 ${r}px "Geist Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(it.good ? '✓' : '✕', px, py + 1);
+        it.y += speed * dt * (it.kind === 'bad' ? 1.12 : 1) * (H / (H || 1));
+        if (on('magnet', t) && (it.kind === 'good' || it.kind === 'gold')) it.x += (x - it.x) * Math.min(1, dt * 3.2);
+        const px = (it.x + Math.sin((t - it.born) / 400 + it.wob) * (it.kind === 'power' ? 0.015 : 0)) * W, py = it.y * H, r = it.r * D;
+        const hit = py + r >= barY && py - r <= barY + barH && Math.abs(px - x * W) <= barW / 2 + r * 0.6;
+        if (hit) { it.dead = true; collect(it, px, barY, t); continue; }
+        if (py - r > H) { it.dead = true; if (it.kind === 'good' || it.kind === 'gold') combo = 0; continue; }
+        drawItem(it, px, py, r, t);
       }
       items = items.filter((i) => !i.dead);
-      ctx.fillStyle = colors.fg; ctx.beginPath(); ctx.roundRect(x * W - barW / 2, barY, barW, barH, barH / 2); ctx.fill();
-      ctx.fillStyle = colors.bg; ctx.font = `700 ${13 * d}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+      // barra
+      const bx = x * W - barW / 2;
+      if (shield) { ctx.strokeStyle = colors.power; ctx.lineWidth = 3 * D; ctx.beginPath(); ctx.roundRect(bx - 6 * D, barY - 6 * D, barW + 12 * D, barH + 12 * D, barH); ctx.stroke(); }
+      if (on('magnet', t)) { ctx.globalAlpha = 0.15 + 0.1 * Math.sin(t / 120); ctx.fillStyle = colors.good; ctx.beginPath(); ctx.arc(x * W, barY, W * 0.32, Math.PI, 0); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = colors.fg; ctx.beginPath(); ctx.roundRect(bx, barY, barW, barH, barH / 2); ctx.fill();
+      ctx.fillStyle = colors.bg; ctx.font = `700 ${13 * D}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(name, x * W, barY + barH / 2 + 1);
-      for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < lives ? 1 : 0.2; ctx.fillStyle = colors.good; ctx.beginPath(); ctx.arc(W - (20 + i * 18) * d, 74 * d, 5 * d, 0, Math.PI * 2); ctx.fill(); }
+
+      // HUD: vidas, combo, nivel, power-ups activos
+      for (let k = 0; k < 3; k++) { ctx.globalAlpha = k < lives ? 1 : 0.18; ctx.fillStyle = colors.good; ctx.beginPath(); ctx.arc(W - (22 + k * 18) * D, 74 * D, 5 * D, 0, Math.PI * 2); ctx.fill(); }
+      ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.fillStyle = colors.fg; ctx.font = `600 ${12 * D}px "Geist Sans", sans-serif`;
+      ctx.fillText(`Nivel ${level}${combo >= 3 ? `  ·  combo x${mult()}` : ''}`, 18 * D, 74 * D);
+      let row = 0;
+      for (const [k, until] of Object.entries(active)) {
+        if (until <= t) continue;
+        const left = (until - t) / POWERS[k].ms;
+        ctx.globalAlpha = 0.9; ctx.fillText(`${POWERS[k].icon} ${POWERS[k].label}`, 18 * D, (98 + row * 20) * D);
+        ctx.fillStyle = colors.power; ctx.fillRect(18 * D, (106 + row * 20) * D, 90 * D * left, 2 * D); ctx.fillStyle = colors.fg;
+        row++;
+      }
       ctx.globalAlpha = 1;
-      if (lives > 0) raf = requestAnimationFrame(loop);
+
+      // textos flotantes
+      fx = fx.filter((f) => t - f.born < 900);
+      for (const f of fx) { const k = (t - f.born) / 900; ctx.globalAlpha = 1 - k; ctx.fillStyle = f.color; ctx.font = `800 ${18 * D}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y - k * 60 * D); }
+      ctx.globalAlpha = 1;
+      if (banner && t < banner.until) { ctx.fillStyle = colors.fg; ctx.font = `800 ${24 * D}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(banner.text, W / 2, H * 0.4); }
+
+      if (lives > 0) raf = requestAnimationFrame(loop); else over();
     }
-    function lose() {
-      if (--lives > 0) return;
-      $('#gameFinal').textContent = `${score} ${score === 1 ? 'pago' : 'pagos'} atrapados. Tu equipo sigue trabajando.`;
+    const mult = () => (combo >= 15 ? 4 : combo >= 8 ? 3 : combo >= 3 ? 2 : 1);
+    function collect(it, px, py, t) {
+      if (it.kind === 'bad') {
+        combo = 0;
+        if (shield) { shield = false; pop('¡Bloqueado!', px, py, colors.power); return; }
+        lives--; pop('−1', px, py, colors.bad); navigator.vibrate?.(60); return;
+      }
+      if (it.kind === 'power') {
+        if (it.power === 'shield') shield = true; else active[it.power] = t + POWERS[it.power].ms;
+        pop(POWERS[it.power].label, px, py, colors.power); return;
+      }
+      combo++; caught++;
+      const pts = (it.kind === 'gold' ? 5 : 1) * mult();
+      score += pts; $('#gameScore').textContent = score;
+      pop(it.kind === 'gold' ? `¡Ya cayó! +${pts}` : `+${pts}`, px, py, it.kind === 'gold' ? colors.gold : colors.good);
+      if (caught % 12 === 0) banner = {text: `Nivel ${1 + caught / 12}`, until: t + 1200};
+    }
+    function drawItem(it, px, py, r, t) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (it.kind === 'power') {
+        ctx.fillStyle = colors.power; ctx.beginPath(); ctx.roundRect(px - r, py - r, r * 2, r * 2, r * 0.45); ctx.fill();
+        ctx.font = `${r * 1.1}px system-ui, sans-serif`; ctx.fillText(POWERS[it.power].icon, px, py + 1); return;
+      }
+      if (it.kind === 'gold') { ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t / 90); ctx.fillStyle = colors.gold; ctx.beginPath(); ctx.arc(px, py, r * 1.6, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = it.kind === 'good' ? colors.good : it.kind === 'gold' ? colors.gold : colors.bad;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = colors.bg; ctx.font = `700 ${r}px "Geist Sans", sans-serif`;
+      ctx.fillText(it.kind === 'bad' ? '✕' : it.kind === 'gold' ? '$' : '✓', px, py + 1);
+    }
+    function over() {
+      running = false;
+      if (score > best) { best = score; try { localStorage.setItem('dk-best', String(best)); } catch { /* sin almacenamiento */ } }
+      $('#gameFinal').textContent = `${score} puntos · nivel ${level}. Tu récord: ${best}. Tu equipo sigue trabajando.`;
       $('#gameOver').hidden = false;
     }
-    const move = (clientX) => { const r = cv.getBoundingClientRect(); x = Math.min(0.79, Math.max(0.21, (clientX - r.left) / r.width)); };
+    const move = (clientX) => { const r = cv.getBoundingClientRect(); tx = Math.min(0.8, Math.max(0.2, (clientX - r.left) / r.width)); };
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture?.(e.pointerId); move(e.clientX); });
     cv.addEventListener('pointermove', (e) => move(e.clientX));
-    cv.addEventListener('pointerdown', (e) => move(e.clientX));
+    // En el celular, que el dedo mueva la barra y no la página.
+    cv.addEventListener('touchmove', (e) => e.preventDefault(), {passive: false});
     window.addEventListener('keydown', (e) => {
-      if ($('#phone').dataset.show !== 'game') return;
-      if (e.key === 'ArrowLeft') x = Math.max(0.21, x - 0.07);
-      if (e.key === 'ArrowRight') x = Math.min(0.79, x + 0.07);
+      if (!running) return;
+      if (e.key === 'ArrowLeft') { tx = Math.max(0.2, tx - 0.09); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { tx = Math.min(0.8, tx + 0.09); e.preventDefault(); }
     });
+    window.addEventListener('resize', () => running && size());
     $('#gameAgain').addEventListener('click', start);
-    return {start, stop: () => cancelAnimationFrame(raf)};
+    return {start, stop};
   })();
-  $('#play').addEventListener('click', () => { show('game'); $('#caption').textContent = 'Atrapa lo verde. Si atrapas tres rojos, pierdes. Mouse, dedo o flechas.'; game.start(); });
+  $('#play').addEventListener('click', () => { show('game'); $('#caption').textContent = 'Verde suma, dorado vale 5, rojo quita vida. Los azules son power-ups.'; game.start(); });
   $('#gameClose').addEventListener('click', () => { show('wait'); renderPhone(lastArtifacts); });
 
   // ---------- reloj ----------

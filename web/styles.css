@@ -243,3 +243,21 @@ body[data-view="done"] .rail li::before { background: var(--accent); border-colo
 .game-hud button { width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .12); color: inherit; font-size: 18px; cursor: pointer; }
 .game-over { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; padding: 24px; background: rgba(0, 0, 0, .55); }
 .game-over strong { font: 800 1.6rem/1.1 'Bricolage Grotesque', sans-serif; color: #fff; text-wrap: balance; }
+
+/* En el celular el juego ocupa toda la pantalla y la página no se mueve. */
+.game, .game canvas { touch-action: none; user-select: none; -webkit-user-select: none; }
+body.gaming { overscroll-behavior: none; }
+@media (max-width: 860px) {
+  body.gaming { overflow: hidden; position: fixed; inset: 0; width: 100%; }
+  body.gaming .phone[data-show="game"] .game { position: fixed; inset: 0; z-index: 50; border-radius: 0; }
+  body.gaming .game-hud { top: max(14px, env(safe-area-inset-top)); }
+}
+
+/* En el celular nada puede ser más ancho que la pantalla. */
+html, body { max-width: 100%; overflow-x: clip; }
+@media (max-width: 640px) {
+  .bar { gap: 12px; }
+  .rail { gap: 4px; }
+  .rail li::after { display: none; }
+  .rail li::before { width: 20px; height: 20px; font-size: .7rem; }
+}
