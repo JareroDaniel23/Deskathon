@@ -69,7 +69,25 @@
         </div>
         <div class="progress" aria-hidden="true"><i id="bar"></i></div>
         <ol class="stages" id="stages"></ol>
-        <div class="agents" id="agents"></div>
+        <div class="brief" id="brief"></div>
+        <div class="desk">
+          <div class="agents" id="agents"></div>
+          <div class="monitor" id="monitor">
+            <div class="mon-tabs" role="tablist" aria-label="Lo que va saliendo">
+              <button type="button" role="tab" data-tab="page" disabled>Tu página</button>
+              <button type="button" role="tab" data-tab="brand" disabled>Tu marca</button>
+              <button type="button" role="tab" data-tab="story" disabled>La historia</button>
+              <button type="button" role="tab" data-tab="review" disabled>Revisión</button>
+            </div>
+            <div class="mon-body">
+              <p class="mon-empty" id="monEmpty">Aquí aparece lo que el equipo va produciendo: la foto de tu página, tus colores, la historia escena por escena y los cuadros que revisan.</p>
+              <figure class="mon-pane mon-page" data-pane="page" hidden><img id="monCapture" alt="Captura de tu página"><figcaption>Así se ve tu página. De aquí salen los primeros planos.</figcaption></figure>
+              <div class="mon-pane mon-brand" data-pane="brand" hidden><div class="swatches" id="monPalette"></div><p>Estos colores salen del código de tu página, no se inventan.</p></div>
+              <ol class="mon-pane mon-story" data-pane="story" id="monScenes" hidden></ol>
+              <figure class="mon-pane mon-review" data-pane="review" hidden><img id="monSheet" alt="Cuadros del video en revisión"><figcaption>El revisor mira el video cuadro por cuadro antes de entregarlo.</figcaption></figure>
+            </div>
+          </div>
+        </div>
         <div class="director">
           <p class="director-title">Lo que va decidiendo el director</p>
           <ul id="log"></ul>

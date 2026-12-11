@@ -12,7 +12,7 @@
   const STATUS_TEXT = {pending: 'En espera', running: 'Trabajando', done: 'Listo', error: 'Con problemas'};
 
   let images = []; // {name, data}
-  let es = null, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null;
+  let es = null, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null, userTab = null;
 
   // ---------- imágenes ----------
   const drop = $('#drop'), fileInput = $('#images');
@@ -76,6 +76,8 @@
     es?.close();
     lastStatus = null;
     $('#empty').hidden = true; $('#live').hidden = false;
+    document.body.classList.add('working');
+    userTab = null;
     es = new EventSource(`/api/jobs/${id}/events`);
     es.onmessage = (ev) => render(JSON.parse(ev.data));
     es.addEventListener('done', () => es.close());
@@ -104,12 +106,16 @@
       const st = a ? a.status : 'pending';
       const time = a?.ms ? fmt(a.ms) : '';
       const tools = (a?.tools || []).slice(-3).map((t) => `<li class="${t.status}">${esc(t.title)}</li>`).join('');
-      const text = a ? (a.status === 'done' ? (a.summary || a.msg || '') : (a.msg || a.task || '')) : '';
+      const current = a?.tools?.filter((t) => t.status === 'running').pop()?.title;
+      const text = a ? (a.status === 'done' ? (a.summary || 'Terminó su parte.') : (current || a.msg || 'Empezando…')) : '';
       return `<article class="agent ${st}">
         <div class="agent-head"><span class="st"></span><strong>${o.label}</strong><small>${runs.length > 1 ? `vuelta ${runs.length} · ` : ''}${time || STATUS_TEXT[st]}</small></div>
         ${a ? `<p class="msg">${esc(text)}</p>${tools && st === 'running' ? `<ul>${tools}</ul>` : ''}` : `<p class="waiting">${o.idle}</p>`}
       </article>`;
     }).join('');
+
+    renderBrief(s);
+    renderMonitor(s.artifacts || {});
 
     const lines = s.log.filter((l) => l.stage === 'main' || !l.agent).slice(-5).reverse();
     $('#log').innerHTML = lines.length ? lines.map((l) => `<li><time>${fmt(l.t * 1000)}</time><span>${esc(l.msg)}</span></li>`).join('') : '<li><time>0:00</time><span>Leyendo lo que pediste…</span></li>';
@@ -130,6 +136,33 @@
     $('#result').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
   }
 
+  // ---------- resumen del pedido ----------
+  function renderBrief(s) {
+    const b = s.brief; if (!b) return;
+    const html = `<span>Repo <b>${esc(b.repo)}</b></span>${b.landing_url ? `<span>Página <b>${esc(b.landing_url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</b></span>` : ''}${b.prompt ? `<span>Idea <b>${esc(b.prompt)}</b></span>` : ''}${b.images ? `<span><b>${b.images}</b> imágenes</span>` : ''}`;
+    if ($('#brief').dataset.html !== html) { $('#brief').innerHTML = html; $('#brief').dataset.html = html; }
+  }
+
+  // ---------- monitor: lo que va saliendo ----------
+  const tabs = () => [...document.querySelectorAll('.mon-tabs button')];
+  tabs().forEach((t) => t.addEventListener('click', () => { if (!t.disabled) { userTab = t.dataset.tab; showTab(userTab); } }));
+  function showTab(name) {
+    tabs().forEach((t) => t.setAttribute('aria-selected', t.dataset.tab === name ? 'true' : 'false'));
+    document.querySelectorAll('.mon-pane').forEach((p) => { p.hidden = p.dataset.pane !== name; });
+    $('#monEmpty').hidden = Boolean(name);
+  }
+  function renderMonitor(a) {
+    const have = {page: !!a.capture_url, brand: !!(a.palette && a.palette.length), story: !!(a.scenes && a.scenes.length), review: !!a.sheet_url};
+    tabs().forEach((t) => { t.disabled = !have[t.dataset.tab]; });
+    if (have.page && $('#monCapture').getAttribute('src') !== a.capture_url) $('#monCapture').src = a.capture_url;
+    if (have.review && $('#monSheet').getAttribute('src') !== a.sheet_url) $('#monSheet').src = a.sheet_url;
+    if (have.brand) $('#monPalette').innerHTML = a.palette.map((c) => `<div><i style="background:${esc(c.value)}"></i><span>${esc(PALETTE_NAMES[c.name] || c.name)}<code>${esc(c.value)}</code></span></div>`).join('');
+    if (have.story) $('#monScenes').innerHTML = a.scenes.map((x) => `<li><strong>${esc(x.headline)}</strong>${x.beat ? `<small>${esc(x.beat)}</small>` : ''}</li>`).join('');
+    const latest = ['review', 'story', 'brand', 'page'].find((k) => have[k]) || null;
+    showTab(userTab && have[userTab] ? userTab : latest);
+  }
+  const PALETTE_NAMES = {bg: 'Fondo', surface: 'Superficie', text: 'Texto', muted: 'Texto suave', accent: 'Acento', border: 'Bordes'};
+
   // ---------- revisiones ----------
   $('#revise').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -148,6 +181,7 @@
   $('#again').addEventListener('click', () => {
     es?.close(); jobId = null; history.replaceState(null, '', location.pathname);
     $('#result').hidden = true; $('#live').hidden = true; $('#empty').hidden = false;
+    document.body.classList.remove('working');
     $('#form').reset(); images = []; renderThumbs(); setBusy(false); stopClock();
     window.scrollTo({top: 0, behavior: 'smooth'});
   });

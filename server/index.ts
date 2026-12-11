@@ -117,6 +117,7 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
     input: {repo, landing_url: landing, prompt: String(body.prompt ?? '').slice(0, 1200).trim() || null, images},
     sessionId: null, videoPath: null, snapshot: emptySnapshot(id),
   };
+  job.snapshot.brief = {repo, landing_url: landing, prompt: job.input.prompt, images: images.length};
   jobs.set(id, job);
   launch(job);
   json(res, 202, {job_id: id, events_url: `/api/jobs/${id}/events`, status_url: `/api/jobs/${id}`});

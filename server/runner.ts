@@ -24,24 +24,69 @@ export const emptySnapshot = (id: string): Job['snapshot'] => ({
   stages: (Object.keys(STAGE_LABEL) as StageId[]).map((s) => ({id: s, label: STAGE_LABEL[s], status: 'pending', ms: null})),
   agents: [],
   log: [],
-  artifacts: {format_chosen: 'launch_30', scenes: [], sheet_url: null},
+  artifacts: {format_chosen: 'launch_30', scenes: [], sheet_url: null, capture_url: null, palette: []},
   result: null,
   error: null,
   metrics: {elapsed_ms: 0, cost_usd: 0, tokens_in: 0, tokens_out: 0},
 });
 
 /** Título legible de una herramienta (sin jerga cuando se puede). */
+// Cada acción, contada en lenguaje humano (SPEC §2: cero jerga). Nunca se muestran comandos ni rutas.
+const BASH_STEPS: [RegExp, string][] = [
+  [/facts\.mjs/, 'Lee tu README y tu package.json'],
+  [/capture\.mjs/, 'Fotografía tu página'],
+  [/brand\.mjs/, 'Toma tus colores, fuentes y botones'],
+  [/new\.mjs/, 'Prepara el proyecto del video'],
+  [/check\.mjs/, 'Revisa las reglas del video'],
+  [/review\.mjs/, 'Arma la hoja de cuadros para revisar'],
+  [/remotion (still|render)/, 'Renderiza una prueba'],
+  [/ffprobe/, 'Comprueba duración y tamaño'],
+  [/fonts|\.woff2/, 'Copia tus fuentes'],
+  [/sed -i|perl -pi/, 'Ajusta detalles de la animación'],
+  [/curl|wget/, 'Consulta tu página'],
+];
+const READ_STEPS: [RegExp, string][] = [
+  [/captures\/.*\.(png|jpe?g)$/, 'Mira la captura de tu página'],
+  [/inputs\/.*\.(png|jpe?g|webp)$/, 'Mira tus imágenes de referencia'],
+  [/sheet\.png$|\/g\d+\.png$|review\//, 'Revisa cuadros del video'],
+  [/\.(png|jpe?g|webp)$/, 'Mira una imagen'],
+  [/facts\.json$/, 'Repasa los hechos de tu producto'],
+  [/brand\.json$/, 'Repasa tu identidad visual'],
+  [/script\.md$|story\.json$/, 'Repasa la historia'],
+  [/Film\.tsx$/, 'Repasa la animación'],
+  [/SKILL\.md$|references\//, 'Consulta la guía del estudio'],
+  [/examples\//, 'Estudia un video de ejemplo'],
+  [/kit\//, 'Revisa las piezas de animación'],
+];
+const WRITE_STEPS: [RegExp, string][] = [
+  [/script\.md$/, 'Escribe el guion'],
+  [/story\.json$/, 'Ordena las escenas'],
+  [/Film\.tsx$/, 'Escribe la animación'],
+  [/\.json$/, 'Guarda notas del proyecto'],
+];
+const pick = (rules: [RegExp, string][], v: string, fallback: string) => rules.find(([re]) => re.test(v))?.[1] ?? fallback;
 const describe = (name: string, input: any): string => {
-  const base = (p?: string) => (p ? path.basename(p) : '');
+  const file = String(input?.file_path ?? '');
   switch (name) {
-    case 'Bash': return input?.description || String(input?.command ?? '').slice(0, 70);
-    case 'Read': return `Lee ${base(input?.file_path)}`;
-    case 'Write': return `Escribe ${base(input?.file_path)}`;
-    case 'Edit': return `Ajusta ${base(input?.file_path)}`;
-    case 'Glob': case 'Grep': return `Busca ${input?.pattern ?? ''}`.slice(0, 70);
-    case 'Skill': return `Consulta la guía ${input?.skill ?? ''}`;
-    default: return name;
+    case 'Bash': return pick(BASH_STEPS, String(input?.command ?? ''), 'Trabaja en el proyecto');
+    case 'Read': return pick(READ_STEPS, file, 'Lee un archivo del proyecto');
+    case 'Write': return pick(WRITE_STEPS, file, 'Guarda su trabajo');
+    case 'Edit': case 'MultiEdit': return /Film\.tsx$/.test(file) ? 'Ajusta la animación' : pick(WRITE_STEPS, file, 'Corrige su trabajo');
+    case 'Glob': case 'Grep': return 'Busca en el proyecto';
+    case 'Skill': return 'Consulta la guía del estudio';
+    default: return 'Trabaja en el proyecto';
   }
+};
+/** Quita el envoltorio interno de Claude Code y deja solo el reporte del agente. */
+const cleanReport = (t: string) => {
+  let s = String(t ?? '');
+  if (/async agent launched/i.test(s)) return '';
+  const i = s.indexOf('The report follows:');
+  if (i >= 0) s = s.slice(i + 'The report follows:'.length);
+  s = s.replace(/^\s*\[Subagent hand-back\][^\n]*\n?/, '');
+  s = s.split('\n').map((l) => l.replace(/^ {2}/, '')).join('\n').trim();
+  const para = s.split(/\n\s*\n/).find((x) => x.trim() && !x.trim().startsWith('|')) ?? s;
+  return para.replace(/[`*_#>]/g, '').replace(/(?:\/data\/jobs|\/opt|\/tmp|\/home)\/\S*?([^\/\s]+?)([.,;:)]?)(?=\s|$)/g, '$1$2').replace(/\s+/g, ' ').trim();
 };
 const firstLine = (s: string, n = 160) => s.replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -134,8 +179,10 @@ export class Runner {
             if (owner.tools.length > 12) owner.tools.splice(0, owner.tools.length - 12);
           }
         } else if (b.type === 'text' && b.text?.trim()) {
-          if (owner) owner.msg = firstLine(b.text);
-          else this.log('main', firstLine(b.text, 220));
+          const clean = cleanReport(b.text);
+          if (!clean) continue;
+          if (owner) owner.msg = firstLine(clean);
+          else this.log('main', firstLine(clean, 220));
         }
       }
     }
@@ -165,7 +212,7 @@ export class Runner {
     }
     if (e.type === 'system' && e.subtype === 'task_progress') {
       const agent = this.agentByTool(e.tool_use_id);
-      if (agent && !agent.msg && e.description) agent.msg = firstLine(String(e.description));
+      if (agent) this.collectArtifacts();
     }
 
     if (e.type === 'result') {
@@ -184,10 +231,10 @@ export class Runner {
     agent.status = ok ? 'done' : 'error';
     agent.ms = Date.now() - this.t0 - agent.started_ms;
     for (const t of agent.tools) if (t.status === 'running') t.status = ok ? 'done' : 'error';
-    agent.summary = firstLine(text, 400) || agent.msg;
-    this.log(agent.stage, `${agent.label} terminó: ${firstLine(text, 180)}`, agent.type);
-    if (agent.type === 'guion') this.readScenes();
-    if (agent.type === 'revisor' && existsSync(path.join(this.job.dir, 'video/review/sheet.png'))) s.artifacts.sheet_url = `/api/jobs/${this.job.id}/files/video/review/sheet.png`;
+    const report = cleanReport(text);
+    agent.summary = firstLine(report, 320) || agent.msg;
+    this.log(agent.stage, `${agent.label} terminó${report ? ': ' + firstLine(report, 180) : ''}`, agent.type);
+    this.collectArtifacts();
   }
 
   /** Etapas y progreso del contrato, derivados del árbol de subagentes. */
@@ -209,11 +256,24 @@ export class Runner {
     s.progress = Math.min(0.97, AGENT_ORDER.filter((a) => done.has(a)).length / AGENT_ORDER.length);
   }
 
-  private readScenes() {
+  /** Publica lo que ya produjo el equipo: captura, paleta, escenas y hoja de revisión. */
+  private collectArtifacts() {
+    const a = this.job.snapshot.artifacts, v = path.join(this.job.dir, 'video');
+    const url = (rel: string) => `/api/jobs/${this.job.id}/files/video/${rel}?v=${Math.round(statSync(path.join(v, rel)).mtimeMs)}`;
     try {
-      const story = JSON.parse(readFileSync(path.join(this.job.dir, 'video/src/story.json'), 'utf8'));
-      this.job.snapshot.artifacts.scenes = story.shots.map((x: any) => ({id: x.id, headline: x.text?.[0] ?? ''}));
-    } catch { /* aún no existe */ }
+      const caps = path.join(v, 'public/captures');
+      const shot = existsSync(caps) && readdirSync(caps).filter((f) => /\.(png|jpe?g)$/.test(f)).sort((x, y) => (x.startsWith('home') ? -1 : 0) - (y.startsWith('home') ? -1 : 0))[0];
+      if (shot) a.capture_url = url(`public/captures/${shot}`);
+    } catch { /* aún no */ }
+    try {
+      const pal = JSON.parse(readFileSync(path.join(v, 'brand.json'), 'utf8')).palette ?? {};
+      a.palette = Object.entries(pal).map(([name, x]: [string, any]) => ({name, value: String(x?.value ?? x)})).filter((x) => /^#|^rgb/.test(x.value)).slice(0, 7);
+    } catch { /* aún no */ }
+    try {
+      const story = JSON.parse(readFileSync(path.join(v, 'src/story.json'), 'utf8'));
+      a.scenes = (story.shots ?? []).map((x: any) => ({id: x.id, headline: (Array.isArray(x.text) ? x.text.join(' ') : x.text) ?? '', beat: x.beat ?? null}));
+    } catch { /* aún no */ }
+    if (existsSync(path.join(v, 'review/sheet.png'))) a.sheet_url = url('review/sheet.png');
   }
 
   private finish(code: number, stderr: string) {

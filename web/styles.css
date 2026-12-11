@@ -106,9 +106,42 @@ input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
 .stages li.error { color: var(--danger); border-color: var(--danger); }
 @media (max-width: 560px) { .stages { grid-template-columns: repeat(2, 1fr); } }
 
-.agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 640px) { .agents { grid-template-columns: 1fr; } }
-.agent { background: var(--surface-2); border: 1px solid var(--border); padding: 14px; display: grid; gap: 6px; align-content: start; transition: border-color .3s var(--ease); }
+/* Mientras trabaja, el formulario se colapsa y el tablero ocupa todo el ancho. */
+body.working .layout { grid-template-columns: 1fr; }
+body.working #form { display: none; }
+.brief { display: none; }
+body.working .brief { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin: 0 0 16px; font-size: .88rem; color: var(--muted); }
+.brief b { color: var(--text); font-weight: 600; }
+.brief .new { margin-left: auto; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 900px) { .desk { grid-template-columns: 1fr; } }
+.agents { display: grid; gap: 8px; }
+.agent { background: var(--surface-2); border: 1px solid var(--border); padding: 12px 14px; display: grid; gap: 5px; align-content: start; transition: border-color .3s var(--ease); }
+.agent .msg { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.monitor { background: var(--surface-2); border: 1px solid var(--border); min-height: 420px; display: grid; grid-template-rows: auto 1fr; }
+.mon-tabs { display: flex; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.mon-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 12px 14px; color: var(--muted); font-size: .88rem; cursor: pointer; white-space: nowrap; }
+.mon-tabs button[disabled] { color: var(--faint); cursor: default; }
+.mon-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.mon-tabs button:not([disabled])::after { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }
+.mon-body { padding: 16px; display: grid; }
+.mon-empty { color: var(--faint); margin: auto; max-width: 40ch; text-align: center; font-size: .92rem; }
+.mon-pane { margin: 0; }
+.mon-pane figcaption, .mon-brand p { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+.mon-page img { display: block; max-height: 520px; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); object-fit: contain; object-position: top; }
+.mon-review img { display: block; width: 100%; border: 1px solid var(--border); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.swatches div { border: 1px solid var(--border); }
+.swatches i { display: block; height: 84px; }
+.swatches span { display: block; padding: 8px 10px; font-size: .78rem; color: var(--muted); }
+.swatches code { display: block; font-family: 'Geist Mono', monospace; color: var(--text); font-size: .8rem; }
+.mon-story { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; counter-reset: s; }
+.mon-story li { counter-increment: s; aspect-ratio: 9 / 13; background: var(--bg); border: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+.mon-story li::before { content: counter(s); font-family: 'Geist Mono', monospace; font-size: .75rem; color: var(--faint); }
+.mon-story strong { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.02rem; line-height: 1.15; letter-spacing: -.01em; }
+.mon-story small { color: var(--accent); font-size: .74rem; }
 .agent.running { border-color: var(--accent); }
 .agent.pending { opacity: .5; }
 .agent-head { display: flex; align-items: center; gap: 8px; }
@@ -148,3 +181,8 @@ input[type="text"]:focus, textarea:focus { border-color: var(--accent); }
 .foot { max-width: 1160px; margin: 0 auto; padding: 24px; color: var(--faint); font-size: .85rem; border-top: 1px solid var(--border); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Mientras trabaja, el titular se compacta para que el tablero suba. */
+body.working .hero { padding: 4px 0 18px; }
+body.working .hero h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+body.working .hero p { display: none; }

@@ -23,9 +23,10 @@ export type Snapshot = {
   stage: StageId;
   progress: number;
   stages: {id: StageId; label: string; status: Status; ms: number | null}[];
+  brief?: {repo: string; landing_url: string | null; prompt: string | null; images: number};
   agents: AgentNode[];
   log: {t: number; stage: StageId | 'main'; agent?: string; msg: string}[];
-  artifacts: {format_chosen: 'launch_30'; scenes: {id: string; headline: string}[]; sheet_url: string | null};
+  artifacts: {format_chosen: 'launch_30'; scenes: {id: string; headline: string; beat?: string | null}[]; sheet_url: string | null; capture_url: string | null; palette: {name: string; value: string}[]};
   result: {video_url: string; download_url: string; duration_s: number | null; width: number; height: number} | null;
   error: {code: string; message: string} | null;
   metrics: {elapsed_ms: number; cost_usd: number; tokens_in: number; tokens_out: number};

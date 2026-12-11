@@ -36,6 +36,7 @@ export class MockRunner {
       const id = `mock_${bi}`;
       at(b.at, () => {
         s.agents.push({id, type: b.agent, label: ui.label, stage: ui.stage, task: b.tools[0], status: 'running', started_ms: b.at * 1000, ms: null, msg: null, tools: [], summary: null} as AgentNode);
+        if (bi === 0) { s.artifacts.capture_url = null; s.artifacts.palette = []; s.artifacts.sheet_url = null; s.artifacts.scenes = []; }
         s.log.push({t: b.at, stage: ui.stage, agent: b.agent, msg: `${ui.label}: empezó`});
       });
       b.tools.forEach((title, ti) => {
@@ -48,7 +49,9 @@ export class MockRunner {
         const a = s.agents.find((x) => x.id === id)!;
         a.status = 'done'; a.ms = b.dur * 1000; a.summary = b.summary;
         s.log.push({t: b.at + b.dur, stage: ui.stage, agent: b.agent, msg: `${ui.label} terminó: ${b.summary}`});
-        if (b.agent === 'guion') s.artifacts.scenes = ['12 citas hoy. ¿Quién ya pagó?', 'Pedir capturas. Revisar el banco.', 'En Corto', 'Tú lo pides. Tú dices que sí.', 'El banco confirma. ¡Ya cayó!'].map((h, i) => ({id: `s${i + 1}`, headline: h}));
+        if (b.agent === 'landing') { s.artifacts.capture_url = '/mock/captura.jpg'; s.artifacts.palette = [['bg', '#0b0b0c'], ['surface', '#1a1a1d'], ['text', '#f4f4f0'], ['accent', '#c8f135'], ['border', '#26262a']].map(([name, value]) => ({name, value})); }
+        if (b.agent === 'revisor') s.artifacts.sheet_url = '/mock/hoja.jpg';
+        if (b.agent === 'guion') s.artifacts.scenes = ['12 citas hoy. ¿Quién ya pagó?', 'Pedir capturas. Revisar el banco.', 'En Corto', 'Tú lo pides. Tú dices que sí.', 'El banco confirma. ¡Ya cayó!'].map((h, i) => ({id: `s${i + 1}`, headline: h, beat: ['Gancho', 'Tensión', 'Giro', 'Prueba', 'Clímax'][i]}));
       });
     });
     at(45, () => {
