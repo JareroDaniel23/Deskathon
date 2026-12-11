@@ -4,6 +4,7 @@ import React from 'react';
 import {AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Transit, EnterKind, Slam, shakeAt} from './kit/energy';
 import {shot} from './copy';
+import {TYPE, ZONE, SAFE, type TypeRole} from './kit/scale';
 
 export const useT = () => {
   const f = useCurrentFrame();
@@ -23,10 +24,12 @@ export const Shot: React.FC<{id: string; bg: string; enter?: EnterKind; at?: [nu
   );
 };
 
-/** La frase del plano, grande. Sale de story.json (la única fuente del texto). */
-export const Say: React.FC<{id: string; i?: number; at?: number; top: number; size?: number; color: string; accent?: string; hot?: string[]; font: string; align?: 'left' | 'center'; weight?: number; pad?: number}> = ({id, i = 0, at = 0.1, top, size = 130, color, accent, hot, font, align = 'center', weight = 800, pad = 80}) => (
-  <div style={{position: 'absolute', left: pad, right: pad, top}}>
-    <Slam text={shot(id).text[i]} at={at} size={size} weight={weight} color={color} accent={accent} hot={hot} font={font} align={align} stagger={0.06} />
+/** La frase del plano, grande. Sale de story.json (la única fuente del texto).
+ *  Tamaño y peso salen del rol (kit/scale.ts): hero, display, title (por defecto) o headline.
+ *  top: una zona ('top' | 'center' | 'bottom') o px. */
+export const Say: React.FC<{id: string; i?: number; at?: number; top: number | keyof typeof ZONE; role?: TypeRole; size?: number; color: string; accent?: string; hot?: string[]; font: string; align?: 'left' | 'center'; weight?: number; pad?: number}> = ({id, i = 0, at = 0.1, top, role = 'title', size, color, accent, hot, font, align = 'center', weight, pad = SAFE.x}) => (
+  <div style={{position: 'absolute', left: pad, right: pad, top: typeof top === 'number' ? top : ZONE[top]}}>
+    <Slam text={shot(id).text[i]} at={at} size={size ?? TYPE[role][0]} weight={weight ?? TYPE[role][2]} color={color} accent={accent} hot={hot} font={font} align={align} stagger={0.06} />
   </div>
 );
 

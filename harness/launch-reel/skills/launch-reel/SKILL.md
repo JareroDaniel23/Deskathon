@@ -72,6 +72,15 @@ Paleta (sin *AI slop*):
 - `<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "text": [...] }] }`. Una toma = un plano. Los textos son los de `script.md`, al pie de la letra. Es la única fuente del texto en pantalla.
 - `<p>/src/Film.tsx`: una lista de `<Shot id enter bg>` de `src/pitch.tsx` (cada plano es una `Sequence` con su entrada de `Transit`; el anterior queda debajo para que la entrada lo cubra), con `<Say id>` para la frase grande y `<Hit at>` para un golpe con causa. Ejemplos completos: `<skill>/references/examples/*-Film.tsx` (con su `*-story.json` y `*-script.md`); lee los que haya antes de escribir el tuyo y **no copies su texto ni sus datos**.
 
+### Escala (`kit/scale.ts`): consistencia de tamaños
+Todos los tamaños salen de la escala; los colores y las fuentes siguen saliendo de la marca. Nada de px inventados.
+- **Texto por rol**: `type('title')` o `<Say role>`. `hero` 200 (1–2 palabras), `display` 150 (≤ 3 palabras), `title` 120 (la frase del plano, por defecto), `headline` 88 (segunda línea), `body` 56 (texto dentro de la UI), `support` 44 (hora, estado, etiqueta), `micro` 40 (mínimo legible), `code` 44 (mono). Números gigantes: `number` 560 (o 400–800 si el plano lo pide).
+- **Jerarquía**: máximo 2 roles de texto por plano (la frase + la UI). La frase siempre en un rol ≥ `headline`; la UI siempre ≤ `body`. Nunca dos frases del mismo tamaño compitiendo en un plano.
+- **Espacios**: padding, gap y distancias de `SPACE` (16, 24, 40, 64, 96, 144). Márgenes laterales `SAFE.x` (80) y nada importante debajo de `1920 - SAFE.bottom`.
+- **Zonas**: la frase va en `ZONE.top`, `ZONE.center` o `ZONE.bottom` (`<Say top="bottom">`), según la composición del plano.
+- **Radios**: `RADIUS.ctl` 20 (botones, chips), `card` 36, `panel` 56, `pill`; una caja dentro de otra usa `inner(exterior, padding)`.
+- **Una sola sombra** (`SHADOW`) y solo para lo que flota.
+
 ### Cada plano
 - **Una composición propia**: número gigante (`Odometer` 400–800 px), objeto en primer plano extremo (el botón de 680 px que se presiona con `Cursor`), la UI real a pantalla completa, una lista que se llena (`Fly`), una tarjeta que cae (`Stamp`). Dos vecinos nunca se parecen.
 - **La frase grande** (`<Say>`, 110–190 px, centrada o en bloque) en un lugar distinto según la composición (arriba, al centro, abajo). Nunca encima de la UI que la tapa.

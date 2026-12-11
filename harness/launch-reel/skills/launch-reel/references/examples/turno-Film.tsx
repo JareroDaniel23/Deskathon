@@ -67,10 +67,10 @@ const Missed: React.FC = () => {
       {MISSED.map((h, i) => {
         const p = pr(t, 0.45 + i * 0.16, 0.4, E.arrive);
         return (
-          <div key={h} style={{position: 'absolute', left: 90, right: 90, top: 1260 + i * 140, height: 116, display: 'flex', alignItems: 'center', gap: 30, borderBottom: `3px solid ${C.line}`, fontFamily: T, opacity: p, transform: `translateX(${(1 - p) * 200}px)`}}>
+          <div key={h} style={{position: 'absolute', left: 90, right: 90, top: 1260 + i * 140, height: 116, display: 'flex', alignItems: 'center', gap: 24, borderBottom: `3px solid ${C.line}`, fontFamily: T, opacity: p, transform: `translateX(${(1 - p) * 200}px)`}}>
             <PhoneIcon c={C.red} s={54} rot={135} />
-            <div style={{flex: 1, fontSize: 52, color: C.ink}}>Llamada perdida</div>
-            <div style={{fontSize: 50, color: C.mute, fontVariantNumeric: 'tabular-nums'}}>{h}</div>
+            <div style={{flex: 1, fontSize: 56, color: C.ink}}>Llamada perdida</div>
+            <div style={{fontSize: 56, color: C.mute, fontVariantNumeric: 'tabular-nums'}}>{h}</div>
           </div>
         );
       })}
@@ -84,17 +84,17 @@ const ChatCard: React.FC = () => {
   const a = pr(t, 0.85, 0.4);
   return (
     <div style={{position: 'absolute', left: 60, top: 120, width: 960, height: 1180, borderRadius: 56, background: C.wall, overflow: 'hidden', fontFamily: T}}>
-      <div style={{height: 150, background: C.bar, display: 'flex', alignItems: 'center', gap: 26, padding: '0 40px'}}>
+      <div style={{height: 150, background: C.bar, display: 'flex', alignItems: 'center', gap: 24, padding: '0 40px'}}>
         <div style={{width: 96, height: 96, borderRadius: 48, background: C.accent, display: 'flex', alignItems: 'center', justifyContent: 'center'}}><Img src={staticFile('logo.svg')} style={{width: 70, height: 70}} /></div>
-        <div><div style={{fontSize: 50, fontWeight: 600, color: C.waInk}}>Barbería Don Beto</div><div style={{fontSize: 42, color: C.waMeta}}>responde con Turno</div></div>
+        <div><div style={{fontSize: 56, fontWeight: 600, color: C.waInk}}>Barbería Don Beto</div><div style={{fontSize: 44, color: C.waMeta}}>responde con Turno</div></div>
       </div>
       <div style={{position: 'absolute', right: 40, top: 220, opacity: q, transform: `translateY(${(1 - q) * 60}px)`, background: C.waOut, borderRadius: '30px 30px 8px 30px', padding: '28px 36px', fontSize: 56, color: C.waInk}}>¿Tienes lugar mañana?</div>
       <div style={{position: 'absolute', left: 40, top: 430, width: 820, opacity: a, transform: `translateY(${(1 - a) * 60}px)`, background: C.waIn, borderRadius: '30px 30px 30px 8px', padding: 40}}>
         <div style={{fontSize: 56, color: C.waInk, fontWeight: 500, lineHeight: 1.15}}>¡Claro! Estas horas están libres:</div>
-        <div style={{display: 'flex', gap: 22, marginTop: 36}}>
+        <div style={{display: 'flex', gap: 24, marginTop: 40}}>
           {['11:30', '13:30', '17:30'].map((h, i) => {
             const c = pr(t, 1.05 + i * 0.1, 0.35, E.pop);
-            return <div key={h} style={{flex: 1, height: 130, borderRadius: 24, background: C.wall, color: C.waInk, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: D, fontWeight: 800, fontSize: 60, transform: `scale(${c})`}}>{h}</div>;
+            return <div key={h} style={{flex: 1, height: 130, borderRadius: 24, background: C.wall, color: C.waInk, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: D, fontWeight: 800, fontSize: 56, transform: `scale(${c})`}}>{h}</div>;
           })}
         </div>
       </div>
@@ -125,10 +125,10 @@ const Row: React.FC<{y: number; h: string; name?: string; fill?: string; on?: nu
   const empty = !booked && !lit;
   const fg = lit ? C.accentInk : paper ? C.accentInk : C.ink;
   return (
-    <div style={{position: 'absolute', left: 70, top: y + dy, width: 940, height: hgt, borderRadius: 28, opacity: o, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 36, padding: '0 44px',
+    <div style={{position: 'absolute', left: 70, top: y + dy, width: 940, height: hgt, borderRadius: 28, opacity: o, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 40, padding: '0 44px',
       background: lit ? C.accent : booked ? (paper ? C.paper2 : C.card2) : 'transparent', border: empty ? `4px dashed ${paper ? C.paperLine : C.line}` : 'none',
       transform: `scaleY(${Math.abs(Math.cos(on * Math.PI))})`}}>
-      <div style={{width: 170, fontFamily: D, fontWeight: 800, fontSize: 64, color: fg, fontVariantNumeric: 'tabular-nums'}}>{h}</div>
+      <div style={{width: 170, fontFamily: D, fontWeight: 800, fontSize: 56, color: fg, fontVariantNumeric: 'tabular-nums'}}>{h}</div>
       <div style={{fontFamily: T, fontSize: 56, fontWeight: lit || booked ? 600 : 400, color: empty ? (paper ? '#8a8172' : C.mute) : fg}}>{booked ? `${name} · Corte` : lit ? `${fill} · Corte` : 'Libre'}</div>
     </div>
   );
@@ -144,7 +144,7 @@ const Aparta: React.FC = () => {
     <>
       {H6.map((h, i) => (i === 2 ? null : <Row key={h} y={rowY(i)} h={h} name={i === 1 ? 'Ana' : i === 4 ? 'Luis' : undefined} o={show} dy={(1 - show) * (i < 2 ? -40 : 40)} paper />))}
       <Morph keys={[{t: 0, x: 540, y: 740, w: 680, h: 360, r: 60, bg: C.accent}, {t: 0.5, x: 540, y: rowY(2) + 90, w: 940, h: 180, r: 28, bg: C.accent, ease: 'snap'}]}>
-        <div style={{display: 'flex', alignItems: 'center', height: '100%', paddingLeft: lerp(98, 44, m), gap: 36, color: C.accentInk, whiteSpace: 'nowrap'}}>
+        <div style={{display: 'flex', alignItems: 'center', height: '100%', paddingLeft: lerp(98, 44, m), gap: 40, color: C.accentInk, whiteSpace: 'nowrap'}}>
           <span style={{fontFamily: D, fontWeight: 800, fontSize: lerp(200, 64, m), letterSpacing: '-0.04em'}}>11:30</span>
           <span style={{fontFamily: T, fontWeight: 600, fontSize: 56, opacity: pr(t, 0.45, 0.3)}}>Beto · Corte</span>
         </div>
@@ -162,9 +162,9 @@ const FullDay: React.FC = () => {
   const n = 3 + Object.keys(FILL).reduce((s, k) => s + pr(t, at(Number(k)) + 0.1, 0.15), 0);
   return (
     <>
-      <div style={{position: 'absolute', left: 80, top: 120, display: 'flex', alignItems: 'flex-end', gap: 26}}>
+      <div style={{position: 'absolute', left: 80, top: 120, display: 'flex', alignItems: 'flex-end', gap: 24}}>
         <Odometer value={n} digits={1} size={200} color={C.accent} font={D} />
-        <div style={{position: 'relative', width: 700, height: 160}}><Say id="s8" top={10} pad={0} size={110} color={C.ink} font={D} align="left" /></div>
+        <div style={{position: 'relative', width: 700, height: 160}}><Say id="s8" top={10} pad={0} role="title" color={C.ink} font={D} align="left" /></div>
       </div>
       {H8.map((h, i) => (
         <Row key={h} y={380 + i * 180} hgt={160} h={h} name={i in BOOK ? BOOK[i] : undefined} fill={FILL[i]} on={i in FILL ? pr(t, at(i), 0.3, E.arrive) : 0} />
@@ -181,11 +181,11 @@ const EndCard: React.FC = () => {
   return (
     <>
       <DotToLogo src="logo.svg" dotColor={C.accentInk} logoBg={C.paper} at={0.1} size={300} x={540} y={640} />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 860, fontFamily: D}}><Track text={s.text[0]} at={0.45} size={220} color={C.accentInk} weight={800} /></div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 860, fontFamily: D}}><Track text={s.text[0]} at={0.45} size={200} color={C.accentInk} weight={800} /></div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 1170, display: 'flex', justifyContent: 'center', opacity: btn, transform: `translateY(${(1 - btn) * 40}px) scale(${1 - press * 0.05})`}}>
-        <div style={{height: 150, padding: '0 70px', borderRadius: 999, background: C.accentInk, color: C.accent, display: 'flex', alignItems: 'center', fontFamily: D, fontWeight: 800, fontSize: 66}}>{s.text[1]}</div>
+        <div style={{height: 150, padding: '0 70px', borderRadius: 999, background: C.accentInk, color: C.accent, display: 'flex', alignItems: 'center', fontFamily: D, fontWeight: 800, fontSize: 56}}>{s.text[1]}</div>
       </div>
-      <Cursor path={[{at: 1.1, x: 920, y: 1700}, {at: 1.75, x: 640, y: 1250, click: true}, {at: 1.95, x: 640, y: 1250}, {at: 2.6, x: 680, y: 1300}]} color={C.accentInk} size={96} />
+      <Cursor path={[{at: 1.1, x: 920, y: 1700}, {at: 1.75, x: 640, y: 1250, click: true}, {at: 1.95, x: 640, y: 1250}, {at: 2.6, x: 680, y: 1300}]} color={C.accentInk} size={88} />
     </>
   );
 };
@@ -194,34 +194,34 @@ export const Film = () => (
   <>
     <Shot id="s1" bg={C.bg}>
       <div style={{position: 'absolute', left: 540 - 290, top: 330}}><Scissors size={580} color={C.paper} /></div>
-      <Say id="s1" top={1180} size={160} color={C.ink} font={D} />
+      <Say id="s1" top={1180} role="display" color={C.ink} font={D} />
     </Shot>
     <Shot id="s2" bg={C.red}>
       <Hit at={0.03} amp={16}>
         <Ringing />
-        <Say id="s2" top={1150} size={150} color="#fff" font={D} />
+        <Say id="s2" top={1150} role="display" color="#fff" font={D} />
       </Hit>
     </Shot>
     <Shot id="s3" bg={C.bg} enter="whipL">
       <Missed />
-      <Say id="s3" top={860} size={128} color={C.ink} font={D} />
+      <Say id="s3" top={860} role="title" color={C.ink} font={D} />
     </Shot>
     <Shot id="s4" bg={C.accent} enter="iris" at={[540, 490]}>
       <DotToLogo src="logo.svg" dotColor={C.accentInk} logoBg={C.paper} at={0.15} size={300} x={540} y={700} />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 920, fontFamily: D}}><Track text={shot('s4').text[0]} at={0.55} size={240} color={C.accentInk} weight={800} /></div>
-      <Say id="s4" i={1} at={0.95} top={1240} size={72} weight={600} color={C.accentInk} font={T} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 920, fontFamily: D}}><Track text={shot('s4').text[0]} at={0.55} size={200} color={C.accentInk} weight={800} /></div>
+      <Say id="s4" i={1} at={0.95} top={1240} role="headline" weight={600} color={C.accentInk} font={T} />
     </Shot>
     <Shot id="s5" bg={C.paper} enter="zoomIn">
       <ChatCard />
-      <Say id="s5" top={1390} size={108} color={C.accentInk} accent={C.accentDeep} hot={['Turno', 'contesta.']} font={D} />
+      <Say id="s5" top={1390} role="title" color={C.accentInk} accent={C.accentDeep} hot={['Turno', 'contesta.']} font={D} />
     </Shot>
     <Shot id="s6" bg={C.wall}>
       <BigChip />
-      <Say id="s6" top={1240} size={190} color="#fff" font={D} />
+      <Say id="s6" top={1240} role="hero" color="#fff" font={D} />
     </Shot>
     <Shot id="s7" bg={C.paper}>
       <Aparta />
-      <Say id="s7" top={1500} size={104} color={C.accentInk} accent={C.accentDeep} hot={['sola']} font={D} />
+      <Say id="s7" top={1500} role="title" color={C.accentInk} accent={C.accentDeep} hot={['sola']} font={D} />
     </Shot>
     <Shot id="s8" bg={C.bg} enter="whipU">
       <FullDay />
@@ -231,7 +231,7 @@ export const Film = () => (
         <div style={{position: 'absolute', left: 0, right: 0, top: 160, display: 'flex', justifyContent: 'center'}}>
           <Squash at={0.08} amount={0.18}><div style={{fontFamily: D, fontWeight: 800, fontSize: 820, lineHeight: 1, color: C.accent, letterSpacing: '-0.06em'}}>0</div></Squash>
         </div>
-        <Say id="s9" top={1180} size={128} color={C.ink} font={D} />
+        <Say id="s9" top={1180} role="title" color={C.ink} font={D} />
       </Hit>
     </Shot>
     <Shot id="s10" bg={C.accent} enter="iris" last>

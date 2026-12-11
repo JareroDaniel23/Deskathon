@@ -33,11 +33,11 @@ const Notebook: React.FC<{write?: boolean}> = ({write = true}) => {
     <div style={{position: 'absolute', left: 90, top: 170, width: 900, height: 1000, borderRadius: 14, background: C.sheet, boxShadow: '0 30px 60px rgba(29,42,34,.12)', overflow: 'hidden', transform: 'rotate(-2.5deg)'}}>
       {Array.from({length: 11}).map((_, i) => <div key={i} style={{position: 'absolute', left: 0, right: 0, top: 160 + i * 84, height: 3, background: C.rule}} />)}
       <div style={{position: 'absolute', left: 120, top: 0, bottom: 0, width: 4, background: C.margin}} />
-      <div style={{position: 'absolute', left: 160, top: 70, fontFamily: U, fontWeight: 700, fontSize: 64, color: C.ink, fontStyle: 'italic'}}>Inventario</div>
+      <div style={{position: 'absolute', left: 160, top: 70, fontFamily: U, fontWeight: 700, fontSize: 56, color: C.ink, fontStyle: 'italic'}}>Inventario</div>
       {ITEMS.map(([n, q], i) => {
         const p = write ? c01((t - 0.2 - i * 0.28) / 0.35) : 1;
         return (
-          <div key={n} style={{position: 'absolute', left: 160, right: 70, top: 178 + (i + 1) * 168 - 120, display: 'flex', justifyContent: 'space-between', fontFamily: U, fontStyle: 'italic', fontSize: 66, color: '#2b3f8c', width: `${p * 100}%`, overflow: 'hidden', whiteSpace: 'nowrap'}}>
+          <div key={n} style={{position: 'absolute', left: 160, right: 70, top: 178 + (i + 1) * 168 - 120, display: 'flex', justifyContent: 'space-between', fontFamily: U, fontStyle: 'italic', fontSize: 56, color: '#2b3f8c', width: `${p * 100}%`, overflow: 'hidden', whiteSpace: 'nowrap'}}>
             <span>{n}</span><span>{q}</span>
           </div>
         );
@@ -88,9 +88,9 @@ const Days: React.FC = () => {
           return <div key={i} style={{width: 110, height: 110, borderRadius: 22, background: p > 0.4 ? cols[l] : '#e3ddcd', transform: `scale(${lerp(0.6, 1, p)})`}} />;
         })}
       </div>
-      <div style={{position: 'absolute', left: 0, right: 0, top: 880, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 30}}>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 880, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 24}}>
         <Odometer value={v} digits={2} size={300} color={C.green} font={D} weight={700} />
-        <div style={{position: 'relative', width: 420, height: 230}}><Say id="s3" top={20} pad={0} size={190} weight={700} color={C.ink} font={D} align="left" /></div>
+        <div style={{position: 'relative', width: 420, height: 230}}><Say id="s3" top={20} pad={0} role="hero" weight={700} color={C.ink} font={D} align="left" /></div>
       </div>
     </>
   );
@@ -111,7 +111,7 @@ const Timeline: React.FC = () => {
           <React.Fragment key={d}>
             <div style={{position: 'absolute', left: 154 - 34, top: y - 34 + 60, width: 68, height: 68, borderRadius: 34, background: C.green, border: `10px solid ${C.paper2}`, boxSizing: 'border-box', transform: `scale(${p})`}} />
             <div style={{position: 'absolute', left: 230, right: 60, top: y, opacity: c01(p * 2), transform: `translateX(${(1 - p) * 80}px)`}}>
-              <div style={{fontFamily: D, fontWeight: 700, fontSize: 80, color: C.ink}}>{d}</div>
+              <div style={{fontFamily: D, fontWeight: 700, fontSize: 88, color: C.ink}}>{d}</div>
               <div style={{marginTop: 8, fontFamily: M, fontSize: 40, color: C.greenDeep}}>{m}</div>
             </div>
           </React.Fragment>
@@ -147,8 +147,8 @@ const Scan: React.FC = () => {
         ))}
         <div style={{position: 'absolute', left: 90, right: 90, top: lerp(290, 670, sweep), height: 8, borderRadius: 4, background: C.red, opacity: found > 0.1 ? 0 : 1}} />
         <div style={{position: 'absolute', left: 50, right: 50, bottom: 70, borderRadius: 40, background: C.paper, padding: '34px 40px', fontFamily: U, transform: `translateY(${(1 - found) * 300}px)`}}>
-          <div style={{fontSize: 42, color: C.mute}}>Encontrado</div>
-          <div style={{marginTop: 6, fontWeight: 800, fontSize: 70, color: C.ink}}>Refrescos 600 ml</div>
+          <div style={{fontSize: 44, color: C.mute}}>Encontrado</div>
+          <div style={{marginTop: 8, fontWeight: 800, fontSize: 56, color: C.ink}}>Refrescos 600 ml</div>
         </div>
       </div>
     </div>
@@ -162,11 +162,11 @@ const Stock: React.FC = () => {
   const n = Math.round(lerp(24, 4, pr(t, 0.15, 0.9, E.arrive)));
   return (
     <>
-      <div style={{position: 'absolute', left: 70, right: 70, top: 260, borderRadius: 56, background: C.sheet, padding: 60, boxShadow: '0 30px 60px rgba(29,42,34,.1)', fontFamily: U}}>
-        <div style={{fontWeight: 800, fontSize: 96, color: C.ink}}>Refrescos</div>
-        <div style={{marginTop: 10, display: 'flex', alignItems: 'baseline', gap: 20}}>
+      <div style={{position: 'absolute', left: 70, right: 70, top: 260, borderRadius: 56, background: C.sheet, padding: 64, boxShadow: '0 30px 60px rgba(29,42,34,.1)', fontFamily: U}}>
+        <div style={{fontWeight: 800, fontSize: 88, color: C.ink}}>Refrescos</div>
+        <div style={{marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 16}}>
           <span style={{fontFamily: D, fontWeight: 700, fontSize: 200, color: level < 0.3 ? C.red : C.ink, fontVariantNumeric: 'tabular-nums', lineHeight: 1}}>{n}</span>
-          <span style={{fontSize: 60, color: C.mute}}>quedan</span>
+          <span style={{fontSize: 56, color: C.mute}}>quedan</span>
         </div>
         <div style={{marginTop: 40, height: 44, borderRadius: 22, background: C.paper2, overflow: 'hidden'}}>
           <div style={{width: `${level * 100}%`, height: '100%', borderRadius: 22, background: level < 0.3 ? C.red : C.green}} />
@@ -174,7 +174,7 @@ const Stock: React.FC = () => {
       </div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 930, display: 'flex', justifyContent: 'center', transform: `scale(${warn})`}}>
         <Jelly at={1.0} amount={6}>
-          <div style={{borderRadius: 999, background: C.amber, color: C.ink, padding: '26px 50px', fontFamily: U, fontWeight: 800, fontSize: 60}}>Se están acabando</div>
+          <div style={{borderRadius: 999, background: C.amber, color: C.ink, padding: '26px 50px', fontFamily: U, fontWeight: 800, fontSize: 56}}>Se están acabando</div>
         </Jelly>
       </div>
     </>
@@ -189,7 +189,7 @@ const Order: React.FC = () => {
     <>
       <div style={{position: 'absolute', left: 140, right: 140, top: 520, height: 230}}>
         <Squash at={0.7} amount={0.12} origin="50% 50%">
-          <div style={{height: 230, borderRadius: 999, background: done > 0.5 ? C.paper : C.paper, color: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 30, fontFamily: D, fontWeight: 700, fontSize: 104, transform: `scale(${1 - press * 0.06})`}}>
+          <div style={{height: 230, borderRadius: 999, background: done > 0.5 ? C.paper : C.paper, color: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, fontFamily: D, fontWeight: 700, fontSize: 120, transform: `scale(${1 - press * 0.06})`}}>
             {done > 0.5 ? (
               <svg width={110} height={110} viewBox="0 0 24 24" fill="none" stroke={C.green} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" style={{transform: `scale(${done})`}}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             ) : null}
@@ -198,7 +198,7 @@ const Order: React.FC = () => {
         </Squash>
       </div>
       <Cursor path={[{at: 0, x: 900, y: 1300}, {at: 0.55, x: 600, y: 650, click: true}, {at: 0.8, x: 600, y: 650}, {at: 1.6, x: 760, y: 900}]} color={C.ink} size={120} />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 820, textAlign: 'center', fontFamily: U, fontSize: 52, color: C.greenSoft, opacity: done}}>Le llegó a tu proveedor por WhatsApp</div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 820, textAlign: 'center', fontFamily: U, fontSize: 56, color: C.greenSoft, opacity: done}}>Le llegó a tu proveedor por WhatsApp</div>
     </>
   );
 };
@@ -211,11 +211,11 @@ const EndCard: React.FC = () => {
   return (
     <>
       <DotToLogo src="logo.svg" dotColor={C.paper} logoBg={C.ink} at={0.1} size={300} x={540} y={640} />
-      <div style={{position: 'absolute', left: 0, right: 0, top: 860, fontFamily: D}}><Track text={s.text[0]} at={0.45} size={230} color={C.paper} weight={700} /></div>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 860, fontFamily: D}}><Track text={s.text[0]} at={0.45} size={200} color={C.paper} weight={700} /></div>
       <div style={{position: 'absolute', left: 0, right: 0, top: 1170, display: 'flex', justifyContent: 'center', opacity: btn, transform: `translateY(${(1 - btn) * 40}px) scale(${1 - press * 0.05})`}}>
-        <div style={{height: 150, padding: '0 70px', borderRadius: 999, background: C.paper, color: C.green, display: 'flex', alignItems: 'center', fontFamily: D, fontWeight: 700, fontSize: 64}}>{s.text[1]}</div>
+        <div style={{height: 150, padding: '0 70px', borderRadius: 999, background: C.paper, color: C.green, display: 'flex', alignItems: 'center', fontFamily: D, fontWeight: 700, fontSize: 56}}>{s.text[1]}</div>
       </div>
-      <Cursor path={[{at: 1.1, x: 920, y: 1700}, {at: 1.75, x: 640, y: 1250, click: true}, {at: 1.95, x: 640, y: 1250}, {at: 2.6, x: 680, y: 1300}]} color={C.ink} size={96} />
+      <Cursor path={[{at: 1.1, x: 920, y: 1700}, {at: 1.75, x: 640, y: 1250, click: true}, {at: 1.95, x: 640, y: 1250}, {at: 2.6, x: 680, y: 1300}]} color={C.ink} size={88} />
     </>
   );
 };
@@ -225,35 +225,35 @@ export const Film = () => (
     <Shot id="s1" bg={C.paper}>
       <Notebook />
       <FirstCommit />
-      <Say id="s1" top={1470} size={130} weight={700} color={C.ink} accent={C.green} font={D} />
+      <Say id="s1" top={1470} role="title" weight={700} color={C.ink} accent={C.green} font={D} />
     </Shot>
     <Shot id="s2" bg={C.green} enter="whipU">
       <Commits />
-      <Say id="s2" top={850} size={170} weight={700} color={C.paper} font={D} />
+      <Say id="s2" top={850} role="display" weight={700} color={C.paper} font={D} />
     </Shot>
     <Shot id="s3" bg={C.paper}><Days /></Shot>
     <Shot id="s4" bg={C.paper2} enter="whipL">
       <Timeline />
-      <Say id="s4" top={1440} size={110} weight={700} color={C.ink} accent={C.green} font={D} />
+      <Say id="s4" top={1440} role="title" weight={700} color={C.ink} accent={C.green} font={D} />
     </Shot>
     <Shot id="s5" bg={C.paper} enter="flip">
       <Scan />
-      <Say id="s5" top={1460} size={170} weight={700} color={C.ink} font={D} />
+      <Say id="s5" top={1460} role="display" weight={700} color={C.ink} font={D} />
     </Shot>
     <Shot id="s6" bg={C.paper}>
       <Stock />
-      <Say id="s6" top={1250} size={120} weight={700} color={C.ink} accent={C.red} hot={['falta.']} font={D} />
+      <Say id="s6" top={1250} role="title" weight={700} color={C.ink} accent={C.red} hot={['falta.']} font={D} />
     </Shot>
     <Shot id="s7" bg={C.green} enter="wipe">
       <Order />
-      <Say id="s7" top={1200} size={130} weight={700} color={C.paper} font={D} />
+      <Say id="s7" top={1200} role="title" weight={700} color={C.paper} font={D} />
     </Shot>
     <Shot id="s8" bg={C.paper}>
       <Hit at={0.55} amp={9}>
-        <Say id="s8" top={420} size={210} weight={700} color={C.ink} accent={C.green} hot={['lanzamos.']} font={D} align="left" />
+        <Say id="s8" top={420} role="hero" weight={700} color={C.ink} accent={C.green} hot={['lanzamos.']} font={D} align="left" />
         <div style={{position: 'absolute', left: 560, top: 1080, width: 400, height: 400}}>
           <Stamp at={0.5} rot={-12}>
-            <div style={{width: 400, height: 400, borderRadius: 200, border: `18px solid ${C.green}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: D, fontWeight: 700, fontSize: 140, color: C.green}}>v1.0</div>
+            <div style={{width: 400, height: 400, borderRadius: 200, border: `18px solid ${C.green}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: D, fontWeight: 700, fontSize: 150, color: C.green}}>v1.0</div>
           </Stamp>
         </div>
       </Hit>

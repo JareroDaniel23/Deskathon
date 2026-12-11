@@ -56,6 +56,14 @@ const BAN = [
 for (const [f, code] of src) {
   for (const [re, why] of BAN) if (re.test(code)) errors.push(`${f}: ${why}.`);
   for (const m of code.matchAll(/fontSize\s*:\s*(\d+)/g)) if (Number(m[1]) < 40) warns.push(`${f}: fontSize ${m[1]} < 40 px (no se lee en un teléfono).`);
+  if (/Film\.tsx$/.test(f)) {
+    const SCALE = [560, 200, 150, 120, 88, 56, 44, 40];
+    const off = [...new Set([...code.matchAll(/(?:fontSize\s*:\s*|size=\{)(\d+)/g)].map((m) => Number(m[1])).filter((n) => n < 300 && !SCALE.includes(n)))];
+    if (off.length) warns.push(`${f}: tamaños de texto fuera de la escala (${off.slice(0, 8).join(", ")}): usa los roles de kit/scale.ts (type('title'), <Say role>).`);
+    const SP = [0, 8, 16, 24, 40, 64, 80, 96, 144];
+    const offs = [...new Set([...code.matchAll(/\b(?:padding|gap|margin(?:Top|Bottom|Left|Right)?)\s*:\s*(\d+)\b/g)].map((m) => Number(m[1])).filter((n) => !SP.includes(n)))];
+    if (offs.length > 2) warns.push(`${f}: espacios fuera de la escala (${offs.slice(0, 8).join(", ")}): usa SPACE de kit/scale.ts (16, 24, 40, 64, 96, 144).`);
+  }
   for (const m of code.matchAll(/interpolate\(([^;]*?)\)/gs)) if (!/easing|EASE|clamp/.test(m[1])) warns.push(`${f}: interpolate sin easing es lineal; usa EASE.* o useP.`);
 }
 
