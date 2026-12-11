@@ -1,6 +1,6 @@
 # launch-reel
 
-Plugin de Claude Code: `/launch-reel <repo o URL>` → video de lanzamiento vertical (1080×1920, 30 fps, 20–30 s) con Motion Graphics en Remotion y una historia.
+Plugin de Claude Code: `/launch-reel <repo o URL>` → video de lanzamiento vertical (1080×1920, 30 fps, pitch de 15–20 s) con Motion Graphics en Remotion y una historia.
 
 | Paso | Script | Qué hace |
 |---|---|---|

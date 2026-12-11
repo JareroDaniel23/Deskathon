@@ -1,0 +1,19 @@
+# Revisión en cada PR: que el servidor, la web y el harness carguen. No despliega nada.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Web (sintaxis)
+        run: node --check web/app.js
+      - name: Servidor (los módulos cargan)
+        run: node --experimental-strip-types -e "Promise.all(['types','agents','voice','preview','runner','mock'].map((m) => import('./server/' + m + '.ts'))).then(() => console.log('servidor ok'))"
+      - name: Harness (scripts)
+        run: for f in harness/launch-reel/skills/launch-reel/scripts/*.mjs; do node --check "$f"; done

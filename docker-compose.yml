@@ -1,6 +1,7 @@
 # Levanta el estudio en local con el mismo entorno que en AWS.
 #   docker compose build
-#   docker compose run --rm studio            # prueba de humo (no gasta)
+#   docker compose up                         # estudio en http://localhost:8080 (MOCK=1 simula sin gastar)
+#   docker compose run --rm studio bash /app/smoke.sh   # prueba del entorno
 # Credenciales del modelo en .env (no se sube a git):
 #   ANTHROPIC_API_KEY=sk-ant-...              # recomendado: la misma que se usa en AWS
 # Alternativas: CLAUDE_CODE_OAUTH_TOKEN (tu Claude Code, solo local) o CLAUDE_CODE_USE_BEDROCK=1.

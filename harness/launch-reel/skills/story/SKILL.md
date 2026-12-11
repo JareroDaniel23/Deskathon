@@ -1,6 +1,6 @@
 ---
 name: story
-description: Escribe la historia de un video corto de producto (20–30 s) con protagonista, tiempo y un objeto que regresa, en lugar de una lista de funciones. Produce script.md con tomas, kicker (hora o lugar), frase, fondo emocional y gesto de motion. Úsala cuando pidan "storytelling", "guion", "que cuente una historia", "menos plantilla", o en el paso ③ de /launch-reel.
+description: Escribe la historia de un video corto de producto (pitch de 15–20 s) con protagonista, tiempo y un objeto que regresa, en lugar de una lista de funciones. Produce script.md con tomas, kicker (hora o lugar), frase, fondo emocional y gesto de motion. Úsala cuando pidan "storytelling", "guion", "que cuente una historia", "menos plantilla", o en el paso ③ de /launch-reel.
 ---
 
 # story

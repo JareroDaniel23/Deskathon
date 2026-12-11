@@ -13,7 +13,7 @@ const rev = path.join(dir, "review");
 await mkdir(rev, { recursive: true });
 const preview = path.join(rev, "preview.mp4");
 const t0 = Date.now();
-execFileSync("npx", ["remotion", "render", "src/index.ts", "Film", preview, "--scale=0.3333333333333333", "--log=error"], { cwd: dir, stdio: "inherit" });
+execFileSync("npx", ["remotion", "render", "src/index.ts", "Film", preview, "--scale=0.3333333333333333", "--concurrency=100%", "--log=error"], { cwd: dir, stdio: "inherit" });
 const ff = path.join(dir, "node_modules/@remotion/compositor-linux-x64-gnu/ffmpeg");
 // El ffmpeg de Remotion viene sin filtros fps/tile: primero el del sistema.
 const bin = (() => { try { execFileSync("ffmpeg", ["-hide_banner", "-filters"], { stdio: "pipe" }).toString().includes(" tile ") || (() => { throw 0; })(); return "ffmpeg"; } catch { return ff; } })();

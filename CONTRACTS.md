@@ -1,68 +1,113 @@
-# CONTRACTS — Orquestación, Agentes y API
+# CONTRACTS — Orquestación, agentes y API
 
-## 1. Arquitectura de Orquestación
-- **Orquestador determinista en Node.js/TypeScript** (sin frameworks pesados de agentes).
-- Estado en memoria (`Map<string, JobSnapshot>`). Cola de 1 solo job activo a la vez (`409 Conflict` si ya hay uno corriendo).
-- Cada transición de etapa actualiza el `JobSnapshot`, registra tiempos (`performance.now()`) y emite el snapshot completo por SSE.
+> Versión 2 (11 dic). Reemplaza el plan original de 4 agentes fijos con plantillas y `VideoSpec` en Zod.
+> Lo que corre hoy es un **director Opus que delega en 6 especialistas** sobre el harness `launch-reel`,
+> con una pausa para que el usuario apruebe el guion y elija la voz. Detalle en `docs/COMO-FUNCIONA.md`.
 
-## 2. Pipeline de los 4 Agentes
-1. **Agente 1 — Investigador (`research`):**
-   - Entrada: `repo_url`, `landing_url?`.
-   - Acción: 3 requests en paralelo sin clonar (`GET /repos/{o}/{r}`, `GET /repos/{o}/{r}/readme` raw, `raw.githubusercontent.com/{o}/{r}/HEAD/package.json`) usando `GITHUB_TOKEN`. Limpia HTML/badges del README (máx. ~6,000 chars). Para la landing: `fetch` + parser HTML (`cheerio`/`linkedom`); si hay <300 chars útiles, fallback a `r.jina.ai/{url}`.
-   - Salida (`ResearchBrief`): `{ product_name, one_liner, audience, problem, key_features[3], how_to_use_steps, cta_url, brand: { accent, bg, logo_or_og }, evidence[] }`.
-2. **Agente 2 — Guionista (`script`):**
-   - Entrada: `ResearchBrief`, `format`.
-   - Acción: Decide el formato si es `auto` y redacta el guion por escenas con gancho obligatorio en escena 1 (≤ 3 s).
-   - Salida: Guion estructurado por escenas.
-3. **Agente 3 — Director de Animación (`animate`):**
-   - Entrada: Guion + `brand`.
-   - Acción: Genera un `VideoSpec` en JSON validado con **Zod**. Elige plantillas del catálogo fijo (~7 tipos: `hook`, `title_sub`, `steps`, `feature`, `screenshot`, `stat`, `cta`), preset de animación (`pop`, `slide`, `typewriter`, `zoom`), paleta y textos cortos (`headline` ≤ 40 chars, `body` ≤ 90, `caption` ≤ 80).
-   - Resiliencia: Si Zod falla → 1 reintento con el mensaje de error → si falla, fallback a `VideoSpec` determinista.
-4. **Agente 4 — Renderer (`render`):**
-   - Entrada: `VideoSpec`.
-   - Acción: **Remotion 4** (bundle una sola vez al iniciar el servidor) ejecuta `renderMedia({ inputProps: spec, onProgress })`. Usa fuente local `.woff2` y zonas seguras para 9:16.
-   - Salida: Archivo `.mp4` + registro de métricas en `runs.jsonl` (tiempos, tokens incluidos *thinking*, costo USD, `render_fps`).
+## 1. Orquestación
 
-## 3. Contrato HTTP y SSE (Backend Luis ↔ Frontend JR)
+- **Servidor Node 22 / TypeScript** (`server/`), sin frameworks: HTTP + SSE + un runner que lanza `claude -p` (Claude Code) por trabajo.
+- **Un video a la vez.** Estado en memoria (`Map<string, Job>`); un segundo `POST /api/jobs` mientras hay uno activo responde `409`.
+- **Dos fases por trabajo**, cada una es una corrida de Claude Code en la carpeta del trabajo (`jobs/<id>/`):
+  1. `plan`: investigar + escribir la historia. Termina en `awaiting_approval`.
+  2. `produce`: (voz) + animar + juzgar + renderizar. Termina en `succeeded` o `failed`.
+  La fase 2 continúa la sesión de la fase 1 con `--resume <session_id>`, así el director no pierde contexto.
+- El runner lee el `stream-json` de Claude Code, arma el `Snapshot` (etapas, agentes, log, artefactos, métricas) y lo emite completo por SSE en cada cambio.
+
+## 2. Agentes
+
+| Agente | Etiqueta en la web | Modelo (env) | Qué entrega |
+|---|---|---|---|
+| Director | — | `ORCHESTRATOR_MODEL` = opus | Decide formato, delega, pide correcciones, aprueba el render |
+| `repo` | Lee tu código | `WORK_MODEL` = sonnet | `facts.json`: frases y cifras copiadas al pie de la letra del repo |
+| `landing` | Explora tu página | sonnet | Captura con Playwright, paleta y fuentes reales del CSS (`brand.json`) |
+| `guion` | Escribe la historia | `JUDGE_MODEL` = opus | `script.md` + `story.json` con escenas, voz (`vo`) y texto en pantalla |
+| `animador` | Anima las escenas | sonnet | `src/Film.tsx` (Remotion) al ritmo de la voz, con efectos de sonido |
+| `revisor` | Juzga el video | opus | Veredicto sobre la hoja de cuadros; hasta 2 vueltas de corrección |
+| `render` | Renderiza tu video | `LIGHT_MODEL` = haiku | MP4 1080×1920 con audio, verificado con `ffprobe` |
+
+`repo` y `landing` corren en paralelo. Todo lo que hace un subagente llega con `parent_tool_use_id` = el id de su llamada `Agent`; así cada acción cae en su tarjeta.
+
+## 3. Voz y sonido
+
+- **Voz en off (ElevenLabs).** Al aprobar el guion con `voice_id`, el servidor graba una frase por escena (`server/voice.ts`), las mezcla en `public/vo.mp3`, reacomoda `from`/`dur` de cada escena a lo que dura su frase y escribe `src/vo.json`. El animador corta al ritmo de esa voz.
+- **Efectos de sonido.** 130 efectos curados del taller (whoosh, golpes, risers, clics, pops, glitch, obturador, teléfono) normalizados a −20 LUFS, en `s3://…-outputs-…/sfx/`. Viajan dentro de la imagen; el animador los elige con `sfx.mjs` y los coloca con `<Sfx>`.
+- **Idioma.** Español por defecto. Si el repo está en inglés (`repo_lang`), la web pregunta en qué idioma va el video.
+
+## 4. HTTP y SSE (servidor ↔ web)
+
+Errores siempre como `{ "error": { "code": "string", "field"?: "string", "message": "string" } }`.
+Códigos de protección: `off_topic` (400, el texto intenta cambiar las reglas o pedir algo que no es el video), `invalid_landing` (400, la página no es un sitio público), `rate_limited` (429, demasiados videos por hora o por día), `limit_reached` (429, el video llegó a su límite de cambios o de gasto). Detalle en `docs/COMO-FUNCIONA.md` § Seguridad y gasto.
+
+### `GET /api/health`
+`{ "ok": true, "mock": false, "busy": false }`
+
+### `GET /api/preview?repo=owner/name[&landing=url]`
+Reconoce el producto al pegar el repo, sin gastar en modelos: `{ name, description, avatar, homepage, image, theme_color, commits, first_commit, … }`.
+
+### `GET /api/voices`
+`{ "enabled": true, "voices": [{ "voice_id", "name", "description", "preview_url" }] }`. Si la llave de ElevenLabs no puede listar voces, usa el catálogo de `server/voices-catalog.ts` con muestras en `web/voices/`.
 
 ### `POST /api/jobs`
-- **Body:** `{ "repo_url": "string", "landing_url"?: "string", "format"?: "launch_30" | "demo" | "tutorial" | "auto", "duration_s"?: number }`
-- **202 Accepted:** `{ "job_id": "j_8f3k", "events_url": "/api/jobs/j_8f3k/events", "status_url": "/api/jobs/j_8f3k" }`
-- **400 / 409:** `{ "error": { "code": "string", "field"?: "string", "message": "string" } }`
+- **Body** (JSON o multipart): `{ repo_url, landing_url?, prompt?, format?: "auto" | "dia" | "codigo" | "publico", lang?: "es" | "en", images?: File[] (≤6, ≤25 MB) }`
+- **202:** `{ job_id, events_url, status_url }` · **400** campo inválido · **409** ya hay un video en curso · **413** imágenes muy pesadas.
 
-### `GET /api/jobs/:id/events` (SSE) y `GET /api/jobs/:id` (Polling fallback)
-Ambos devuelven exactamente el mismo objeto `JobSnapshot` completo en cada actualización:
+### `GET /api/jobs/:id` y `GET /api/jobs/:id/events` (SSE)
+Los dos devuelven el mismo `Snapshot` completo:
+
+```jsonc
 {
-  "job_id": "j_8f3k",
-  "status": "queued | running | succeeded | failed",
+  "job_id": "j_8f3k2a",
+  "status": "queued | running | awaiting_approval | succeeded | failed",
+  "phase": "plan | produce",
+  "format": "auto", "format_resolved": "dia",
   "stage": "research | script | animate | render",
   "progress": 0.42,
-  "stages": [
-    { "id": "research", "label": "Investigando tu producto", "status": "done", "ms": 4120 },
-    { "id": "script",   "label": "Escribiendo el guion",     "status": "running", "ms": null },
-    { "id": "animate",  "label": "Animando escenas",         "status": "pending", "ms": null },
-    { "id": "render",   "label": "Renderizando tu video",    "status": "pending", "ms": null, "frames": null }
-  ],
-  "log": [
-    { "t": 1.2, "stage": "research", "msg": "Leí tu README y encontré el pitch principal" }
-  ],
+  "stages": [{ "id": "research", "label": "Investigando tu producto", "status": "done", "ms": 4120 }],
+  "brief": { "repo": "owner/name", "landing_url": null, "prompt": null, "images": 0 },
+  "agents": [{
+    "id": "toolu_…", "type": "landing", "label": "Explora tu página", "stage": "research",
+    "task": "…", "status": "running", "started_ms": 1200, "ms": null,
+    "msg": "Fotografía tu página", "tools": [{ "id": "…", "name": "Bash", "title": "Toma tus colores", "status": "done" }],
+    "summary": null
+  }],
+  "log": [{ "t": 1.2, "stage": "research", "agent": "landing", "msg": "…" }],
   "artifacts": {
-    "pitch": "string",
-    "format_chosen": "launch_30",
-    "scenes": [{ "id": "s1", "headline": "string" }]
+    "lang": "es", "repo_lang": "en", "idea": "…",
+    "scenes": [{ "id": "s1", "headline": "7 llamadas perdidas", "vo": "Estás a medio corte…", "beat": "gancho", "from": 0, "dur": 5.2 }],
+    "capture_url": "/api/jobs/j_8f3k2a/files/…", "sheet_url": "…", "palette": [{ "name": "accent", "value": "#c8f135" }]
   },
-  "result": {
-    "video_url": "/api/jobs/j_8f3k/video",
-    "download_url": "/api/jobs/j_8f3k/video?download=1",
-    "duration_s": 10,
-    "width": 1080,
-    "height": 1920
-  },
+  "result": { "video_url": "/api/jobs/j_8f3k2a/video", "download_url": "…?download=1", "duration_s": 34.2, "width": 1080, "height": 1920 },
   "error": null,
-  "metrics": { "elapsed_ms": 9800, "cost_usd": 0.004, "tokens_in": 9100, "tokens_out": 1300 }
+  "metrics": { "elapsed_ms": 412000, "cost_usd": 2.31, "tokens_in": 314000, "tokens_out": 6300 }
 }
-- **Eventos SSE:** `onmessage` (snapshot), `event: done`, `event: error`, y `: ping` cada 15 s. Sin compresión gzip en esta ruta.
+```
+SSE: `onmessage` con el snapshot, `event: done`, `event: error`, `: ping` cada 15 s. Sin compresión en esta ruta.
 
-### `GET /api/jobs/:id/video`
-- Entrega `video/mp4` con soporte de `Range` (obligatorio para `<video>`).
-- `?download=1` añade `Content-Disposition: attachment`.
+### `POST /api/jobs/:id/script` · solo en `awaiting_approval`
+`{ "message": "Que el gancho sea más directo" }` → el guionista reescribe la historia. **202.**
+
+### `POST /api/jobs/:id/lang` · solo en `awaiting_approval`
+`{ "lang": "es" | "en" }` → reescribe voz y textos en ese idioma. **202.**
+
+### `POST /api/jobs/:id/approve` · solo en `awaiting_approval`
+`{ "scenes": [{ "id", "headline", "vo" }], "voice_id"?: "string" | null }` → aplica las ediciones, graba la voz (si hay `voice_id`) y arranca la fase `produce`. **202.** Errores: `no_voice` (400, voz pedida sin ElevenLabs configurado); si la grabación falla vuelve a `awaiting_approval` con `error.code = "voice_failed"`.
+
+### `POST /api/jobs/:id/revise` · después de `succeeded`
+`{ "message": "Más energía en el final" }` → nueva vuelta sobre el mismo proyecto. **202.**
+
+### `GET /api/jobs/:id/video` · `GET /api/jobs/:id/files/<ruta>`
+MP4 con `Range` (`?download=1` lo baja como archivo). `files/` sirve capturas, hoja de cuadros y eventos crudos de la carpeta del trabajo (sin salir de ella).
+
+## 5. Variables de entorno
+
+| Variable | Para qué |
+|---|---|
+| `ANTHROPIC_API_KEY` | Modelos de Claude (o `CLAUDE_CODE_USE_BEDROCK=1` con el rol de la tarea) |
+| `ELEVENLABS_API_KEY` | Voz en off. Sin ella el estudio funciona sin voz |
+| `GITHUB_TOKEN` | Opcional: leer repos públicos sin topar 60 consultas/hora |
+| `ORCHESTRATOR_MODEL` / `WORK_MODEL` / `LIGHT_MODEL` / `JUDGE_MODEL` | opus / sonnet / haiku / opus |
+| `MAX_BUDGET_USD` | Tope por corrida de Claude Code |
+| `JOBS_PER_HOUR` / `JOBS_PER_DAY` / `MAX_SCRIPT_REWRITES` / `MAX_LANG_CHANGES` / `MAX_REVISIONS` / `JOB_BUDGET_USD` | Límites de uso (3 / 8 / 4 / 2 / 3 / $10) |
+| `MOCK=1` | Simulación completa sin gastar (para trabajar la web) |
+| `PORT`, `JOBS_DIR`, `OUTPUTS_BUCKET` | Servidor y almacenamiento |

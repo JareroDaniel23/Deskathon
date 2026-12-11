@@ -1,0 +1,87 @@
+{
+ "fps": 30,
+ "shots": [
+  {
+   "id": "s1",
+   "beat": "Gancho",
+   "from": 0,
+   "dur": 2.0,
+   "text": [
+    "Empezó en una hoja."
+   ]
+  },
+  {
+   "id": "s2",
+   "beat": "Prueba",
+   "from": 2.0,
+   "dur": 1.6,
+   "text": [
+    "commits."
+   ]
+  },
+  {
+   "id": "s3",
+   "beat": "Prueba",
+   "from": 3.6,
+   "dur": 1.6,
+   "text": [
+    "días."
+   ]
+  },
+  {
+   "id": "s4",
+   "beat": "Prueba",
+   "from": 5.2,
+   "dur": 2.2,
+   "text": [
+    "Cada semana, algo nuevo."
+   ]
+  },
+  {
+   "id": "s5",
+   "beat": "Giro",
+   "from": 7.4,
+   "dur": 1.8,
+   "text": [
+    "Escaneas."
+   ]
+  },
+  {
+   "id": "s6",
+   "beat": "Prueba",
+   "from": 9.2,
+   "dur": 1.8,
+   "text": [
+    "Y ya sabes qué falta."
+   ]
+  },
+  {
+   "id": "s7",
+   "beat": "Prueba",
+   "from": 11.0,
+   "dur": 1.7,
+   "text": [
+    "Pides en un toque."
+   ]
+  },
+  {
+   "id": "s8",
+   "beat": "Clímax",
+   "from": 12.7,
+   "dur": 1.8,
+   "text": [
+    "Hoy lo lanzamos."
+   ]
+  },
+  {
+   "id": "s9",
+   "beat": "Cierre",
+   "from": 14.5,
+   "dur": 2.6,
+   "text": [
+    "Lote",
+    "Pruébalo gratis"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+# Despliega el estudio (servidor + harness) al hacer merge a main. Construye la imagen (~15 min) y reinicia Fargate.
+# Ojo: reiniciar corta un video que esté en curso.
+name: Desplegar estudio
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'harness/**', 'Dockerfile', 'docker-compose.yml']
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency: { group: deploy-studio, cancel-in-progress: false }
+env:
+  AWS_REGION: us-east-2
+  ROLE_ARN: arn:aws:iam::698355340935:role/deskathon-studio-gha-studio
+  ECR_REPO: 698355340935.dkr.ecr.us-east-2.amazonaws.com/deskathon-studio
+  SFX_S3_URI: s3://deskathon-studio-outputs-20261211172310509900000003/sfx/
+  CLUSTER: deskathon-studio
+  SERVICE: deskathon-studio
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: '${{ env.ROLE_ARN }}', aws-region: '${{ env.AWS_REGION }}' }
+      - name: Efectos de sonido (van dentro de la imagen)
+        run: bash harness/launch-reel/skills/launch-reel/scripts/sync-sfx.sh
+      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: Construir y subir
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.ECR_REPO }}:latest,${{ env.ECR_REPO }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Reiniciar el servicio
+        run: |
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --force-new-deployment --query 'service.status' --output text
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"

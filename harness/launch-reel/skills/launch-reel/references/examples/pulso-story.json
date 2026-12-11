@@ -1,0 +1,97 @@
+{
+ "fps": 30,
+ "shots": [
+  {
+   "id": "s1",
+   "beat": "Gancho",
+   "from": 0,
+   "dur": 1.8,
+   "text": [
+    "3:12 a.m."
+   ]
+  },
+  {
+   "id": "s2",
+   "beat": "Tensión",
+   "from": 1.8,
+   "dur": 1.6,
+   "text": [
+    "Tu sitio se cayó."
+   ]
+  },
+  {
+   "id": "s3",
+   "beat": "Tensión",
+   "from": 3.4,
+   "dur": 1.9,
+   "text": [
+    "Te enteras por un cliente."
+   ]
+  },
+  {
+   "id": "s4",
+   "beat": "Giro",
+   "from": 5.3,
+   "dur": 1.9,
+   "text": [
+    "Pulso",
+    "Te avisa antes que tus usuarios"
+   ]
+  },
+  {
+   "id": "s5",
+   "beat": "Prueba",
+   "from": 7.2,
+   "dur": 2.0,
+   "text": [
+    "Una línea de código."
+   ]
+  },
+  {
+   "id": "s6",
+   "beat": "Prueba",
+   "from": 9.2,
+   "dur": 1.8,
+   "text": [
+    "Y ya tienes monitor."
+   ]
+  },
+  {
+   "id": "s7",
+   "beat": "Prueba",
+   "from": 11.0,
+   "dur": 1.8,
+   "text": [
+    "5 regiones. Cada 30 s."
+   ]
+  },
+  {
+   "id": "s8",
+   "beat": "Clímax",
+   "from": 12.8,
+   "dur": 1.8,
+   "text": [
+    "Se cae. Te avisa en 12 s."
+   ]
+  },
+  {
+   "id": "s9",
+   "beat": "Prueba",
+   "from": 14.6,
+   "dur": 1.6,
+   "text": [
+    "Y cuando vuelve, también."
+   ]
+  },
+  {
+   "id": "s10",
+   "beat": "Cierre",
+   "from": 16.2,
+   "dur": 2.4,
+   "text": [
+    "Pulso",
+    "Monitorea gratis"
+   ]
+  }
+ ]
+}
