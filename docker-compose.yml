@@ -1,0 +1,23 @@
+# Levanta el estudio en local con el mismo entorno que en AWS.
+#   docker compose build
+#   docker compose run --rm studio            # prueba de humo (no gasta)
+# Credenciales del modelo en .env (no se sube a git):
+#   ANTHROPIC_API_KEY=sk-ant-...              # recomendado: la misma que se usa en AWS
+# Alternativas: CLAUDE_CODE_OAUTH_TOKEN (tu Claude Code, solo local) o CLAUDE_CODE_USE_BEDROCK=1.
+services:
+  studio:
+    build: .
+    image: deskathon-studio:dev
+    ports:
+      - "8080:8080"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      MOCK: ${MOCK:-0}
+    volumes:
+      - jobs:/data/jobs
+    shm_size: "1gb" # Chromium necesita memoria compartida para renderizar
+volumes:
+  jobs:

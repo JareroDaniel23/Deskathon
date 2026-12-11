@@ -1,0 +1,5 @@
+node_modules/
+skills/launch-reel/studio/node_modules
+out/
+review/
+*.mp4

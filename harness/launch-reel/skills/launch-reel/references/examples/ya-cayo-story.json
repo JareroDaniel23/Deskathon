@@ -1,0 +1,14 @@
+{
+  "fps": 30,
+  "shots": [
+    {"id": "s1", "beat": "Gancho", "from": 0, "dur": 2.6, "text": ["12 citas hoy. ¿Quién ya pagó?"]},
+    {"id": "s2", "beat": "Tensión", "from": 2.6, "dur": 2.6, "text": ["Pedir capturas. Revisar el banco."]},
+    {"id": "s3", "beat": "Giro", "from": 5.2, "dur": 2.7, "text": ["En Corto", "Cobros CoDi desde WhatsApp"]},
+    {"id": "s4", "beat": "Prueba", "from": 7.9, "dur": 3.0, "text": ["Tú lo pides. Tú dices que sí."]},
+    {"id": "s5", "beat": "Prueba", "from": 10.9, "dur": 2.8, "text": ["El banco confirma. ¡Ya cayó!"]},
+    {"id": "s6", "beat": "Prueba", "from": 13.7, "dur": 2.6, "text": ["Una captura no es pago."]},
+    {"id": "s7", "beat": "Prueba", "from": 16.3, "dur": 2.7, "text": ["Sabes cuánto cayó."]},
+    {"id": "s8", "beat": "Cierre", "from": 19.0, "dur": 2.6, "text": ["Cobra tu día con un solo mensaje."]},
+    {"id": "s9", "beat": "Cierre", "from": 21.6, "dur": 3.4, "text": ["En Corto", "Escríbele por WhatsApp"]}
+  ]
+}

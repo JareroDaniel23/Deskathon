@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/out
+**/review
+**/*.mp4
+.env
+docs
+server/jobs
+runs.jsonl
