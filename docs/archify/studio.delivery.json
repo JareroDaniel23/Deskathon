@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "5c6f33b7-3e73-4e13-8010-3568d19221d4",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/home/carlosj/Documents/Deskathon/docs/archify/studio.architecture.json",
+  "output": "/home/carlosj/Documents/Deskathon/docs/archify/studio.html",
+  "specification": {
+    "sha256": "6c5ea5418dae6bca8eafed8cfbb3da9e0571f9aeeccdbd00b24fe18935156ad5",
+    "bytes": 12539
+  },
+  "artifact": {
+    "sha256": "d523b3e0445fa05719cb4207e493c39bfdc58e4aa37d2598aacf7d11a210253b",
+    "bytes": 977790
+  }
+}

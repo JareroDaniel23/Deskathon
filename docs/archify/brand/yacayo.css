@@ -1,0 +1,181 @@
+/* Capa de marca Deskathon Studio sobre Archify (preset signal-flow).
+   Paleta y tipografía tomadas de YaCayo: lima #c8f135 sobre casi negro #0b0b0c,
+   Bricolage Grotesque para títulos, Geist para texto y Geist Mono para el diagrama.
+   La inyecta brand.mjs después de cada `archify finalize`. */
+
+/* ---------- Oscuro (por defecto) ---------- */
+html[data-brand="yacayo"][data-theme="dark"],
+html[data-brand="yacayo"][data-preset][data-theme="dark"] {
+  --bg: #0b0b0c;
+  --grid: #1a1a1d;
+  --canvas-dot: rgba(200, 241, 53, 0.10);
+  --text: #f4f4f0;
+  --text-muted: #a3a39c;
+  --text-dim: #5c5c57;
+  --text-faint: #8a8a84;
+
+  --panel: rgba(20, 20, 22, 0.72);
+  --panel-border: #26262a;
+  --lane-fill: rgba(200, 241, 53, 0.025);
+  --lane-stroke: #2e2e33;
+
+  --arrow: #6e6e68;
+  --arrow-emphasis: #c8f135;
+  --arrow-security: #ff7a59;
+  --arrow-dashed: #e6ff9a;
+  --edge-label: #8f8f88;
+  --mask: #0f0f11;
+
+  --frontend-fill: rgba(244, 244, 240, 0.05);
+  --frontend-stroke: #f4f4f0;
+  --backend-fill: rgba(200, 241, 53, 0.07);
+  --backend-stroke: #c8f135;
+  --database-fill: rgba(230, 255, 154, 0.06);
+  --database-stroke: #e6ff9a;
+  --cloud-fill: rgba(255, 210, 74, 0.07);
+  --cloud-stroke: #ffd24a;
+  --security-fill: rgba(255, 122, 89, 0.08);
+  --security-stroke: #ff7a59;
+  --messagebus-fill: rgba(255, 210, 74, 0.08);
+  --messagebus-stroke: #ffd24a;
+  --external-fill: rgba(38, 38, 42, 0.55);
+  --external-stroke: #6e6e68;
+
+  --toolbar-bg: rgba(15, 15, 17, 0.86);
+  --toolbar-border: #26262a;
+  --toolbar-text: #f4f4f0;
+  --toolbar-hover: rgba(200, 241, 53, 0.10);
+  --toolbar-menu-bg: #121214;
+  --flow-peak: #c8f135;
+  --reader-accent: #c8f135;
+  --guide-accent: #c8f135;
+  --lens-color: #c8f135;
+}
+
+/* ---------- Claro: papel + lima oscuro ---------- */
+html[data-brand="yacayo"][data-theme="light"],
+html[data-brand="yacayo"][data-preset][data-theme="light"] {
+  --bg: #f4f4f0;
+  --grid: #e4e4dc;
+  --canvas-dot: rgba(11, 11, 12, 0.10);
+  --text: #0b0b0c;
+  --text-muted: #55554f;
+  --text-dim: #9a9a92;
+  --text-faint: #6e6e68;
+
+  --panel: rgba(255, 255, 255, 0.78);
+  --panel-border: #dcdcd2;
+  --lane-fill: rgba(95, 125, 0, 0.04);
+  --lane-stroke: #cfcfc4;
+
+  --arrow: #8a8a82;
+  --arrow-emphasis: #5f7d00;
+  --arrow-security: #d4452a;
+  --arrow-dashed: #7f9e12;
+  --edge-label: #6e6e68;
+  --mask: #ffffff;
+
+  --frontend-fill: rgba(11, 11, 12, 0.04);
+  --frontend-stroke: #0b0b0c;
+  --backend-fill: rgba(200, 241, 53, 0.22);
+  --backend-stroke: #5f7d00;
+  --database-fill: rgba(200, 241, 53, 0.10);
+  --database-stroke: #7f9e12;
+  --cloud-fill: rgba(255, 210, 74, 0.18);
+  --cloud-stroke: #b38600;
+  --security-fill: rgba(212, 69, 42, 0.08);
+  --security-stroke: #d4452a;
+  --messagebus-fill: rgba(255, 210, 74, 0.18);
+  --messagebus-stroke: #b38600;
+  --external-fill: rgba(11, 11, 12, 0.03);
+  --external-stroke: #8a8a82;
+
+  --toolbar-bg: rgba(255, 255, 255, 0.88);
+  --toolbar-border: #dcdcd2;
+  --toolbar-text: #0b0b0c;
+  --toolbar-hover: rgba(200, 241, 53, 0.30);
+  --toolbar-menu-bg: #ffffff;
+  --flow-peak: #5f7d00;
+  --reader-accent: #5f7d00;
+  --guide-accent: #5f7d00;
+  --lens-color: #5f7d00;
+}
+
+/* ---------- Tipografía ---------- */
+html[data-brand="yacayo"] body {
+  font-family: 'Geist Sans', Geist, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-color: var(--bg);
+}
+html[data-brand="yacayo"] h1,
+html[data-brand="yacayo"] .card h3 {
+  font-family: 'Bricolage Grotesque', 'Geist Sans', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+html[data-brand="yacayo"] svg,
+html[data-brand="yacayo"] .diagram-container text {
+  font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------- Atmósfera tech: brillo lima, retícula y borde vivo ---------- */
+html[data-brand="yacayo"][data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 12% -10%, rgba(200, 241, 53, 0.16), transparent 32rem),
+    radial-gradient(circle at 95% 20%, rgba(200, 241, 53, 0.06), transparent 28rem),
+    linear-gradient(rgba(244, 244, 240, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 244, 240, 0.025) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+}
+html[data-brand="yacayo"][data-theme="light"] body {
+  background-image:
+    radial-gradient(circle at 12% -10%, rgba(200, 241, 53, 0.45), transparent 30rem),
+    linear-gradient(rgba(11, 11, 12, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 11, 12, 0.04) 1px, transparent 1px);
+  background-size: auto, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+}
+html[data-brand="yacayo"][data-theme="dark"] .diagram-container {
+  background: linear-gradient(180deg, rgba(20, 20, 22, 0.92), rgba(11, 11, 12, 0.96));
+  border-color: #26262a;
+  box-shadow: inset 0 1px 0 rgba(200, 241, 53, 0.14), 0 0 0 1px rgba(200, 241, 53, 0.05), 0 30px 90px rgba(0, 0, 0, 0.5);
+}
+html[data-brand="yacayo"][data-theme="light"] .diagram-container {
+  background: linear-gradient(180deg, #ffffff, #fafaf5);
+  border-color: #dcdcd2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 24px 60px rgba(11, 11, 12, 0.08);
+}
+html[data-brand="yacayo"] .card,
+html[data-brand="yacayo"][data-preset][data-theme] .card {
+  border-color: var(--panel-border);
+  background: var(--panel);
+  background-image: none;
+}
+html[data-brand="yacayo"] .pulse-dot {
+  background: #c8f135;
+  box-shadow: 0 0 0 4px rgba(200, 241, 53, 0.18), 0 0 18px rgba(200, 241, 53, 0.55);
+}
+html[data-brand="yacayo"][data-preset] .header-row::after {
+  content: 'DESKATHON STUDIO';
+  flex: none;
+  margin-left: 0.25rem;
+  color: #0b0b0c;
+  background: #c8f135;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem;
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  opacity: 1;
+  box-shadow: 0 0 24px rgba(200, 241, 53, 0.35);
+  white-space: nowrap;
+}
+/* Botón principal (Exportar) con el estilo del CTA de YaCayo */
+html[data-brand="yacayo"] .export-btn,
+html[data-brand="yacayo"] button.export-trigger {
+  background: #c8f135;
+  color: #0b0b0c;
+  border-radius: 999px;
+}

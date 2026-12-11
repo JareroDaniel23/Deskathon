@@ -1,0 +1,26 @@
+# Despliega la web al hacer merge a main de un cambio en web/. Tarda ~1 min.
+name: Desplegar web
+on:
+  push:
+    branches: [main]
+    paths: ['web/**']
+  workflow_dispatch:
+permissions:
+  id-token: write   # OIDC con AWS, sin llaves guardadas
+  contents: read
+concurrency: { group: deploy-web, cancel-in-progress: true }
+env:
+  AWS_REGION: us-east-2
+  ROLE_ARN: arn:aws:iam::698355340935:role/deskathon-studio-gha-web
+  WEB_BUCKET: deskathon-studio-web-20261211172310509300000002
+  DISTRIBUTION_ID: E1NSZ2AXRGKMR3
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check web/app.js
+      - uses: aws-actions/configure-aws-credentials@v4
+        with: { role-to-assume: '${{ env.ROLE_ARN }}', aws-region: '${{ env.AWS_REGION }}' }
+      - run: aws s3 sync web/ "s3://$WEB_BUCKET/" --delete --only-show-errors
+      - run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/*' --query 'Invalidation.Id' --output text
