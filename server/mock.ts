@@ -6,12 +6,12 @@ import type {Job, AgentNode, RunMode} from './types.ts';
 
 type Beat = {at: number; agent: AgentId; tools: string[]; msgs: string[]; summary: string; dur: number};
 const BEATS: Beat[] = [
-  {at: 1, agent: 'repo', dur: 6, tools: ['Lee el README del repo', 'Lee package.json', 'Escribe facts.json'], msgs: ['Encontré el pitch: cobros CoDi a toda tu agenda, desde WhatsApp'], summary: 'En Corto cobra la agenda de una profesional por WhatsApp y avisa «¡Ya cayó!» solo cuando el banco confirma.'},
-  {at: 1, agent: 'landing', dur: 9, tools: ['Abre la landing en Chromium (Playwright)', 'Captura la página completa', 'Extrae colores y fuentes del CSS', 'Copia las fuentes del producto'], msgs: ['La marca usa lima #c8f135 sobre casi negro', 'Fuentes: Bricolage Grotesque y Geist'], summary: 'Paleta: fondo #0b0b0c, acento lima #c8f135. Se ven chats con botones «Sí, mándalos» que sirven para primeros planos.'},
-  {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['La protagonista tiene 12 citas y no sabe quién pagó', 'Un solo día: agenda → chat → «¡Ya cayó!» → 11 de 12'], summary: '9 momentos en 25 s, un mundo con 3 lugares y una cámara que viaja por el día.'},
-  {at: 0.5, agent: 'animador', dur: 10, tools: ['Lee el ejemplo de película', 'Escribe Film.tsx', 'Corre la revisión automática'], msgs: ['Primer plano del botón cuando se presiona', 'La cámara entra al logo y sale por el avatar del chat'], summary: 'Película escrita: latigazos entre lugares, 3 primeros planos y fondos que cambian con la hora.'},
+  {at: 1, agent: 'repo', dur: 6, tools: ['Lee el README del repo', 'Lee package.json', 'Escribe facts.json'], msgs: ['Encontré el pitch: tus clientes reservan por WhatsApp y tú solo llegas a cortar'], summary: 'Turno contesta los mensajes de la barbería, ofrece horas libres y aparta la cita en la agenda.'},
+  {at: 1, agent: 'landing', dur: 9, tools: ['Abre la landing en Chromium (Playwright)', 'Captura la página completa', 'Extrae colores y fuentes del CSS', 'Copia las fuentes del producto'], msgs: ['La marca usa naranja #ff7a45 sobre azul marino', 'Fuentes: Wix Madefor Display y Figtree'], summary: 'Paleta: fondo #12161f, acento naranja #ff7a45. El chat con las horas libres sirve para primeros planos.'},
+  {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['El barbero corta con el teléfono sonando: 7 llamadas perdidas', 'El número regresa al final: 0 llamadas perdidas'], summary: '10 planos en 18 s, del teléfono que no para a la agenda llena.'},
+  {at: 0.5, agent: 'animador', dur: 10, tools: ['Lee el ejemplo de película', 'Escribe Film.tsx', 'Corre la revisión automática'], msgs: ['Primer plano del toque en «11:30»', 'La hora tocada se transforma en la fila de la agenda'], summary: 'Película escrita: cortes al ritmo, un iris hacia la marca y una hora que se vuelve cita.'},
   {at: 11, agent: 'revisor', dur: 6, tools: ['Renderiza la vista previa', 'Arma la hoja de contactos', 'Mira la hoja de contactos'], msgs: ['Gancho claro en 2 s; ningún texto encimado'], summary: 'APROBADO · promedio 4.7 de 5.'},
-  {at: 18, agent: 'render', dur: 6, tools: ['Renderiza el MP4 final', 'Verifica duración y tamaño'], msgs: ['25 s a 1080×1920'], summary: 'Listo: 25 s, 1080×1920.'},
+  {at: 18, agent: 'render', dur: 6, tools: ['Renderiza el MP4 final', 'Verifica duración y tamaño'], msgs: ['18 s a 1080×1920'], summary: 'Listo: 18 s, 1080×1920.'},
 ];
 
 export class MockRunner {
@@ -54,13 +54,13 @@ export class MockRunner {
         const a = s.agents.find((x) => x.id === id)!;
         a.status = 'done'; a.ms = b.dur * 1000; a.summary = b.summary;
         s.log.push({t: b.at + b.dur, stage: ui.stage, agent: b.agent, msg: `${ui.label} terminó: ${b.summary}`});
-        if (b.agent === 'landing') { s.artifacts.capture_url = '/mock/captura.jpg'; s.artifacts.palette = [['bg', '#0b0b0c'], ['surface', '#1a1a1d'], ['text', '#f4f4f0'], ['accent', '#c8f135'], ['border', '#26262a']].map(([name, value]) => ({name, value})); }
+        if (b.agent === 'landing') { s.artifacts.capture_url = '/mock/captura.jpg'; s.artifacts.palette = [['bg', '#12161f'], ['surface', '#1c2230'], ['text', '#f5f1ea'], ['accent', '#ff7a45'], ['border', '#323b50']].map(([name, value]) => ({name, value})); }
         if (b.agent === 'revisor') s.artifacts.sheet_url = '/mock/hoja.jpg';
         if (b.agent === 'guion') {
-          s.artifacts.idea = 'Una profesional con 12 citas no sabe quién ya pagó; En Corto le avisa «¡Ya cayó!» solo cuando el banco confirma.';
-          const lines = ['12 citas hoy. ¿Quién ya pagó?', 'Pedir capturas. Revisar el banco.', 'En Corto', 'Tú lo pides. Tú dices que sí.', 'El banco confirma. ¡Ya cayó!', 'Cobra tu día con un solo mensaje.'];
-          if (mode.kind === 'replan') lines[1] = 'Capturas falsas. Horas revisando el banco.';
-          const durs = [2.8, 3, 3.4, 4.6, 5.2, 6];
+          s.artifacts.idea = 'Un barbero corta con el teléfono sonando; con Turno sus clientes reservan por WhatsApp y la agenda se llena sola.';
+          const lines = ['Estás cortando. Y suena el teléfono.', '7 llamadas perdidas.', 'Turno', 'Tu cliente escribe. Turno contesta.', '8 citas hoy. 0 llamadas perdidas.', 'Pruébalo gratis'];
+          if (mode.kind === 'replan') lines[1] = '7 llamadas perdidas antes de las 11.';
+          const durs = [3.4, 1.8, 1.9, 3.5, 5.4, 2.5];
           let from = 0;
           s.artifacts.scenes = lines.map((h, i) => { const sc = {id: `s${i + 1}`, headline: h, beat: ['Gancho', 'Tensión', 'Giro', 'Prueba', 'Clímax', 'Cierre'][i], from, dur: durs[i]}; from += durs[i]; return sc; });
         }
@@ -72,7 +72,7 @@ export class MockRunner {
       else if (existsSync(this.video)) {
         this.job.videoPath = this.video;
         s.status = 'succeeded'; s.progress = 1;
-        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 25, width: 1080, height: 1920};
+        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 18.5, width: 1080, height: 1920};
       } else {
         s.status = 'failed'; s.error = {code: 'mock_video_missing', message: `No existe MOCK_VIDEO: ${this.video}`};
       }

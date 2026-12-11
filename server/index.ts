@@ -36,7 +36,8 @@ let active: string | null = null;
 
 // En modo simulación hace falta un video de muestra: si no hay MOCK_VIDEO, se genera uno con ffmpeg.
 const mockVideo = () => {
-  const v = process.env.MOCK_VIDEO ?? path.join(JOBS_DIR, '_muestra.mp4');
+  const demo = path.join(WEB_DIR, 'mock', 'demos', 'turno-hd.mp4'); // el video de ejemplo de Turno
+  const v = process.env.MOCK_VIDEO ?? (existsSync(demo) ? demo : path.join(JOBS_DIR, '_muestra.mp4'));
   if (!existsSync(v)) spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x0b0b0c:s=1080x1920:d=6', '-f', 'lavfi', '-i', 'color=c=0xc8f135:s=360x360:d=6', '-filter_complex', '[0][1]overlay=(W-w)/2:(H-h)/2', '-pix_fmt', 'yuv420p', v]);
   return v;
 };

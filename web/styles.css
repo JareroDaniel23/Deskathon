@@ -285,3 +285,71 @@ html, body { max-width: 100%; overflow-x: clip; }
 
 /* En el celular el formulario va primero; el teléfono aparece cuando el equipo empieza. */
 @media (max-width: 860px) { body[data-view="brief"] .screen { display: none; } }
+
+/* ---------- adelanto de cada formato (6 s en bucle) ---------- */
+@property --n { syntax: '<integer>'; inherits: false; initial-value: 0; }
+.phone[data-show="fprev"] .fprev { opacity: 1; transform: none; }
+.fprev { overflow: hidden; background: var(--bg); --d: 6s; }
+.fprev img { width: 100%; border-radius: 10px; display: block; }
+.fprev strong { font: 800 1.55rem/1.05 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.fprev time, .fprev small { font: 500 .78rem/1 'Geist Mono', monospace; color: var(--accent); }
+.fp-name { font: 800 2rem/1 'Bricolage Grotesque', sans-serif; color: var(--accent); }
+
+/* Un día: tres momentos apilados; la cámara baja con latigazos. */
+.fp-world { position: absolute; inset: 0; animation: dayCam var(--d) var(--ease) infinite; }
+.fp-world section { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 0 22px; }
+.fp-world section:nth-child(2) { background: var(--surface-2); }
+.fp-world section:nth-child(3) { background: var(--accent); color: var(--on-accent); }
+.fp-world section:nth-child(3) time { color: var(--on-accent); }
+.bubble { margin: 0; align-self: flex-end; max-width: 85%; background: var(--accent); color: var(--on-accent); padding: 10px 14px; border-radius: 16px 16px 4px 16px; font-weight: 500; line-height: 1.35; animation: arrive var(--d) var(--ease) infinite; }
+@keyframes dayCam { 0%, 26% { transform: translateY(0); filter: none; } 30% { filter: blur(3px); } 33%, 59% { transform: translateY(-100%); filter: none; } 63% { filter: blur(3px); } 66%, 96% { transform: translateY(-200%); filter: none; } 100% { transform: translateY(0); filter: none; } }
+@keyframes arrive { 0%, 36% { transform: translateY(30px) scale(.9); opacity: 0; } 42%, 100% { transform: none; opacity: 1; } }
+
+/* Del código: se escriben tres líneas, la cámara entra en la última y sale la interfaz. */
+.fp-code { position: absolute; inset: 0; display: grid; place-items: center; padding: 22px; }
+.fp-code pre { margin: 0; font: 500 .8rem/1.9 'Geist Mono', monospace; color: var(--muted); white-space: pre-wrap; animation: codeCam var(--d) var(--ease) infinite; transform-origin: 0% 85%; }
+.fp-code pre i { display: block; font-style: normal; clip-path: inset(0 100% 0 0); animation: type var(--d) steps(18) infinite; }
+.fp-code pre i:nth-child(2) { animation-name: type2; }
+.fp-code pre i:nth-child(3) { animation-name: type3; }
+.fp-code .hl { color: var(--accent); }
+.fp-ui { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 22px; background: var(--surface-2); clip-path: circle(0 at 30% 70%); animation: reveal var(--d) var(--ease) infinite; }
+@keyframes type { 0%, 4% { clip-path: inset(0 100% 0 0); } 16%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes type2 { 0%, 16% { clip-path: inset(0 100% 0 0); } 28%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes type3 { 0%, 28% { clip-path: inset(0 100% 0 0); } 40%, 100% { clip-path: inset(0 0 0 0); } }
+@keyframes codeCam { 0%, 42% { transform: none; } 54%, 100% { transform: scale(1.7); } }
+@keyframes reveal { 0%, 50% { clip-path: circle(0 at 30% 70%); } 62%, 94% { clip-path: circle(150% at 30% 70%); } 100% { clip-path: circle(0 at 30% 70%); } }
+
+/* Hecho en público: primer commit → contador → línea de tiempo → hoy. */
+.fp-pub section { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 22px; opacity: 0; animation: beat var(--d) var(--ease) infinite; }
+.fp-pub .first code { font: 500 .95rem/1.4 'Geist Mono', monospace; color: var(--text); }
+.fp-pub .count { animation-delay: calc(var(--d) * .25); align-items: flex-start; }
+.fp-pub .count span { font: 800 4.2rem/1 'Bricolage Grotesque', sans-serif; color: var(--accent); counter-reset: n var(--n); animation: roll var(--d) steps(30) infinite; animation-delay: inherit; }
+.fp-pub .count span::after { content: counter(n); }
+.fp-pub .line { animation-delay: calc(var(--d) * .5); flex-direction: row; align-items: center; gap: 0; background: linear-gradient(var(--border), var(--border)) center / calc(100% - 44px) 2px no-repeat; justify-content: space-between; }
+.fp-pub .line i { width: 18px; height: 18px; border-radius: 50%; background: var(--bg); border: 2px solid var(--border); animation: lit var(--d) steps(1) infinite; animation-delay: calc(var(--d) * .5); }
+.fp-pub .line i:nth-child(2) { animation-name: lit2; } .fp-pub .line i:nth-child(3) { animation-name: lit3; } .fp-pub .line i:nth-child(4) { animation-name: lit4; }
+.fp-pub .today { animation-delay: calc(var(--d) * .75); background: var(--accent); color: var(--on-accent); }
+.fp-pub .today small { color: var(--on-accent); }
+@keyframes beat { 0% { opacity: 0; transform: scale(1.15); } 4%, 23% { opacity: 1; transform: none; } 25%, 100% { opacity: 0; transform: scale(.92); } }
+@keyframes roll { 0% { --n: 0; } 18%, 100% { --n: var(--to); } }
+@keyframes lit { 0% { background: var(--bg); } 3%, 25% { background: var(--accent); border-color: var(--accent); } 26%, 100% { background: var(--bg); } }
+@keyframes lit2 { 0%, 7% { background: var(--bg); } 8%, 25% { background: var(--accent); border-color: var(--accent); } 26%, 100% { background: var(--bg); } }
+@keyframes lit3 { 0%, 12% { background: var(--bg); } 13%, 25% { background: var(--accent); border-color: var(--accent); } 26%, 100% { background: var(--bg); } }
+@keyframes lit4 { 0%, 17% { background: var(--bg); } 18%, 25% { background: var(--accent); border-color: var(--accent); } 26%, 100% { background: var(--bg); } }
+
+/* Automático: las tres historias se barajan y queda la decisión del director. */
+.fp-auto { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 22px; text-align: center; }
+.fp-auto i { grid-area: 1 / 1; font-style: normal; width: 210px; padding: 26px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-weight: 600; animation: deal var(--d) var(--ease) infinite; }
+.fp-auto i:nth-child(2) { animation-delay: calc(var(--d) / -3); }
+.fp-auto i:nth-child(3) { animation-delay: calc(var(--d) / -1.5); background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.fp-auto strong { font-size: 1.15rem; color: var(--muted); font-family: 'Geist Sans', sans-serif; font-weight: 500; letter-spacing: 0; }
+@keyframes deal { 0%, 22% { transform: translateX(-46px) rotate(-8deg); z-index: 1; } 33%, 55% { transform: translateY(-8px); z-index: 3; } 66%, 88% { transform: translateX(46px) rotate(8deg); z-index: 2; } 100% { transform: translateX(-46px) rotate(-8deg); } }
+
+@media (prefers-reduced-motion: reduce) { .fprev *, .fprev *::after { animation: none !important; clip-path: none !important; } .fp-ui, .fp-pub .count, .fp-pub .line, .fp-pub .first { display: none; } .fp-pub .today { opacity: 1; } }
+
+/* Interfaz de los productos de ejemplo, dibujada con su propia marca. */
+.fake-ui { display: grid; gap: 10px; padding: 16px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); }
+.fake-ui b { font: 800 1.1rem/1 'Bricolage Grotesque', sans-serif; }
+.fake-ui i { font-style: normal; font-size: .85rem; color: var(--muted); padding: 10px 12px; border-radius: 10px; background: var(--bg); }
+.fake-ui span { justify-self: start; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: .85rem; padding: 8px 14px; border-radius: 999px; }
+.fprev { color: var(--text); }

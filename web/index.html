@@ -33,7 +33,7 @@
           <span class="spin" id="repoSpin" aria-hidden="true"></span>
         </label>
         <small class="err" data-for="repo_url"></small>
-        <p class="try" id="try">¿Sin repo a la mano? <button type="button" class="link" data-example>Prueba con YaCayo</button></p>
+        <p class="try" id="try">¿Sin repo a la mano? <button type="button" class="link" data-example>Prueba con un repo de ejemplo</button></p>
 
         <article class="product" id="product" hidden aria-live="polite">
           <img id="pAvatar" alt="" width="56" height="56">
@@ -149,9 +149,10 @@
   <!-- Derecha: el teléfono donde el video va tomando forma -->
   <aside class="screen" aria-label="Vista previa">
     <div class="phone" id="phone" data-show="sample">
-      <video class="layer sample" id="sample" src="mock/ejemplo.mp4" poster="mock/ejemplo.jpg" muted loop playsinline autoplay></video>
+      <video class="layer sample" id="sample" muted playsinline preload="auto" poster="/mock/demos/turno.jpg"></video>
       <div class="layer capture"><img id="pCapture" alt="Captura de tu página"></div>
       <div class="layer first" id="pFirst"></div>
+      <div class="layer fprev" id="pFormat" aria-hidden="true"></div>
       <div class="layer palette" id="pPalette"></div>
       <ol class="layer story" id="pStory"></ol>
       <div class="layer sheet"><img id="pSheet" alt="Cuadros del video en revisión"></div>
@@ -162,7 +163,7 @@
         <div class="game-over" id="gameOver" hidden><strong id="gameFinal"></strong><button class="cta" type="button" id="gameAgain">Otra vez</button></div>
       </div>
     </div>
-    <p class="caption" id="caption">Así queda un video hecho aquí: YaCayo, 25 segundos.</p>
+    <p class="caption" id="caption">Turno, producto de ejemplo · Un día con tu producto</p>
   </aside>
 </main>
 

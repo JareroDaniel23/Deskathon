@@ -5,6 +5,7 @@ import net from 'node:net';
 
 type Preview = {
   repo: string; name: string; description: string | null; homepage: string | null; avatar: string | null; stars: number; language: string | null;
+  history: {commits: number; first_date: string; first_message: string; days: number} | null;
   landing: {url: string; title: string | null; description: string | null; theme_color: string | null; image: string | null} | null;
 };
 const cache = new Map<string, {at: number; value: Preview}>();
@@ -42,8 +43,20 @@ export async function preview(repo: string, landingOverride: string | null): Pro
   const info: any = await gh.json();
   const value: Preview = {
     repo, name: info.name, description: info.description ?? null, homepage: info.homepage || null,
-    avatar: info.owner?.avatar_url ?? null, stars: info.stargazers_count ?? 0, language: info.language ?? null, landing: null,
+    avatar: info.owner?.avatar_url ?? null, stars: info.stargazers_count ?? 0, language: info.language ?? null, landing: null, history: null,
   };
+  // Historia del repo para el adelanto de «Hecho en público»: total de commits y el primero.
+  try {
+    const headers = {Accept: 'application/vnd.github+json', 'User-Agent': 'deskathon-studio', ...(token ? {Authorization: `Bearer ${token}`} : {})};
+    const r1 = await fetch(`https://api.github.com/repos/${repo}/commits?per_page=1`, {signal: AbortSignal.timeout(5000), headers});
+    const last = Number(/[?&]page=(\d+)>; rel="last"/.exec(r1.headers.get('link') ?? '')?.[1] ?? 1);
+    let first: any = (await r1.json())[0];
+    if (last > 1) first = (await (await fetch(`https://api.github.com/repos/${repo}/commits?per_page=1&page=${last}`, {signal: AbortSignal.timeout(5000), headers})).json())[0];
+    if (first) {
+      const date = first.commit.author.date.slice(0, 10);
+      value.history = {commits: last, first_date: date, first_message: first.commit.message.split('\n')[0].slice(0, 80), days: Math.max(1, Math.round((Date.now() - Date.parse(date)) / 864e5))};
+    }
+  } catch { /* sin historia */ }
   const url = landingOverride || value.homepage;
   if (url) {
     try {
