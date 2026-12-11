@@ -133,17 +133,17 @@
     codigo: 'Tu código real se transforma en tu interfaz, pantalla por pantalla.',
     publico: 'De tu primer commit al lanzamiento, con los datos de tu repo.',
   };
-  // Productos de ejemplo (ficticios): muestran el estudio con marcas distintas antes de pegar un repo.
+  // Productos de ejemplo: repos públicos reales, hechos por el estudio con voz (Opus, ElevenLabs y efectos).
   const DEMOS = [
-    {fmt: 'dia', name: 'Turno', repo: 'demo/turno', slug: 'turno', video: '/mock/demos/turno.mp4', poster: '/mock/demos/turno.jpg', desc: 'Tus clientes reservan su corte por WhatsApp y tú solo llegas a cortar.',
-      ui: ['Hoy · 8 citas', 'Reservar 11:30'], history: {commits: 212, days: 41, first_date: '2026-10-31', first_message: 'init: agenda de una sola barbería'},
-      theme: {bg: '#12161f', surface: '#1c2230', text: '#f5f1ea', muted: '#a7acb8', accent: '#ff7a45', on: '#1a0d06'}},
-    {fmt: 'codigo', name: 'Pulso', repo: 'demo/pulso', slug: 'pulso', video: '/mock/demos/pulso.mp4', poster: '/mock/demos/pulso.jpg', desc: 'Te avisa en segundos cuando tu sitio se cae, antes que tus usuarios.',
-      ui: ['api.tuapp.com · 99.98%', 'Caído hace 12 s'], history: {commits: 487, days: 96, first_date: '2026-09-06', first_message: 'feat: primer ping cada 30 s'},
-      theme: {bg: '#0e0e16', surface: '#191a27', text: '#eef0ff', muted: '#9a9dbb', accent: '#8b93ff', on: '#0b0c1a'}},
-    {fmt: 'publico', name: 'Lote', repo: 'demo/lote', slug: 'lote', video: '/mock/demos/lote.mp4', poster: '/mock/demos/lote.jpg', desc: 'El inventario de tu tiendita en el celular: escaneas y ya sabes qué falta.',
-      ui: ['Refrescos · quedan 4', 'Pedir más'], history: {commits: 133, days: 27, first_date: '2026-11-14', first_message: 'chore: lista de productos en una hoja'},
-      theme: {bg: '#f4f1e8', surface: '#e7e2d3', text: '#1d2a22', muted: '#5f6b62', accent: '#1f7a52', on: '#f4f1e8'}},
+    {fmt: 'dia', name: 'Excalidraw', repo: 'excalidraw/excalidraw', slug: 'excalidraw', video: '/mock/demos/excalidraw.mp4', poster: '/mock/demos/excalidraw.jpg', desc: 'Pizarrón virtual con trazo a mano, colaborativo y cifrado de extremo a extremo.',
+      ui: ['Lienzo infinito', 'En tiempo real'], history: {commits: 4203, days: 2536, first_date: '2020-01-02', first_message: 'Initial commit'},
+      theme: {bg: '#ffffff', surface: '#f1f0ff', text: '#1e1e1e', muted: '#5c5c66', accent: '#6965db', on: '#ffffff'}},
+    {fmt: 'codigo', name: 'Bun', repo: 'oven-sh/bun', slug: 'bun', video: '/mock/demos/bun.mp4', poster: '/mock/demos/bun.jpg', desc: 'Runtime, gestor de paquetes y test runner de JavaScript en un solo binario.',
+      ui: ['bun install · 0,21 s', 'bun test · 0,23 s'], history: {commits: 19104, days: 2065, first_date: '2021-04-17', first_message: 'woot'},
+      theme: {bg: '#0b0b0c', surface: '#1a1a1d', text: '#f6f6f6', muted: '#a1a1aa', accent: '#ff2d92', on: '#0b0b0c'}},
+    {fmt: 'publico', name: 'Hono', repo: 'honojs/hono', slug: 'hono', video: '/mock/demos/hono.mp4', poster: '/mock/demos/hono.jpg', desc: 'Framework web sobre Web Standards: el mismo código corre en cualquier runtime de JavaScript.',
+      ui: ['391 personas', 'v5.0.1'], history: {commits: 3047, days: 1824, first_date: '2021-12-14', first_message: 'Initial commit'},
+      theme: {bg: '#1c1c1e', surface: '#2a2a2d', text: '#f5f5f5', muted: '#a3a3a3', accent: '#e36002', on: '#ffffff'}},
   ];
   const isDemo = () => !product;
   const fakeUI = (d) => `<div class="fake-ui"><b>${esc(d.name)}</b><i>${esc(d.ui[0])}</i><span>${esc(d.ui[1])}</span></div>`;
