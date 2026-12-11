@@ -25,11 +25,21 @@ if (await exists(repo)) {
   if (await exists(path.join(root, "package.json"))) pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
   meta = { name: pkg?.productName || pkg?.name || path.basename(root), description: pkg?.description ?? null };
 } else if (/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-  const gh = (...a) => execFileSync("gh", ["api", ...a], { encoding: "utf8", maxBuffer: 1 << 24 });
-  const info = JSON.parse(gh(`repos/${repo}`));
+  // API pública de GitHub: con GITHUB_TOKEN/GH_TOKEN si existe; si no, sin autenticar (60 consultas/h bastan).
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  const gh = async (route, raw = false) => {
+    const res = await fetch(`https://api.github.com/${route}`, { headers: {
+      Accept: raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+      "User-Agent": "launch-reel", ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+    if (!res.ok) throw new Error(`GitHub ${res.status} en ${route}`);
+    return res.text();
+  };
+  let info;
+  try { info = JSON.parse(await gh(`repos/${repo}`)); }
+  catch (e) { console.error(`No pude leer el repo ${repo} (¿es público?): ${e.message}`); process.exit(1); }
   meta = { name: info.name, description: info.description, homepage: info.homepage || null, topics: info.topics, stars: info.stargazers_count };
-  docs.push({ source: "README (GitHub)", text: gh(`repos/${repo}/readme`, "-H", "Accept: application/vnd.github.raw+json") });
-  try { pkg = JSON.parse(gh(`repos/${repo}/contents/package.json`, "-H", "Accept: application/vnd.github.raw+json")); } catch {}
+  docs.push({ source: "README (GitHub)", text: await gh(`repos/${repo}/readme`, true).catch(() => "") });
+  try { pkg = JSON.parse(await gh(`repos/${repo}/contents/package.json`, true)); } catch {}
 } else {
   console.error(`No existe la carpeta ni parece owner/repo: ${repo}`); process.exit(2);
 }

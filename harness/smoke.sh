@@ -13,6 +13,10 @@ claude --version >/dev/null && ok "Claude Code $(claude --version | head -1)"
 ffmpeg -version >/dev/null 2>&1 && ok "ffmpeg $(ffmpeg -version | head -1 | cut -d' ' -f3)"
 [ -f "$P/.claude-plugin/plugin.json" ] && ok "Skill launch-reel en $P"
 
+# GitHub: lee un repo público sin clonarlo (con o sin token).
+node "$S/scripts/facts.mjs" --repo "${SMOKE_REPO:-octocat/Hello-World}" --out "$W/facts" >/dev/null 2>&1
+[ -s "$W/facts/facts.json" ] && ok "Lee repos públicos de GitHub (${SMOKE_REPO:-octocat/Hello-World})"
+
 # Playwright: captura real de una página pública.
 node "$S/scripts/capture.mjs" "${SMOKE_URL:-https://example.com}" --out "$W/captures" --name smoke >/dev/null
 [ -s "$W/captures/smoke.png" ] && ok "Playwright + Chromium capturan ${SMOKE_URL:-https://example.com}"
