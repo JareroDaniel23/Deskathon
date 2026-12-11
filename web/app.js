@@ -37,7 +37,24 @@
 
   // ---------- formulario: un solo paso que reconoce tu producto ----------
   const setView = (view) => { document.body.dataset.view = view; };
-  function go(n) { step = n; document.body.dataset.step = n; setRail(n); }
+  function go(n) {
+    step = n; document.body.dataset.step = n; setRail(n);
+    $$('.step').forEach((f) => { f.hidden = +f.dataset.step !== n; });
+    const field = n === 1 ? $('#repo') : n === 2 ? $('input[name="format"]:checked') : null;
+    if (field) setTimeout(() => field.focus({preventScroll: true}), 60);
+  }
+  $('#form').addEventListener('click', (e) => {
+    if (e.target.closest('[data-next]')) next();
+    if (e.target.closest('[data-back]')) go(step - 1);
+  });
+  $('#form').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && step < 3) { e.preventDefault(); next(); }
+  });
+  function next() {
+    clearErrors();
+    if (step === 1 && !$('#repo').value.trim()) return fieldError('repo_url', 'Pega el link de tu repo de GitHub para seguir.');
+    go(step + 1);
+  }
   $('[data-example]').addEventListener('click', () => {
     $('#repo').value = 'github.com/JustCarlos30/ya-cayo';
     $('#landing').value = 'd2etpf7qe6whnq.cloudfront.net';
@@ -99,7 +116,7 @@
     codigo: 'Tu código real se transforma en tu interfaz, pantalla por pantalla.',
     publico: 'De tu primer commit al lanzamiento, con los datos de tu repo.',
   };
-  $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => { $('#formatHelp').textContent = FORMAT_CAPTION[r.value]; }));
+  $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => { $('#caption').textContent = FORMAT_CAPTION[r.value]; }));
 
   // ---------- capturas ----------
   const drop = $('#drop'), fileInput = $('#images');
@@ -128,6 +145,7 @@
   function fieldError(field, msg) {
     const el = field && $(`.err[data-for="${field}"]`);
     if (!el) { $('#formMsg').textContent = msg; return; }
+    if (field === 'repo_url' || field === 'landing_url') go(1);
     if (field === 'landing_url') $('#pageEdit').hidden = false;
     el.textContent = msg;
     el.previousElementSibling?.querySelector('input')?.focus();

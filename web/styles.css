@@ -218,18 +218,20 @@ body[data-view="done"] .rail li::before { background: var(--accent); border-colo
 .p-swatch { width: 14px; height: 14px; border-radius: 50%; margin-top: 6px; box-shadow: 0 0 0 3px var(--surface-2), 0 0 0 4px var(--border); }
 .page-edit { margin-top: 8px; }
 
-/* Formatos: un control segmentado y una línea que explica la opción elegida. */
-.formats { margin: 28px 0 0; padding: 0; border: 0; }
-.formats legend { padding: 0; }
-.seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--surface); border-radius: 14px; }
-.seg label { position: relative; cursor: pointer; }
-.seg input { position: absolute; opacity: 0; }
-.seg span { display: block; text-align: center; padding: 10px 6px; border-radius: 10px; color: var(--muted); font-weight: 500; font-size: .92rem; transition: background .15s, color .15s; }
-.seg label:hover span { color: var(--text); }
-.seg input:checked + span { background: var(--text); color: var(--bg); }
-.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.seg-help { margin: 10px 0 0; color: var(--muted); font-size: .92rem; min-height: 1.4em; }
-@media (max-width: 520px) { .seg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Formatos: una lista, una opción por renglón. */
+.choices { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.choices label { position: relative; cursor: pointer; }
+.choices input { position: absolute; opacity: 0; }
+.choices span { display: grid; gap: 2px; padding: 14px 16px 14px 48px; border: 1px solid var(--border); border-radius: 14px; transition: border-color .15s; }
+.choices span::before { content: ''; position: absolute; left: 16px; top: 17px; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--faint); }
+.choices label:hover span { border-color: var(--faint); }
+.choices input:checked + span { border-color: var(--text); }
+.choices input:checked + span::before { border: 5px solid var(--accent); }
+.choices input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.choices strong { font-weight: 600; }
+.choices small { color: var(--muted); font-size: .9rem; }
+.step .label { display: block; margin-top: 4px; }
+.step .drop { margin-top: 0; }
 
 /* Lo opcional: dos enlaces que se abren en su lugar. */
 .extras-pills { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 20px 0 4px; }

@@ -12,6 +12,8 @@
   <a class="logo" href="./"><span class="dot" aria-hidden="true"></span>Deskathon Studio</a>
   <ol class="rail" id="rail" aria-label="Pasos">
     <li data-step="1"><span>Tu producto</span></li>
+    <li data-step="2"><span>La historia</span></li>
+    <li data-step="3"><span>Detalles</span></li>
     <li data-step="5"><span>Tu guion</span></li>
     <li data-step="6"><span>Tu video</span></li>
   </ol>
@@ -48,39 +50,39 @@
           </label>
           <small class="err" data-for="landing_url"></small>
         </div>
+        <div class="nav"><button class="cta" type="button" data-next>Siguiente</button></div>
+      </div>
 
-        <fieldset class="formats" id="formats">
-          <legend class="label">¿Qué historia contamos?</legend>
-          <div class="seg">
-            <label><input type="radio" name="format" value="auto" checked><span>Automático</span></label>
-            <label><input type="radio" name="format" value="dia"><span>Un día</span></label>
-            <label><input type="radio" name="format" value="codigo"><span>Del código</span></label>
-            <label><input type="radio" name="format" value="publico"><span>Hecho en público</span></label>
-          </div>
-          <p class="seg-help" id="formatHelp">El director lee tu repo y elige la mejor de las tres historias.</p>
+      <div class="step" data-step="2" hidden>
+        <h1>¿Qué historia contamos?</h1>
+        <p class="lead">Cada formato cuenta tu producto de una forma distinta, siempre con tus datos reales.</p>
+        <fieldset class="choices" id="formats">
+          <legend class="sr-only">Formato del video</legend>
+          <label><input type="radio" name="format" value="auto" checked><span><strong>Que decida el director</strong><small>Lee tu repo y elige la mejor de las tres.</small></span></label>
+          <label><input type="radio" name="format" value="dia"><span><strong>Un día con tu producto</strong><small>Una persona con un problema real; tu producto le cambia el día.</small></span></label>
+          <label><input type="radio" name="format" value="codigo"><span><strong>Del código al producto</strong><small>Tu código real se transforma en tu interfaz.</small></span></label>
+          <label><input type="radio" name="format" value="publico"><span><strong>Hecho en público</strong><small>De tu primer commit al lanzamiento, con los datos de tu repo.</small></span></label>
         </fieldset>
+        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" type="button" data-next>Siguiente</button></div>
+      </div>
 
-        <div class="extras-pills">
-          <details class="pill" id="ideaPill">
-            <summary>Qué debe sentirse</summary>
-            <textarea id="prompt" name="prompt" rows="2" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie."></textarea>
-            <div class="chips" data-target="prompt">
-              <button type="button">Alivio: ya no persigues pagos</button>
-              <button type="button">Energía de lanzamiento</button>
-              <button type="button">Serio y confiable</button>
-            </div>
-          </details>
-          <details class="pill" id="shotsPill">
-            <summary>Capturas <span id="shotsCount"></span></summary>
-            <div class="drop" id="drop">
-              <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Capturas de tu producto">
-              <p><b>Arrástralas aquí o haz clic</b>Hasta 6. El equipo las usa como referencia.</p>
-            </div>
-            <div class="thumbs" id="thumbs"></div>
-          </details>
+      <div class="step" data-step="3" hidden>
+        <h1>¿Algo más que debamos saber?</h1>
+        <p class="lead">Es opcional. Si lo dejas vacío, el director decide.</p>
+        <label class="label" for="prompt">Qué debe sentir quien lo vea</label>
+        <textarea id="prompt" name="prompt" rows="2" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie."></textarea>
+        <div class="chips" data-target="prompt">
+          <button type="button">Alivio: ya no persigues pagos</button>
+          <button type="button">Energía de lanzamiento</button>
+          <button type="button">Serio y confiable</button>
         </div>
-
-        <div class="nav"><button class="cta" id="submit" type="submit">Crear mi video</button></div>
+        <p class="label">Capturas de tu producto <span id="shotsCount"></span></p>
+        <div class="drop" id="drop">
+          <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Capturas de tu producto">
+          <p><b>Arrástralas aquí o haz clic</b>Hasta 6. El equipo las usa como referencia.</p>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" id="submit" type="submit">Crear mi video</button></div>
         <p class="hint">Primero te mostramos el guion, en unos 2 minutos. Lo animamos cuando lo apruebes.</p>
         <p class="form-msg" id="formMsg" role="alert"></p>
       </div>
