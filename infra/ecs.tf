@@ -39,6 +39,8 @@ resource "aws_ecs_task_definition" "studio" {
       JOBS_DIR       = "/data/jobs"
       OUTPUTS_BUCKET = aws_s3_bucket.outputs.bucket
       MAX_BUDGET_USD = tostring(var.max_budget_usd)
+      # La web llega por CloudFront pero el servidor ve el Host del balanceador: se permite su origen explícitamente.
+      CORS_ORIGINS   = "https://${aws_cloudfront_distribution.studio.domain_name}"
     }) : { name = k, value = v }]
     secrets = local.secrets
     healthCheck = {
