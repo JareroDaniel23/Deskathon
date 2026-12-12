@@ -44,6 +44,7 @@ const BASH_STEPS: [RegExp, string][] = [
   [/brand\.mjs/, 'Toma tus colores, fuentes y botones'],
   [/new\.mjs/, 'Prepara el proyecto del video'],
   [/check\.mjs/, 'Revisa las reglas del video'],
+  [/parts\.mjs/, 'Reparte las escenas entre los animadores'],
   [/review\.mjs/, 'Arma la hoja de cuadros para revisar'],
   [/remotion (still|render)/, 'Renderiza una prueba'],
   [/ffprobe/, 'Comprueba duración y tamaño'],
@@ -59,7 +60,8 @@ const READ_STEPS: [RegExp, string][] = [
   [/facts\.json$/, 'Repasa los hechos de tu producto'],
   [/brand\.json$/, 'Repasa tu identidad visual'],
   [/script\.md$|story\.json$/, 'Repasa la historia'],
-  [/Film\.tsx$/, 'Repasa la animación'],
+  [/Film\.tsx$|parts\/Part\d+\.tsx$/, 'Repasa la animación'],
+  [/look\.ts$/, 'Repasa los colores y las fuentes'],
   [/SKILL\.md$|references\//, 'Consulta la guía del estudio'],
   [/examples\//, 'Estudia un video de ejemplo'],
   [/kit\//, 'Revisa las piezas de animación'],
@@ -67,7 +69,8 @@ const READ_STEPS: [RegExp, string][] = [
 const WRITE_STEPS: [RegExp, string][] = [
   [/script\.md$/, 'Escribe el guion'],
   [/story\.json$/, 'Ordena las escenas'],
-  [/Film\.tsx$/, 'Escribe la animación'],
+  [/Film\.tsx$|parts\/Part\d+\.tsx$/, 'Escribe la animación'],
+  [/look\.ts$/, 'Fija los colores y las fuentes'],
   [/\.json$/, 'Guarda notas del proyecto'],
 ];
 const pick = (rules: [RegExp, string][], v: string, fallback: string) => rules.find(([re]) => re.test(v))?.[1] ?? fallback;
@@ -77,7 +80,7 @@ const describe = (name: string, input: any): string => {
     case 'Bash': return pick(BASH_STEPS, String(input?.command ?? ''), 'Trabaja en el proyecto');
     case 'Read': return pick(READ_STEPS, file, 'Lee un archivo del proyecto');
     case 'Write': return pick(WRITE_STEPS, file, 'Guarda su trabajo');
-    case 'Edit': case 'MultiEdit': return /Film\.tsx$/.test(file) ? 'Ajusta la animación' : pick(WRITE_STEPS, file, 'Corrige su trabajo');
+    case 'Edit': case 'MultiEdit': return /Film\.tsx$|parts\/Part\d+\.tsx$/.test(file) ? 'Ajusta la animación' : pick(WRITE_STEPS, file, 'Corrige su trabajo');
     case 'Glob': case 'Grep': return 'Busca en el proyecto';
     case 'Skill': return 'Consulta la guía del estudio';
     default: return 'Trabaja en el proyecto';
@@ -105,7 +108,7 @@ const FILE_WORDS: [RegExp, string][] = [
   [/\bproduct\.md\b/gi, 'el resumen del producto'], [/\blanding\.md\b/gi, 'las notas de la página'],
   [/\bscript\.md\b/gi, 'el guion'], [/\bstory\.json\b/gi, 'el guion'], [/\bFilm\.tsx\b/gi, 'la animación'],
   [/\bSound\.tsx\b/gi, 'el sonido'], [/\bMaster\.tsx\b/gi, 'el video'], [/\bvo\.(json|mp3)\b/gi, 'la voz'],
-  [/\b(check|review|facts|brand|capture|new|sfx)\.mjs\b/gi, 'la herramienta del estudio'], [/\bsheet\.png\b/gi, 'la hoja de cuadros'],
+  [/\bPart\d+\.tsx\b/g, 'su tramo de la animación'], [/\blook\.ts\b/g, 'los colores compartidos'], [/\b(check|review|facts|brand|capture|new|sfx|parts)\.mjs\b/gi, 'la herramienta del estudio'], [/\bsheet\.png\b/gi, 'la hoja de cuadros'],
   [/\b(scale|pitch|saas|energy|motion|camera|audio)\.tsx?\b/gi, 'las piezas del estudio'],
 ];
 // Frases que hablan de la maquinaria y no del video: se omiten completas.

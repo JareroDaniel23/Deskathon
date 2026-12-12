@@ -56,7 +56,7 @@ const BAN = [
 for (const [f, code] of src) {
   for (const [re, why] of BAN) if (re.test(code)) errors.push(`${f}: ${why}.`);
   for (const m of code.matchAll(/fontSize\s*:\s*(\d+)/g)) if (Number(m[1]) < 40) warns.push(`${f}: fontSize ${m[1]} < 40 px (no se lee en un teléfono).`);
-  if (/Film\.tsx$/.test(f)) {
+  if (/Film\.tsx$/.test(f) || /^parts[\\/]/.test(f)) {
     const SCALE = [560, 200, 150, 120, 88, 56, 44, 40];
     const off = [...new Set([...code.matchAll(/(?:fontSize\s*:\s*|size=\{)(\d+)/g)].map((m) => Number(m[1])).filter((n) => n < 300 && !SCALE.includes(n)))];
     if (off.length) warns.push(`${f}: tamaños de texto fuera de la escala (${off.slice(0, 8).join(", ")}): usa los roles de kit/scale.ts (type('title'), <Say role>).`);
@@ -68,7 +68,7 @@ for (const [f, code] of src) {
 }
 
 // 4. Pitch, no plantilla: planos con entradas distintas (<Shot enter>), al menos un morph.
-const film = src.find(([f]) => /Film\.tsx$/.test(f))?.[1] ?? "";
+const film = [...src.filter(([f]) => /Film\.tsx$/.test(f)), ...src.filter(([f]) => /^parts[\\/]/.test(f)).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))].map(([, c]) => c).join("\n");
 if (film) {
   const shotsInFilm = [...film.matchAll(/<Shot\b([^>]*)>/g)].map((m) => (m[1].match(/enter="(\w+)"/) ?? [, "cut"])[1]);
   if (!shotsInFilm.length && !/<World\b/.test(film)) warns.push("Film.tsx no usa <Shot> (src/pitch.tsx) ni <World>: parece una plantilla de láminas. Ver SKILL.md ④.");
