@@ -44,6 +44,7 @@ const BASH_STEPS: [RegExp, string][] = [
   [/brand\.mjs/, 'Toma tus colores, fuentes y botones'],
   [/new\.mjs/, 'Prepara el proyecto del video'],
   [/check\.mjs/, 'Revisa las reglas del video'],
+  [/parts\.mjs/, 'Reparte las escenas entre los animadores'],
   [/review\.mjs/, 'Arma la hoja de cuadros para revisar'],
   [/remotion (still|render)/, 'Renderiza una prueba'],
   [/ffprobe/, 'Comprueba duración y tamaño'],
@@ -59,7 +60,8 @@ const READ_STEPS: [RegExp, string][] = [
   [/facts\.json$/, 'Repasa los hechos de tu producto'],
   [/brand\.json$/, 'Repasa tu identidad visual'],
   [/script\.md$|story\.json$/, 'Repasa la historia'],
-  [/Film\.tsx$/, 'Repasa la animación'],
+  [/Film\.tsx$|parts\/Part\d+\.tsx$/, 'Repasa la animación'],
+  [/look\.ts$/, 'Repasa los colores y las fuentes'],
   [/SKILL\.md$|references\//, 'Consulta la guía del estudio'],
   [/examples\//, 'Estudia un video de ejemplo'],
   [/kit\//, 'Revisa las piezas de animación'],
@@ -67,7 +69,8 @@ const READ_STEPS: [RegExp, string][] = [
 const WRITE_STEPS: [RegExp, string][] = [
   [/script\.md$/, 'Escribe el guion'],
   [/story\.json$/, 'Ordena las escenas'],
-  [/Film\.tsx$/, 'Escribe la animación'],
+  [/Film\.tsx$|parts\/Part\d+\.tsx$/, 'Escribe la animación'],
+  [/look\.ts$/, 'Fija los colores y las fuentes'],
   [/\.json$/, 'Guarda notas del proyecto'],
 ];
 const pick = (rules: [RegExp, string][], v: string, fallback: string) => rules.find(([re]) => re.test(v))?.[1] ?? fallback;
@@ -77,7 +80,7 @@ const describe = (name: string, input: any): string => {
     case 'Bash': return pick(BASH_STEPS, String(input?.command ?? ''), 'Trabaja en el proyecto');
     case 'Read': return pick(READ_STEPS, file, 'Lee un archivo del proyecto');
     case 'Write': return pick(WRITE_STEPS, file, 'Guarda su trabajo');
-    case 'Edit': case 'MultiEdit': return /Film\.tsx$/.test(file) ? 'Ajusta la animación' : pick(WRITE_STEPS, file, 'Corrige su trabajo');
+    case 'Edit': case 'MultiEdit': return /Film\.tsx$|parts\/Part\d+\.tsx$/.test(file) ? 'Ajusta la animación' : pick(WRITE_STEPS, file, 'Corrige su trabajo');
     case 'Glob': case 'Grep': return 'Busca en el proyecto';
     case 'Skill': return 'Consulta la guía del estudio';
     default: return 'Trabaja en el proyecto';
@@ -96,10 +99,53 @@ const cleanReport = (t: string) => {
 };
 const firstLine = (s: string, n = 160) => s.replace(/\s+/g, ' ').trim().slice(0, n);
 
+// ---------- Lo que sale a la web ----------
+// Los agentes escriben para el director; el usuario solo ve qué se hizo. Aquí se quita todo lo interno:
+// llaves, variables, rutas, comandos, nombres de archivos del estudio y avisos técnicos (permisos, errores de proceso).
+const SECRETS = /(sk-ant-[\w-]+|sk_[a-f0-9]{20,}|gh[pousr]_\w{10,}|github_pat_\w+|xox[bap]-[\w-]+|AKIA[0-9A-Z]{16}|eyJ[\w-]{10,}\.[\w-]+\.[\w-]+|\b[A-Z][A-Z0-9]*_(?:KEY|TOKEN|SECRET|PASSWORD|CODES?|URI|ARN)\b(?:\s*=\s*\S+)?|\b\d{12}\b|arn:aws:\S+)/g;
+const FILE_WORDS: [RegExp, string][] = [
+  [/\bfacts\.json\b/gi, 'los hechos del producto'], [/\bbrand\.json\b/gi, 'la identidad visual'],
+  [/\bproduct\.md\b/gi, 'el resumen del producto'], [/\blanding\.md\b/gi, 'las notas de la página'],
+  [/\bscript\.md\b/gi, 'el guion'], [/\bstory\.json\b/gi, 'el guion'], [/\bFilm\.tsx\b/gi, 'la animación'],
+  [/\bSound\.tsx\b/gi, 'el sonido'], [/\bMaster\.tsx\b/gi, 'el video'], [/\bvo\.(json|mp3)\b/gi, 'la voz'],
+  [/\bPart\d+\.tsx\b/g, 'su tramo de la animación'], [/\blook\.ts\b/g, 'los colores compartidos'], [/\b(check|review|facts|brand|capture|new|sfx|parts)\.mjs\b/gi, 'la herramienta del estudio'], [/\bsheet\.png\b/gi, 'la hoja de cuadros'],
+  [/\b(scale|pitch|saas|energy|motion|camera|audio)\.tsx?\b/gi, 'las piezas del estudio'],
+];
+// Frases que hablan de la maquinaria y no del video: se omiten completas.
+const INTERNAL = /(permission|permiso|denied|denegad|not allowed|no (?:tengo|tuve|tiene) (?:acceso|permiso)|requires approval|settings\.json|sandbox|tool[_ ]use|tool[_ ]result|stderr|stdout|exit code|c[oó]digo de salida|stack ?trace|traceback|ENOENT|EACCES|EPERM|ETIMEDOUT|ECONNRE|\bnpx\b|\bnpm (?:run|ci|install)\b|elevenlabs|api[ _-]?key|credencial|credential|variables? de entorno|subagent|system-reminder|harness|remotion|playwright|chromium|ffmpeg|ffprobe|(?:^|\s)--[a-z][\w-]+|\$\{|<\/?[a-z_]+>)/i;
+/** Deja un texto de agente apto para el usuario: sin secretos, rutas, comandos ni jerga interna. */
+export const publicText = (raw: string, max = 320): string => {
+  let s = String(raw ?? '').replace(SECRETS, '').replace(/```[\s\S]*?```/g, ' ').replace(/`([^`]*)`/g, '$1');
+  for (const [re, word] of FILE_WORDS) s = s.replace(re, word);
+  // URLs: se conserva solo el dominio y la ruta, sin parámetros. Rutas de archivos: fuera.
+  s = s.replace(/https?:\/\/[^\s)]+/g, (u) => { try { const x = new URL(u); return x.hostname + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : ''); } catch { return ''; } });
+  s = s.replace(/(?:~|\.{1,2})?\/(?:[\w.@+-]+\/)+[\w.@+-]*/g, '').replace(/\b[a-z_][\w-]*\.(?:mjs|cjs|tsx?|jsx|json|sh|log|jsonl|ya?ml|toml|lock)\b/g, '');
+  const keep = s.split(/(?<=[.!?…])\s+|\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length > 2 && !INTERNAL.test(x));
+  return keep.join(' ').replace(/\s+([.,;:])/g, '$1').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, max);
+};
+/** Los errores se registran completos para nosotros (CloudWatch) y al usuario le llega una frase clara. */
+const PUBLIC_ERRORS: [RegExp, string][] = [
+  [/budget/i, 'Este video llegó a su tope de trabajo. Intenta con un pedido más corto.'],
+  [/max_turns/i, 'El equipo necesitó más pasos de los previstos y se detuvo. Inténtalo de nuevo.'],
+  [/overloaded|rate.?limit|529|429/i, 'El estudio está muy ocupado en este momento. Inténtalo en unos minutos.'],
+];
+const publicError = (code: string, detail: string) => PUBLIC_ERRORS.find(([re]) => re.test(code) || re.test(detail))?.[1] ?? 'El equipo no pudo terminar esta parte. Inténtalo de nuevo.';
+const DENIED = /(permission|not allowed|denied|requires approval|was blocked|haven't granted|no est[aá] permitid)/i;
+
 export class Runner {
   private proc: ChildProcess | null = null;
   private t0 = 0;
   private toolOwner = new Map<string, string>(); // tool_use_id → agent tool_use_id (o 'main')
+  private toolCall = new Map<string, {name: string; input: string}>(); // para diagnosticar lo que falló
+  private issues: {agent: string; tool: string; input: string; reason: string; denied: boolean}[] = [];
+
+  /** Diagnóstico interno (nunca va a la web): qué herramienta falló, de qué agente y por qué. */
+  private issue(agent: string, toolUseId: string, reason: string) {
+    const call = this.toolCall.get(toolUseId);
+    const it = {agent, tool: call?.name ?? '?', input: (call?.input ?? '').slice(0, 300), reason: firstLine(reason, 300), denied: DENIED.test(reason)};
+    if (this.issues.length < 60) this.issues.push(it);
+    console.warn(JSON.stringify({diag: it.denied ? 'permiso_negado' : 'herramienta_fallo', job: this.job.id, ...it}));
+  }
 
   private job: Job;
   private cfg: RunConfig;
@@ -185,21 +231,22 @@ export class Runner {
         if (b.type === 'tool_use' && b.name === 'Agent') {
           const type = (b.input?.subagent_type ?? 'general') as AgentId;
           const ui = AGENT_UI[type];
-          const node: AgentNode = {id: b.id, type, label: ui?.label ?? type, stage: ui?.stage ?? 'research', task: b.input?.description ?? '', status: 'running', started_ms: Date.now() - this.t0, ms: null, msg: null, tools: [], summary: null};
+          const node: AgentNode = {id: b.id, type, label: ui?.label ?? type, stage: ui?.stage ?? 'research', task: publicText(String(b.input?.description ?? ''), 120), status: 'running', started_ms: Date.now() - this.t0, ms: null, msg: null, tools: [], summary: null};
           s.agents.push(node);
           this.log(node.stage, `${node.label}: ${node.task}`, type);
         } else if (b.type === 'tool_use') {
           this.toolOwner.set(b.id, owner?.id ?? 'main');
+          this.toolCall.set(b.id, {name: b.name, input: String(b.input?.command ?? b.input?.file_path ?? b.input?.pattern ?? b.input?.skill ?? '')});
           if (owner) {
             const t: ToolNode = {id: b.id, name: b.name, title: describe(b.name, b.input), status: 'running'};
             owner.tools.push(t);
             if (owner.tools.length > 12) owner.tools.splice(0, owner.tools.length - 12);
           }
         } else if (b.type === 'text' && b.text?.trim()) {
-          const clean = cleanReport(b.text);
+          const clean = publicText(cleanReport(b.text), 220);
           if (!clean) continue;
           if (owner) owner.msg = firstLine(clean);
-          else this.log('main', firstLine(clean, 220));
+          else this.log('main', clean);
         }
       }
     }
@@ -218,6 +265,10 @@ export class Runner {
           const owner = ownerId && ownerId !== 'main' ? this.agentByTool(ownerId) : undefined;
           const t = owner?.tools.find((x) => x.id === b.tool_use_id);
           if (t) t.status = b.is_error ? 'error' : 'done';
+          if (b.is_error) {
+            const why = Array.isArray(b.content) ? b.content.map((c: any) => c.text ?? '').join(' ') : String(b.content ?? '');
+            this.issue(owner?.type ?? 'director', b.tool_use_id, why);
+          }
         }
       }
     }
@@ -237,7 +288,16 @@ export class Runner {
       this.job.usage.spent += e.total_cost_usd ?? 0;
       s.metrics.tokens_in = (e.usage?.input_tokens ?? 0) + (e.usage?.cache_read_input_tokens ?? 0) + (e.usage?.cache_creation_input_tokens ?? 0);
       s.metrics.tokens_out = e.usage?.output_tokens ?? 0;
-      if (e.is_error) s.error = {code: e.api_error ?? e.subtype ?? 'agent_error', message: String(e.result ?? 'El agente no terminó')};
+      for (const d of e.permission_denials ?? []) {
+        const it = {agent: 'director', tool: String(d.tool_name ?? '?'), input: firstLine(JSON.stringify(d.tool_input ?? {}), 300), reason: 'permission_denials', denied: true};
+        if (this.issues.length < 60) this.issues.push(it);
+        console.warn(JSON.stringify({diag: 'permiso_negado', job: this.job.id, ...it}));
+      }
+      if (e.is_error) {
+        const code = String(e.api_error ?? e.subtype ?? 'agent_error');
+        console.error(JSON.stringify({diag: 'corrida_fallo', job: this.job.id, code, detail: firstLine(String(e.result ?? ''), 600)}));
+        s.error = {code, message: publicError(code, String(e.result ?? ''))};
+      }
     }
 
     this.derive();
@@ -249,13 +309,22 @@ export class Runner {
     agent.status = ok ? 'done' : 'error';
     agent.ms = Date.now() - this.t0 - agent.started_ms;
     for (const t of agent.tools) if (t.status === 'running') t.status = ok ? 'done' : 'error';
-    const full = cleanReport(text);
-    const k = full.search(/^\s*TARJETA\s*$/m);
-    const report = k >= 0 ? full.slice(0, k).trim() : full;
-    if (k >= 0) agent.card = full.slice(k).split('\n').map((l) => l.trim()).filter((l) => /^[✔✖✓✗]/.test(l)).map((l) => ({ok: /^[✔✓]/.test(l), text: l.slice(1).trim()})).slice(0, 8);
-    agent.summary = firstLine(report, 320) || agent.msg;
-    this.log(agent.stage, `${agent.label} terminó${report ? ': ' + firstLine(report, 180) : ''}`, agent.type);
-    if (agent.type === 'guion' && report) this.job.snapshot.artifacts.idea = firstLine(report, 320);
+    // La tarjeta se busca en el texto completo (cleanReport se queda solo con el primer párrafo).
+    const k = text.search(/^[\s*#>]*TARJETA[\s*:]*$/m);
+    const full = k >= 0 ? text.slice(k) : '';
+    const report = cleanReport(k >= 0 ? text.slice(0, k) : text);
+    // La tarjeta conserva el punto (antes de «—»); la razón técnica de un ✖ se registra para nosotros, no se muestra.
+    if (k >= 0) agent.card = full.split('\n').map((l) => l.trim().replace(/^[-*]\s*/, '')).filter((l) => /^[✔✖✓✗]/.test(l)).map((l) => {
+      const ok = /^[✔✓]/.test(l), [point, ...why] = l.slice(1).trim().split(/\s+[—–-]\s+/);
+      if (!ok) console.warn(JSON.stringify({diag: 'tarjeta_no_cumplida', job: this.job.id, agent: agent.type, punto: point, razon: why.join(' — ').slice(0, 300)}));
+      const reason = ok ? '' : publicText(why.join(' — '), 120);
+      return {ok, text: (publicText(point, 140) || 'Un punto de su lista') + (reason ? ` — ${reason}` : '')};
+    }).slice(0, 8);
+    const pub = publicText(report, 320);
+    agent.summary = pub || 'Terminó su parte.';
+    agent.msg = null;
+    this.log(agent.stage, `${agent.label} terminó${pub ? ': ' + firstLine(pub, 180) : ''}`, agent.type);
+    if (agent.type === 'guion' && pub) this.job.snapshot.artifacts.idea = pub;
     this.collectArtifacts();
   }
 
@@ -331,10 +400,13 @@ export class Runner {
       void addYoutube(this.job, () => this.onChange());
     } else {
       s.status = 'failed';
-      s.error ??= {code: `exit_${code}`, message: firstLine(stderr, 300) || (planning ? 'No se pudo escribir el guion.' : 'No se generó el video')};
+      if (stderr.trim()) console.error(JSON.stringify({diag: 'proceso_fallo', job: this.job.id, code, stderr: firstLine(stderr, 800)}));
+      s.error ??= {code: `exit_${code}`, message: planning ? 'No se pudo escribir el guion. Inténtalo de nuevo.' : 'No se pudo terminar el video. Inténtalo de nuevo.'};
     }
     for (const a of s.agents) if (a.status === 'running') a.status = s.status === 'failed' ? 'error' : 'done';
-    appendFileSync(this.cfg.runsLog, JSON.stringify({job: this.job.id, repo: this.job.input.repo, status: s.status, ...s.metrics, agents: s.agents.map((a) => ({type: a.type, ms: a.ms, status: a.status}))}) + '\n');
+    appendFileSync(this.cfg.runsLog, JSON.stringify({job: this.job.id, repo: this.job.input.repo, status: s.status, ...s.metrics, agents: s.agents.map((a) => ({type: a.type, ms: a.ms, status: a.status})), issues: this.issues}) + '\n');
+    // Resumen de la corrida en los registros del servidor: qué terminó, cuánto costó y qué herramientas fallaron.
+    console.log(JSON.stringify({diag: 'corrida', job: this.job.id, fase: this.mode.kind, status: s.status, costo: s.metrics.cost_usd, seg: Math.round(s.metrics.elapsed_ms / 1000), fallos: this.issues.length, permisos_negados: this.issues.filter((i) => i.denied).length}));
     this.onChange(true);
   }
 }

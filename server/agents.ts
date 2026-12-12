@@ -7,7 +7,7 @@ export type AgentId = 'repo' | 'landing' | 'guion' | 'voz' | 'animador' | 'revis
 
 /** Etiquetas para la web: lenguaje natural, sin jerga (SPEC §2). */
 export const AGENT_UI: Record<AgentId, {label: string; stage: 'research' | 'script' | 'animate' | 'render'}> = {
-  repo: {label: 'Lee tu código', stage: 'research'},
+  repo: {label: 'Entiende tu producto', stage: 'research'},
   landing: {label: 'Explora tu página', stage: 'research'},
   guion: {label: 'Escribe la historia', stage: 'script'},
   voz: {label: 'Escribe la voz', stage: 'script'},

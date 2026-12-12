@@ -1,4 +1,4 @@
-// Deskathon Studio: pasos del creador → /api/jobs → progreso en vivo → guion y voz → video vertical.
+// Pitchar: pasos del creador → /api/jobs → progreso en vivo → guion y voz → video vertical.
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
@@ -17,8 +17,8 @@
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const TEAM = [
-    {type: 'repo', label: 'Lee tu proyecto', idle: 'Extrae la idea principal de tu descripción.'},
-    {type: 'landing', label: 'Explora tu página', idle: 'Toma tus colores, tipografía y botones.'},
+    {type: 'landing', label: 'Explora tu página', idle: 'Lee qué promete y toma tus colores, tipografía y botones.'},
+    {type: 'repo', label: 'Entiende tu producto', idle: 'Saca qué problema resuelve y qué ofrece.'},
     {type: 'guion', label: 'Escribe la historia', idle: 'Arma gancho, desarrollo, giro y cierre.'},
     {type: 'voz', label: 'Escribe la voz', idle: 'Prepara las frases para narrar con ritmo.'},
     {type: 'animador', label: 'Anima las escenas', idle: 'Da movimiento y ritmo visual a tu producto.'},
@@ -69,7 +69,7 @@
   };
 
   // ---------- formulario por pasos ----------
-  const setView = (view) => { document.body.dataset.view = view; };
+  const setView = (view) => { document.body.dataset.view = view; setRail(); };
   function setHome() {
     const home = step === 1 && !product && document.body.dataset.view === 'brief';
     document.body.classList.toggle('home', home);
@@ -187,7 +187,7 @@
   $('#repo').addEventListener('input', () => lookup());
   $('#repo').addEventListener('paste', () => setTimeout(() => { normalizeRepoInput(); lookup(true); }, 0));
   $('#repo').addEventListener('blur', normalizeRepoInput);
-  $('#pagePill').addEventListener('click', () => { $('#pageEdit').hidden = !$('#pageEdit').hidden; if (!$('#pageEdit').hidden) $('#landing').focus(); });
+  $('#pagePill').addEventListener('click', () => { const open = $('#pageEdit').hidden; $('#pageEdit').hidden = !open; $('#pagePill').setAttribute('aria-expanded', String(open)); $('#pagePill').textContent = open ? 'Listo' : 'Cambiar'; if (open) $('#landing').focus(); });
   $('#landing').addEventListener('change', () => lookup(true));
 
   const FORMAT_CAPTION = {
@@ -304,11 +304,11 @@
   };
   function fieldError(field, msg) {
     const el = field && $(`.err[data-for="${field}"]`);
-    if (!el) { $('#formMsg').textContent = `⚠ ${msg}`; return; }
+    if (!el) { $('#formMsg').textContent = msg; return; }
     if ((field === 'repo_url' || field === 'landing_url') && step !== 1) go(1);
     else if ((field === 'invite_code' || field === 'prompt') && step !== 3) go(3);
-    if (field === 'landing_url') $('#pageEdit').hidden = false;
-    el.textContent = `⚠ ${msg}`;
+    if (field === 'landing_url') { $('#pageEdit').hidden = false; $('#pagePill').setAttribute('aria-expanded', 'true'); }
+    el.textContent = msg;
     const input = el.previousElementSibling?.querySelector('input, textarea') || (field === 'prompt' ? $('#prompt') : null);
     if (input) {
       input.setAttribute('aria-invalid', 'true');
@@ -318,13 +318,30 @@
     const announcer = $('#srAnnouncer');
     if (announcer) announcer.textContent = msg;
   }
-  const setBusy = (on) => { $('#submit').disabled = on; $('#submit').textContent = on ? 'Armando tu equipo…' : 'Crear mi video'; };
-  const setRail = (now) => $$('#rail li').forEach((li) => {
-    const k = +li.dataset.step;
-    li.classList.toggle('now', k === now);
-    li.classList.toggle('past', k < now);
-    if (k === now) li.setAttribute('aria-current', 'step');
-    else li.removeAttribute('aria-current');
+  const setBusy = (on) => { $('#submit').disabled = on; $('#submit').classList.toggle('busy', on); $('#submit').setAttribute('aria-busy', String(on)); $('#submit .cta-text').textContent = on ? 'Armando tu equipo…' : 'Crear mi guion'; };
+  const RAIL = {1: 'Tu proyecto', 2: 'La historia', 3: 'Detalles', 5: 'Tu guion', 6: 'Tu video'};
+  let railAt = 1;
+  const setRail = (now = railAt) => {
+    railAt = now;
+    const done = document.body.dataset.view === 'done';
+    const brief = document.body.dataset.view === 'brief';
+    $$('#rail li').forEach((li, i) => {
+      const k = +li.dataset.step;
+      const past = k < now || done;
+      li.classList.toggle('now', k === now && !done);
+      li.classList.toggle('past', past);
+      // Solo se puede volver a pasos anteriores mientras se arma el pedido.
+      li.querySelector('button').disabled = !(brief && k < now);
+      li.querySelector('button').setAttribute('aria-label', `Paso ${i + 1}: ${RAIL[k]}${past ? ', completado' : k === now ? ', actual' : ''}`);
+      if (k === now && !done) li.setAttribute('aria-current', 'step');
+      else li.removeAttribute('aria-current');
+    });
+    const idx = Object.keys(RAIL).map(Number).indexOf(now);
+    $('#railNow').textContent = done ? 'Listo · Tu video' : `Paso ${idx + 1} de 5 · ${RAIL[now]}`;
+  };
+  $('#rail').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-goto]');
+    if (b && !b.disabled) { clearErrors(); go(+b.dataset.goto); }
   });
 
   $('#form').addEventListener('submit', async (e) => {
@@ -401,7 +418,7 @@
     const pct = Math.round((s.progress || 0) * 100);
     $('#bar').style.width = pct + '%';
     $('.meter')?.setAttribute('aria-valuenow', String(pct));
-    $('#phasePill').textContent = s.phase === 'produce' ? 'Fase 2 de 2: produciendo tu video' : 'Fase 1 de 2: creando el guion';
+    $('#phasePill').textContent = s.status === 'failed' ? 'Se detuvo' : s.phase === 'produce' ? 'Fase 2 de 2 · Produciendo tu video' : 'Fase 1 de 2 · Creando el guion';
 
     const running = TEAM.filter((t) => s.agents.some((a) => a.type === t.type && a.status === 'running')).map((t) => t.label);
     $('#statusTitle').textContent =
@@ -411,17 +428,19 @@
 
     $('#timeline').innerHTML = TEAM.map((t) => {
       const runs = s.agents.filter((a) => a.type === t.type);
-      const a = runs[runs.length - 1];
+      const live = runs.filter((x) => x.status === 'running');
+      const a = live[live.length - 1] ?? runs[runs.length - 1];
       const st = a ? a.status : 'pending';
       const current = a?.tools?.filter((x) => x.status === 'running').pop()?.title;
       const text = !a ? t.idle : st === 'done' ? (a.summary || 'Terminó su parte.') : (current || a.msg || 'Empezando…');
       return `<li class="${st}"><span class="node">${st === 'done' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : svg(t.type)}</span>
-        <div><strong>${t.label}${runs.length > 1 ? `<span class="lap">vuelta ${runs.length}</span>` : ''}</strong><span class="now-text">${esc(text)}</span>${st !== 'pending' && a?.card?.length ? `<ul class="card">${a.card.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.ok ? '✔' : '✖'} ${esc(c.text)}</li>`).join('')}</ul>` : ''}</div>
+        <div><strong>${t.label}${live.length > 1 ? `<span class="lap">${live.length} a la vez</span>` : ''}</strong><span class="now-text">${esc(text)}</span>${st !== 'pending' && a?.card?.length ? `<ul class="card">${a.card.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.ok ? '✔' : '✖'} ${esc(c.text)}</li>`).join('')}</ul>` : ''}</div>
         <time>${a?.ms ? fmt(a.ms) : st === 'running' ? fmt(Date.now() - startedAt - (a.started_ms || 0)) : ''}</time></li>`;
     }).join('');
 
     const last = s.log.filter((l) => l.stage === 'main' || !l.agent).pop();
-    $('#director').innerHTML = last ? `<b>Director:</b> ${esc(last.msg)}` : '<b>Director:</b> Leyendo lo que pediste.';
+    $('#director').innerHTML = `<b>Director</b><span>${esc(last ? last.msg : 'Leyendo lo que pediste.')}</span>`;
+    document.body.classList.toggle('failed', s.status === 'failed');
 
     renderPhone(s.artifacts || {});
     if (s.status === 'succeeded' && s.result) { stopUpdates(); showResult(s); if (!s.result.youtube_url) waitExtras(s.job_id || jobId); }
@@ -500,7 +519,11 @@
     syncStory();
     show('story');
     $('#caption').textContent = 'Edita cualquier frase: aquí ves cómo queda la historia.';
-    $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video';
+    setApprove(false);
+  }
+  function setApprove(busy, text = 'Animar mi video') {
+    const b = $('#approve'); b.disabled = busy; b.classList.toggle('busy', busy); b.setAttribute('aria-busy', String(busy));
+    $('#approve .cta-text').textContent = busy ? text : 'Animar mi video';
   }
   const editedScenes = () => $$('#scenes li').map((li) => ({id: li.dataset.id, headline: li.querySelector('input').value.trim(), vo: li.querySelector('textarea').value.trim(), beat: li.dataset.beat}));
   function syncStory() {
@@ -558,11 +581,11 @@
   });
   $('#approve').addEventListener('click', async () => {
     $('#approveErr').textContent = '';
-    $('#approve').disabled = true; $('#approve').textContent = voiceId ? 'Grabando la voz…' : 'Llamando al animador…';
+    setApprove(true, voiceId ? 'Grabando la voz…' : 'Llamando al animador…');
     player.pause();
     const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({scenes: editedScenes(), voice_id: voiceId})}).catch(() => null);
     const body = await res?.json().catch(() => ({}));
-    if (!res?.ok) { $('#approve').disabled = false; $('#approve').textContent = 'Animar mi video'; $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return; }
+    if (!res?.ok) { setApprove(false); $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return; }
     follow(jobId);
   });
 
@@ -608,7 +631,7 @@
     const [title, body] = ALERT[status];
     if (notifyOn) chime();
     if (notifyOn && document.hidden && 'Notification' in window && Notification.permission === 'granted') {
-      const n = new Notification(title, {body, tag: jobId || 'deskathon'});
+      const n = new Notification(title, {body, tag: jobId || 'pitchar'});
       n.onclick = () => { window.focus(); n.close(); };
     }
     if (document.hidden) {
