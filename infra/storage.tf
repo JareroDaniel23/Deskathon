@@ -70,6 +70,12 @@ resource "aws_secretsmanager_secret" "elevenlabs_api_key" {
   recovery_window_in_days = 0
 }
 
+# Códigos de invitación de un solo uso (lista separada por comas). El valor se carga fuera de Terraform.
+resource "aws_secretsmanager_secret" "invite_codes" {
+  name                    = "${var.project}/invite-codes"
+  recovery_window_in_days = 0
+}
+
 resource "aws_cloudwatch_log_group" "studio" {
   name              = "/ecs/${var.project}"
   retention_in_days = 14

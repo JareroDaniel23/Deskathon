@@ -11,6 +11,7 @@ locals {
     [for s in aws_secretsmanager_secret.github_token : { name = "GITHUB_TOKEN", valueFrom = s.arn }],
     [for s in aws_secretsmanager_secret.anthropic_api_key : { name = "ANTHROPIC_API_KEY", valueFrom = s.arn }],
     [for s in aws_secretsmanager_secret.elevenlabs_api_key : { name = "ELEVENLABS_API_KEY", valueFrom = s.arn }],
+    [{ name = "INVITE_CODES", valueFrom = aws_secretsmanager_secret.invite_codes.arn }],
   )
 }
 
