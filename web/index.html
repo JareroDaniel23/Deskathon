@@ -26,6 +26,7 @@
     </ol>
   </nav>
 </header>
+<div class="resume" id="resume" hidden><span id="resumeText"></span> <button type="button" class="ghost" id="resumeBtn">Continuar</button></div>
 
 <main class="stage">
   <!-- Izquierda: pasos del creador, avance en vivo, guion y resultado -->
@@ -124,9 +125,9 @@
         </div>
 
         <div class="field-block">
-          <label class="field-label" for="images">Capturas de tu producto (opcional) <span id="shotsCount"></span></label>
+          <label class="field-label" for="images">Capturas o videos de tu app (opcional) <span id="shotsCount"></span></label>
           <div class="drop" id="drop">
-            <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+            <input id="images" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime" multiple>
             <p><b>Arrástralas aquí o haz clic</b>Hasta 6 imágenes. El equipo las usa como referencia visual.</p>
           </div>
           <div class="thumbs" id="thumbs"></div>
@@ -206,6 +207,7 @@
         <a class="cta" id="download" href="#" download>Descargar video</a>
         <button class="ghost" type="button" id="again">Crear otro</button>
       </div>
+      <p class="extras" id="extras">Preparando la versión para YouTube con subtítulos…</p>
       <form id="revise" class="revise">
         <p class="label">¿Quieres ajustar algo del resultado?</p>
         <div class="chips" data-target="reviseMsg">

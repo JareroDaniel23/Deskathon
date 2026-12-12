@@ -1,8 +1,8 @@
 // Servidor del estudio: contrato de CONTRACTS.md (POST /api/jobs, snapshot por SSE, video con Range)
 // + /api/health, /api/jobs/:id/revise y archivos de vista previa. Sin dependencias.
 import http from 'node:http';
-import {createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync} from 'node:fs';
-import {spawnSync} from 'node:child_process';
+import {createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {spawn, spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {randomBytes} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -20,7 +20,20 @@ const PORT = Number(process.env.PORT ?? 8080);
 const JOBS_DIR = path.resolve(process.env.JOBS_DIR ?? path.join(ROOT, 'jobs'));
 const WEB_DIR = path.join(ROOT, 'web');
 const MOCK = process.env.MOCK === '1';
-const MAX_BODY = 25 * 1024 * 1024; // imágenes en base64
+/** Normaliza un video de la app a H.264 sin audio (máx. 30 s, lado largo 1080) y saca 4 cuadros JPG. */
+function prepareClip(raw: string, dir: string, base: string): Promise<boolean> {
+  const run = (args: string[]) => new Promise<number>((ok) => spawn('ffmpeg', ['-loglevel', 'error', '-y', ...args], {stdio: 'ignore'}).on('close', (c) => ok(c ?? 1)));
+  return (async () => {
+    const mp4 = path.join(dir, `${base}.mp4`);
+    const code = await run(['-i', raw, '-t', '30', '-an', '-vf', "scale='if(gt(iw,ih),min(1080,iw),-2)':'if(gt(iw,ih),-2,min(1080,ih))'", '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
+    rmSync(raw, {force: true});
+    if (code !== 0) return false;
+    await run(['-i', mp4, '-vf', 'thumbnail,fps=1/6', '-frames:v', '4', path.join(dir, `${base}-%d.jpg`)]);
+    return true;
+  })();
+}
+
+const MAX_BODY = 90 * 1024 * 1024; // imágenes y hasta 2 videos de la app en base64
 
 const SECURITY_HEADERS: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -172,12 +185,24 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   const dir = path.join(JOBS_DIR, id);
   mkdirSync(path.join(dir, 'inputs'), {recursive: true});
   const images: string[] = [];
-  for (const [i, img] of (Array.isArray(body.images) ? body.images.slice(0, 6) : []).entries()) {
-    const m = String(img?.data ?? '').match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/);
-    if (!m) continue;
-    const name = `ref-${i + 1}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
-    writeFileSync(path.join(dir, 'inputs', name), Buffer.from(m[2], 'base64'));
-    images.push(name);
+  let clips = 0;
+  for (const [i, img] of (Array.isArray(body.images) ? body.images.slice(0, 8) : []).entries()) {
+    const data = String(img?.data ?? '');
+    const m = data.match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/);
+    if (m) {
+      const name = `ref-${i + 1}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+      writeFileSync(path.join(dir, 'inputs', name), Buffer.from(m[2], 'base64'));
+      images.push(name);
+      continue;
+    }
+    // Videos de la app (grabación de pantalla): se normalizan a MP4 sin audio y se sacan 4 cuadros para que los agentes los vean.
+    const v = data.match(/^data:video\/(mp4|webm|quicktime);base64,(.+)$/);
+    if (v && clips < 2) {
+      clips++;
+      const raw = path.join(dir, 'inputs', `clip-${clips}.src`);
+      writeFileSync(raw, Buffer.from(v[2], 'base64'));
+      if (await prepareClip(raw, path.join(dir, 'inputs'), `clip-${clips}`)) images.push(`clip-${clips}.mp4`);
+    }
   }
   const job: Job = {
     id, dir,
@@ -384,6 +409,14 @@ const server = http.createServer(async (req, res) => {
       if (sub === '/video') {
         if (!job.videoPath || !existsSync(job.videoPath)) return fail(res, 404, 'not_ready', 'El video todavía no está listo.');
         return sendFile(req, res, job.videoPath, 'video/mp4', url.searchParams.get('download') === '1' ? `${job.input.repo.split('/')[1]}-lanzamiento.mp4` : undefined);
+      }
+      if (sub === '/youtube') {
+        if (!job.extras?.youtube || !existsSync(job.extras.youtube)) return fail(res, 404, 'not_ready', 'La versión para YouTube todavía no está lista.');
+        return sendFile(req, res, job.extras.youtube, 'video/mp4', url.searchParams.get('download') === '1' ? `${job.input.repo.split('/')[1]}-youtube.mp4` : undefined);
+      }
+      if (sub === '/subtitulos.srt') {
+        if (!job.extras?.srt || !existsSync(job.extras.srt)) return fail(res, 404, 'not_ready', 'Los subtítulos todavía no están listos.');
+        return sendFile(req, res, job.extras.srt, 'application/x-subrip; charset=utf-8', `${job.input.repo.split('/')[1]}-subtitulos.srt`);
       }
       if (sub.startsWith('/files/')) return serveStatic(req, res, job.dir, sub.slice('/files/'.length));
       return fail(res, 404, 'not_found', 'Ruta no encontrada.');

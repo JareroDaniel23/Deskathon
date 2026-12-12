@@ -276,9 +276,11 @@
   const drop = $('#drop'), fileInput = $('#images');
   const addFiles = async (files) => {
     for (const f of [...files]) {
-      if (images.length >= 6) break;
-      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) continue;
-      if (f.size > 4 * 1024 * 1024) { fieldError(null, `«${f.name}» pesa más de 4 MB.`); continue; }
+      if (images.length >= 8) break;
+      const isVideo = /^video\/(mp4|webm|quicktime)$/.test(f.type);
+      if (!isVideo && !/^image\/(png|jpeg|webp)$/.test(f.type)) continue;
+      if (isVideo && images.filter((x) => x.data.startsWith('data:video')).length >= 2) { fieldError(null, 'Puedes subir hasta 2 videos de tu app.'); continue; }
+      if (isVideo ? f.size > 30 * 1024 * 1024 : f.size > 4 * 1024 * 1024) { fieldError(null, `«${f.name}» pesa más de ${isVideo ? 30 : 4} MB.`); continue; }
       const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(f); });
       images.push({name: f.name, data});
     }
@@ -286,7 +288,7 @@
   };
   const renderThumbs = () => {
     $('#shotsCount').textContent = images.length ? `(${images.length})` : '';
-    $('#thumbs').innerHTML = images.map((img, i) => `<figure><img src="${img.data}" alt="${esc(img.name)}"><button type="button" data-i="${i}" aria-label="Quitar ${esc(img.name)}">×</button></figure>`).join('');
+    $('#thumbs').innerHTML = images.map((img, i) => `<figure>${img.data.startsWith('data:video') ? `<video src="${img.data}" muted playsinline loop autoplay aria-label="${esc(img.name)}"></video>` : `<img src="${img.data}" alt="${esc(img.name)}">`}<button type="button" data-i="${i}" aria-label="Quitar ${esc(img.name)}">×</button></figure>`).join('');
   };
   $('#thumbs').addEventListener('click', (e) => { const i = e.target.dataset?.i; if (i !== undefined) { images.splice(+i, 1); renderThumbs(); } });
   fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
@@ -374,6 +376,7 @@
   }
   function follow(id) {
     jobId = id; lastStatus = null;
+    try { localStorage.setItem('dk-job', id); } catch { /* sin almacenamiento */ }
     history.replaceState(null, '', `#${id}`);
     stopUpdates();
     $('#form').hidden = true; $('#done').hidden = true; $('#script').hidden = true; $('#prod').hidden = false;
@@ -413,7 +416,7 @@
       const current = a?.tools?.filter((x) => x.status === 'running').pop()?.title;
       const text = !a ? t.idle : st === 'done' ? (a.summary || 'Terminó su parte.') : (current || a.msg || 'Empezando…');
       return `<li class="${st}"><span class="node">${st === 'done' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : svg(t.type)}</span>
-        <div><strong>${t.label}${runs.length > 1 ? `<span class="lap">vuelta ${runs.length}</span>` : ''}</strong><span class="now-text">${esc(text)}</span></div>
+        <div><strong>${t.label}${runs.length > 1 ? `<span class="lap">vuelta ${runs.length}</span>` : ''}</strong><span class="now-text">${esc(text)}</span>${st !== 'pending' && a?.card?.length ? `<ul class="card">${a.card.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.ok ? '✔' : '✖'} ${esc(c.text)}</li>`).join('')}</ul>` : ''}</div>
         <time>${a?.ms ? fmt(a.ms) : st === 'running' ? fmt(Date.now() - startedAt - (a.started_ms || 0)) : ''}</time></li>`;
     }).join('');
 
@@ -421,7 +424,7 @@
     $('#director').innerHTML = last ? `<b>Director:</b> ${esc(last.msg)}` : '<b>Director:</b> Leyendo lo que pediste.';
 
     renderPhone(s.artifacts || {});
-    if (s.status === 'succeeded' && s.result) { stopUpdates(); showResult(s); }
+    if (s.status === 'succeeded' && s.result) { stopUpdates(); showResult(s); if (!s.result.youtube_url) waitExtras(s.job_id || jobId); }
     if (s.status === 'failed') { stopUpdates(); stopClock(); }
   }
 
@@ -451,6 +454,15 @@
     return l > 0.6 ? '#09090b' : '#f5f5f2';
   };
 
+  // La versión para YouTube se arma unos segundos después del video vertical.
+  let extrasTimer = 0;
+  function waitExtras(id) {
+    clearInterval(extrasTimer); let tries = 0;
+    extrasTimer = setInterval(async () => {
+      if (++tries > 60 || id !== jobId) return clearInterval(extrasTimer);
+      try { const s = await (await fetch(`/api/jobs/${id}`)).json(); if (s.result?.youtube_url) { clearInterval(extrasTimer); showResult(s); } } catch { /* reintenta */ }
+    }, 3000);
+  }
   function showResult(s) {
     stopClock();
     const v = $('#video');
@@ -458,6 +470,9 @@
     if (v.dataset.src !== src) { v.src = src; v.dataset.src = src; }
     show('final');
     $('#download').href = s.result.download_url;
+    $('#extras').innerHTML = s.result.youtube_url
+      ? `Para YouTube: <a href="${s.result.youtube_url}?download=1" download>video 16:9 con subtítulos</a> · <a href="${s.result.srt_url}" download>subtítulos (.srt)</a>`
+      : 'Preparando la versión para YouTube con subtítulos…';
     $('#resultMeta').textContent = `Vertical ${s.result.width}×${s.result.height}${s.result.duration_s ? `, ${s.result.duration_s} s` : ''}. Tu equipo lo creó en ${fmt(s.metrics.elapsed_ms)}.`;
     $('#prod').hidden = true; $('#done').hidden = false;
     setView('done');
@@ -766,4 +781,18 @@
   go(1);
   const fromHash = location.hash.match(/^#(j_[0-9a-f]+)$/)?.[1];
   if (fromHash) fetch(`/api/jobs/${fromHash}`).then((r) => r.ok && follow(fromHash)).catch(() => {});
+  else {
+    // Sin enlace: si este navegador ya tenía un video, ofrece retomarlo.
+    let saved = null; try { saved = localStorage.getItem('dk-job'); } catch { /* sin almacenamiento */ }
+    if (saved && /^j_[0-9a-f]+$/.test(saved)) fetch(`/api/jobs/${saved}`).then((r) => (r.ok ? r.json() : null)).then((s) => {
+      if (!s) { try { localStorage.removeItem('dk-job'); } catch { /* */ } return; }
+      const name = s.brief?.repo?.split('/')[1] || 'tu proyecto';
+      const text = {running: `Tu video de ${name} se está haciendo.`, queued: `Tu video de ${name} está en fila.`, awaiting_approval: `El guion de ${name} espera tu aprobación.`, succeeded: `Tu video de ${name} está listo.`, failed: `El video de ${name} no se pudo terminar.`}[s.status];
+      if (!text || s.status === 'failed') return;
+      $('#resumeText').textContent = text;
+      $('#resumeBtn').textContent = s.status === 'succeeded' ? 'Verlo' : 'Continuar';
+      $('#resume').hidden = false;
+      $('#resumeBtn').onclick = () => { $('#resume').hidden = true; follow(saved); };
+    }).catch(() => {});
+  }
 })();

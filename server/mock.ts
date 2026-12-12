@@ -1,10 +1,21 @@
 // Modo simulación (MOCK=1): reproduce una corrida completa en ~45 s, sin gastar en el modelo.
 // Sirve para diseñar la web contra datos realistas. Usa como resultado el video de MOCK_VIDEO.
+import {addYoutube} from './extras.ts';
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {AGENT_UI, type AgentId} from './agents.ts';
 import type {Job, AgentNode, RunMode} from './types.ts';
 
+const MOCK_CARDS: Partial<Record<string, {ok: boolean; text: string}[]>> = {
+  repo: [{ok: true, text: 'facts.json trae nombre, frase y capacidades'}, {ok: true, text: 'cada cifra está en facts.json'}],
+  landing: [{ok: true, text: 'la captura se ve completa'}, {ok: true, text: 'paleta sacada del CSS real'}],
+  guion: [{ok: true, text: 'el gancho es un dolor mostrado con interfaz'}, {ok: true, text: 'el producto aparece antes de 10 s'}, {ok: true, text: '16 tomas, 34 s'}],
+  voz: [{ok: true, text: 'abre con un dolor en segunda persona'}, {ok: true, text: 'cada cifra va con su sustantivo'}],
+  animador: [{ok: true, text: '4 piezas de motion-kit y un morph'}, {ok: false, text: 'un plano dura 3.8 s — es el cierre con el logo'}],
+  revisor: [{ok: true, text: 'ningún texto cortado'}, {ok: true, text: 'veredicto: APROBADO'}],
+  sonido: [{ok: true, text: '12 efectos con causa visible'}],
+  render: [{ok: true, text: '1080×1920 con audio'}],
+};
 type Beat = {at: number; agent: AgentId; tools: string[]; msgs: string[]; summary: string; dur: number};
 const BEATS: Beat[] = [
   {at: 1, agent: 'repo', dur: 6, tools: ['Lee el README del repo', 'Lee package.json', 'Escribe facts.json'], msgs: ['Encontré el pitch: tus clientes reservan por WhatsApp y tú solo llegas a cortar'], summary: 'Turno contesta los mensajes de la barbería, ofrece horas libres y aparta la cita en la agenda.'},
@@ -55,7 +66,7 @@ export class MockRunner {
       b.msgs.forEach((m, mi) => at(b.at + ((mi + 1) * b.dur) / (b.msgs.length + 1), () => { s.agents.find((a) => a.id === id)!.msg = m; }));
       at(b.at + b.dur, () => {
         const a = s.agents.find((x) => x.id === id)!;
-        a.status = 'done'; a.ms = b.dur * 1000; a.summary = b.summary;
+        a.status = 'done'; a.ms = b.dur * 1000; a.summary = b.summary; a.card = MOCK_CARDS[b.agent];
         s.log.push({t: b.at + b.dur, stage: ui.stage, agent: b.agent, msg: `${ui.label} terminó: ${b.summary}`});
         if (b.agent === 'landing') { s.artifacts.capture_url = '/mock/captura.jpg'; s.artifacts.palette = [['bg', '#12161f'], ['surface', '#1c2230'], ['text', '#f5f1ea'], ['accent', '#ff7a45'], ['border', '#323b50']].map(([name, value]) => ({name, value})); }
         if (b.agent === 'revisor') s.artifacts.sheet_url = '/mock/hoja.jpg';
@@ -84,7 +95,8 @@ export class MockRunner {
       else if (existsSync(this.video)) {
         this.job.videoPath = this.video;
         s.status = 'succeeded'; s.progress = 1;
-        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 20, width: 1080, height: 1920};
+        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 20, width: 1080, height: 1920, youtube_url: null, srt_url: null};
+        void addYoutube(this.job, () => this.onChange());
       } else {
         s.status = 'failed'; s.error = {code: 'mock_video_missing', message: `No existe MOCK_VIDEO: ${this.video}`};
       }

@@ -1,5 +1,6 @@
 // Runner: lanza `claude -p` (Opus orquesta, 6 subagentes trabajan) y traduce su stream-json al JobSnapshot
 // de CONTRACTS.md, extendido con `agents` (el árbol de subagentes que se ve en la web).
+import {addYoutube} from './extras.ts';
 import {spawn, type ChildProcess} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {existsSync, readdirSync, readFileSync, appendFileSync, statSync} from 'node:fs';
@@ -248,7 +249,10 @@ export class Runner {
     agent.status = ok ? 'done' : 'error';
     agent.ms = Date.now() - this.t0 - agent.started_ms;
     for (const t of agent.tools) if (t.status === 'running') t.status = ok ? 'done' : 'error';
-    const report = cleanReport(text);
+    const full = cleanReport(text);
+    const k = full.search(/^\s*TARJETA\s*$/m);
+    const report = k >= 0 ? full.slice(0, k).trim() : full;
+    if (k >= 0) agent.card = full.slice(k).split('\n').map((l) => l.trim()).filter((l) => /^[✔✖✓✗]/.test(l)).map((l) => ({ok: /^[✔✓]/.test(l), text: l.slice(1).trim()})).slice(0, 8);
     agent.summary = firstLine(report, 320) || agent.msg;
     this.log(agent.stage, `${agent.label} terminó${report ? ': ' + firstLine(report, 180) : ''}`, agent.type);
     if (agent.type === 'guion' && report) this.job.snapshot.artifacts.idea = firstLine(report, 320);
@@ -323,7 +327,8 @@ export class Runner {
       this.job.videoPath = path.join(outDir, mp4);
       s.status = 'succeeded';
       s.progress = 1;
-      s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: null, width: 1080, height: 1920};
+      s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: null, width: 1080, height: 1920, youtube_url: null, srt_url: null};
+      void addYoutube(this.job, () => this.onChange());
     } else {
       s.status = 'failed';
       s.error ??= {code: `exit_${code}`, message: firstLine(stderr, 300) || (planning ? 'No se pudo escribir el guion.' : 'No se generó el video')};

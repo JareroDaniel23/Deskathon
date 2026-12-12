@@ -325,7 +325,7 @@ textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(200, 24
 .drop.over { border-color: var(--accent); background: rgba(200, 241, 53, .07); }
 .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .thumbs figure { position: relative; margin: 0; }
-.thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-strong); display: block; }
+.thumbs img, .thumbs video { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border-strong); display: block; }
 .thumbs button {
   position: absolute;
   top: -8px;
@@ -885,3 +885,12 @@ body.home .wall { display: block; position: relative; width: min(1100px, 94vw); 
   .cta { background: Highlight; color: HighlightText; }
 }
 body[data-view="done"] .rail li::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); content: '✓'; }
+
+/* Tarjeta de verificación de cada agente */
+.timeline .card { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; font-size: .78rem; line-height: 1.35; color: var(--muted); }
+.timeline .card li { display: block; padding: 0; border: 0; background: none; }
+.timeline .card li.no { color: var(--text); }
+.done .extras { margin-top: 14px; color: var(--muted); font-size: .92rem; }
+.done .extras a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.resume { position: fixed; z-index: 40; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 16px; border: 1px solid var(--border-strong, var(--border)); border-radius: 14px; background: var(--surface, #16161a); color: var(--text); font-size: .95rem; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.resume .ghost { padding: 8px 14px; }

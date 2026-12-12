@@ -113,3 +113,9 @@ MP4 con `Range` (`?download=1` lo baja como archivo). `files/` sirve capturas, h
 | `JOBS_PER_HOUR` / `JOBS_PER_DAY` / `MAX_SCRIPT_REWRITES` / `MAX_LANG_CHANGES` / `MAX_REVISIONS` / `JOB_BUDGET_USD` | Límites de uso (3 / 8 / 4 / 2 / 3 / $10) |
 | `MOCK=1` | Simulación completa sin gastar (para trabajar la web) |
 | `PORT`, `JOBS_DIR`, `OUTPUTS_BUCKET` | Servidor y almacenamiento |
+
+## Agregados (v2.1)
+- **Agentes en archivos:** `harness/launch-reel/agents/<id>.md` (frontmatter: modelo, herramientas, skills; cuerpo: plan y `## Tarjeta`). Cada agente termina con `TARJETA` y el servidor la guarda en `agents[].card = [{ok, text}]`.
+- **Videos de la app:** `images[]` acepta también `data:video/(mp4|webm|quicktime)` (máx. 2, 30 MB cada uno). El servidor los normaliza a `inputs/clip-N.mp4` (H.264, sin audio, ≤30 s) y saca cuadros `clip-N-K.jpg`; el animador los usa como primeros planos.
+- **YouTube:** al terminar, `result.youtube_url` (16:9 1920×1080 con subtítulos quemados) y `result.srt_url` (subtítulos). Llegan unos segundos después de `succeeded`; mientras tanto valen `null`.
+- **Retomar:** la web guarda el último `job_id` en `localStorage` (`dk-job`) y ofrece continuarlo al volver.

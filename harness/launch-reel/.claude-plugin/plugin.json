@@ -1,7 +1,7 @@
 {
   "name": "launch-reel",
   "version": "0.3.0",
-  "description": "Video de lanzamiento vertical (pitch de 15–20 s) desde un repo y/o URL: hechos verbatim, marca real desde el CSS, captura con anclas, Motion Graphics en Remotion escritos por el modelo, storytelling y revisión con rúbrica.",
+  "description": "Video de lanzamiento vertical (pitch de 30–40 s) desde un repo y/o URL: hechos verbatim, marca real desde el CSS, captura con anclas, Motion Graphics en Remotion escritos por el modelo, storytelling y revisión con rúbrica.",
   "license": "MIT",
   "keywords": ["video", "remotion", "motion-graphics", "launch", "storytelling"]
 }
