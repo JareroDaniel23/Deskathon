@@ -462,9 +462,10 @@ textarea:focus { border-color: var(--accent-ink); box-shadow: var(--ring); }
 .link:hover { text-decoration-color: currentColor; }
 
 /* ---------- paso 1: proyecto ---------- */
-.repo-row { display: flex; gap: 10px; align-items: stretch; }
-.repo-row .big-input { flex: 1; min-width: 0; }
-.repo-row .cta { min-height: 56px; padding-inline: 24px; border-radius: var(--r); }
+.repo-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: stretch; }
+.repo-row .big-input { grid-area: 1 / 1; }
+.repo-row .cta { grid-area: 1 / 2; min-height: 56px; padding-inline: 24px; border-radius: var(--r); }
+.repo-row .err { grid-area: 2 / 1 / 3 / -1; }
 .repo-block .field-hint { margin: 12px 0 0; }
 .spin {
   width: 18px;
@@ -825,6 +826,24 @@ body.failed .live::before { animation: none; }
   z-index: 9;
   pointer-events: none;
 }
+/* Espera: la marca respira en el centro mientras llega la primera toma. */
+.phone::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  aspect-ratio: 20 / 28;
+  translate: -50% -50%;
+  background: #8f96ff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 28'%3E%3Crect x='1' y='1' width='18' height='26' rx='5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M8 9.6v8.8c0 .8.9 1.3 1.6.9l6.6-4.4a1 1 0 0 0 0-1.8L9.6 8.7C8.9 8.3 8 8.8 8 9.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 28'%3E%3Crect x='1' y='1' width='18' height='26' rx='5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M8 9.6v8.8c0 .8.9 1.3 1.6.9l6.6-4.4a1 1 0 0 0 0-1.8L9.6 8.7C8.9 8.3 8 8.8 8 9.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0;
+  transition: opacity .5s var(--ease);
+  pointer-events: none;
+}
+.phone[data-show="wait"]::before { opacity: .55; animation: wait 2.4s ease-in-out infinite; }
+@keyframes wait { 50% { opacity: .22; scale: .94; } }
 .phone .layer {
   position: absolute;
   inset: 0;
@@ -1021,13 +1040,18 @@ body.home .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 248p
   .stage { padding-bottom: 64px; }
   body.home .stage { padding-top: 32px; }
   body.home .step[data-step="1"] { align-items: stretch; text-align: left; }
-  body.home .step[data-step="1"] h1 { font-size: clamp(2.35rem, 11vw, 3rem); }
+  body.home .step[data-step="1"] h1 { font-size: clamp(2rem, 9.4vw, 3rem); }
   body.home .step[data-step="1"] .lead { margin: 0 0 28px; font-size: 1.0625rem; }
   body.home .step[data-step="1"] .repo-block .field-hint { text-align: left; }
-  .repo-row { flex-direction: column; }
-  .repo-row .cta { width: 100%; }
+  .repo-row { grid-template-columns: minmax(0, 1fr); row-gap: 10px; }
+  .repo-row .big-input { grid-area: auto; }
+  .repo-row .err { grid-area: auto; margin: -2px 0 0; }
+  .repo-row .cta { grid-area: auto; width: 100%; }
   .nav { gap: 10px; }
-  .nav .cta { flex: 1; }
+  .nav .cta, .nav .ghost:not(.back) { flex: 1; }
+  body[data-view="prod"] .phone { width: min(38vw, 160px); border-radius: 26px; }
+  body[data-view="prod"] .phone-island { width: 44px; height: 12px; top: 8px; }
+  body[data-view="script"] .screen { display: none; }
   .scenes li { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .scenes .when { display: flex; align-items: baseline; gap: 10px; padding: 0; }
   .scenes li.edited .when b::after { display: inline; margin: 0 0 0 8px; }
@@ -1047,7 +1071,7 @@ body.home .wall { display: grid; grid-template-columns: repeat(3, minmax(0, 248p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
   .step, .prod, .script, .done, .product, .thumbs figure, .page-edit, .resume, .ok-mark, .err, .phone .layer, .layer.first *, .fprev *, .fprev *::after { animation: none !important; transition: none !important; clip-path: none !important; }
-  .live::before, .timeline li.running .node { animation: none !important; }
+  .live::before, .timeline li.running .node, .phone::before { animation: none !important; }
   .fp-ui, .fp-pub .count, .fp-pub .line, .fp-pub .first { display: none; }
   .fp-pub .today { opacity: 1; }
 }

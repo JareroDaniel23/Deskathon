@@ -423,7 +423,7 @@
     const running = TEAM.filter((t) => s.agents.some((a) => a.type === t.type && a.status === 'running')).map((t) => t.label);
     $('#statusTitle').textContent =
       s.status === 'failed' ? 'No se pudo terminar el video' :
-      running.length ? running.join(' y ') : s.phase === 'plan' ? (s.agents.length ? 'El director arma tu guion' : 'Preparando tu proyecto') : 'El director prepara el siguiente paso';
+      running.length ? running.map((l, i) => (i ? l[0].toLowerCase() + l.slice(1) : l)).join(' y ') : s.phase === 'plan' ? (s.agents.length ? 'El director arma tu guion' : 'Preparando tu proyecto') : 'El director prepara el siguiente paso';
     $('#statusSub').textContent = s.status === 'failed' ? (s.error?.message || 'Algo salió mal.') : s.phase === 'plan' ? 'Tu guion estará listo en unos instantes para que lo apruebes.' : 'Tu video vertical se está animando y renderizando.';
 
     $('#timeline').innerHTML = TEAM.map((t) => {
