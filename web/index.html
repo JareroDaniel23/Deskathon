@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deskathon Studio — Videos de lanzamiento</title>
 <meta name="description" content="Pega el enlace de tu proyecto en GitHub y recibe un video vertical de lanzamiento listo para publicar.">
-<meta name="theme-color" content="#09090b">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0e14" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
+<script>try{var t=localStorage.getItem('dk-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body data-view="brief" data-step="1" class="home">
 <header class="bar">
   <div class="brand-wrap">
     <a class="logo" href="./"><span class="dot" aria-hidden="true"></span><span>Deskathon Studio</span></a>
     <span class="mode-pill" id="modePill" hidden>Modo demostración</span>
+    <button type="button" class="theme-btn" id="themeBtn" aria-label="Cambiar entre modo claro y oscuro"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
   <nav aria-label="Progreso">
     <ol class="rail" id="rail">
