@@ -12,8 +12,8 @@ export const Voice: React.FC<{volume?: number}> = ({volume = 1}) => {
 
 /** Un efecto en el segundo `at` (relativo a donde esté: dentro de un <Shot>, el segundo del plano).
  *  `peak` (ms, de `sfx.mjs`) adelanta el sonido para que su golpe caiga justo en `at`.
- *  Volumen por defecto bajo: el efecto acompaña, la voz manda. */
-export const Sfx: React.FC<{id: string; at: number; peak?: number; volume?: number}> = ({id, at, peak = 0, volume = 0.45}) => {
+ *  Los efectos vienen a -20 LUFS y la voz a -16: debajo de 0.5 casi no se oyen. */
+export const Sfx: React.FC<{id: string; at: number; peak?: number; volume?: number}> = ({id, at, peak = 0, volume = 0.8}) => {
   const {fps} = useVideoConfig();
   const from = Math.max(0, Math.round((at - peak / 1000) * fps));
   return (

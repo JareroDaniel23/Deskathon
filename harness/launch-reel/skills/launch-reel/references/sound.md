@@ -7,7 +7,7 @@ Va **después de que la imagen está aprobada**: el sonido se ajusta a la imagen
 2. **Buscar** por rol: `node <skill>/scripts/sfx.mjs roles`, luego `list <rol> --max-dur 2` (da id, duración, **pico en ms** y forma). Haz varias consultas si un evento pide capas (whoosh + hit).
 3. **Copiar** solo los elegidos: `node <skill>/scripts/sfx.mjs pick <p> <id> <id>…`. Si un golpe se repite, elige otra muestra.
 4. **Sincronía.** `<Sfx id at={impacto} peak={pico_ms} />`: `peak` adelanta el arranque para que el pico caiga en el cuadro del impacto, no al inicio del sonido.
-5. **Mezcla.** La voz manda. Efectos con `volume` 0.25–0.45; 0.2–0.3 si suenan encima de la voz (`src/vo.json` dice cuándo habla). Nada fuerte sobre una palabra clave.
+5. **Mezcla.** Los efectos vienen normalizados a −20 LUFS y la voz a −16: **debajo de 0.5 no se oyen**. Usa `volume` 0.7–1.0 cuando la voz calla y 0.5–0.65 encima de la voz (`src/vo.json` dice cuándo habla). Nada fuerte sobre una palabra clave. Mide el MP4 final (`ffmpeg -i out.mp4 -af ebur128=peak=true -f null -`): si el pico pasa de −1 dB, baja un poco los golpes.
 6. **Cuántos.** Uno por evento con causa, nunca uno en cada corte: 10–16 en un pitch de 30–40 s.
 
 ```tsx

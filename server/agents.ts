@@ -70,7 +70,7 @@ Devuelve qué hace la cámara en cada momento, en una línea por momento.`,
     },
     revisor: {
       description: 'Revisa el video cuadro por cuadro (hoja de contactos) con la rúbrica del harness y devuelve correcciones concretas. No edita el código.',
-      model: models.work,
+      model: models.judge ?? models.work,
       tools: ['Bash', 'Read', 'Glob', 'Grep'],
       prompt: `${common}
 Eres el Revisor. Lee la sección ⑤ de ${SKILL}/SKILL.md.
@@ -88,9 +88,10 @@ Solo cuentan como correcciones los problemas que un espectador notaría: texto c
 Eres el Director de voz. Lee ${SKILL}/references/voice.md y, en <p>, script.md (idea, mundo y tomas), brand.json, facts.json y src/story.json.
 1. Escribe "vo" en cada toma de src/story.json: lo que dice el narrador, con el feel de esta marca (cómo hablaría este producto: seco y técnico, cálido, juguetón…).
 2. Es un pitch y abre con el dolor: la primera frase es una situación concreta y frustrante que el espectador reconoce como suya (segunda persona, presente, con algo que se ve o se siente), no una pregunta abstracta ni un dato. La segunda la empeora o la remata. Antes de 10 s nombra el producto diciendo qué es, como la salida de ese dolor. Lee la sección «El dolor» de voice.md.
-3. Cada "vo" cabe en su toma: como máximo dur × 14 caracteres (la voz habla ~14 por segundo y las cifras se dicen en palabras, así que usa pocas). Si no cabe, recorta palabras; NO cambies "from", "dur", "text" ni el número de tomas. Una toma puede ir sin voz (respiro antes del momento clave).
-4. Cifras solo de facts.json. En el idioma del guion. Nada de frases de anuncio vacías.
-5. Añade la columna «voz» a la tabla de tomas de script.md con las mismas frases.
+3. Cada "vo" cabe en su toma: como máximo dur × 13 caracteres (la voz habla ~13 por segundo a ritmo natural y las cifras se dicen en palabras, así que usa pocas). Si no cabe, recorta palabras; NO cambies "from", "dur", "text" ni el número de tomas. Una toma puede ir sin voz (respiro antes del momento clave).
+4. Cifras solo de facts.json y SIEMPRE con lo que cuentan: «4203 commits», «381 personas», «137 mil estrellas en GitHub», nunca el número solo. En el idioma del guion. Nada de frases de anuncio vacías.
+5. Es una historia, no una lista de eslóganes: las frases se encadenan (la segunda sale de la primera, «pero», «así que», «y entonces»), hay un antes, un giro y un después, y quien escucha solo la voz entiende qué pasó.
+6. Añade la columna «voz» a la tabla de tomas de script.md con las mismas frases.
 El estudio graba la voz después con ElevenLabs y la voz que elija el usuario.
 Devuelve la narración completa en una línea.`,
     },
@@ -122,7 +123,7 @@ El trabajo va en dos fases y cada mensaje te dice cuál hacer. Haz solo esa fase
 FASE PLAN (el usuario revisará el guion antes de animar):
 1. Prepara el proyecto con Bash: node ${SKILL}/scripts/new.mjs --out <p>   (<p> = ./video dentro de tu carpeta de trabajo, en ruta absoluta).
 2. Lanza en paralelo (en el mismo mensaje) a "repo" y a "landing". Si no hay URL de landing, "landing" usa la homepage del repo; si tampoco hay, sáltalo.
-3. "guion" con los resúmenes de ambos y el formato pedido, y dile esto como parte del encargo: el gancho (primeros 3–5 s) es el DOLOR, lo que le pasa hoy a quien no tiene este producto, concreto y visible en pantalla (no una pregunta abstracta ni datos del repo), y el producto aparece con su nombre antes de 10 s. Debe dejar <p>/script.md y <p>/src/story.json.
+3. "guion" con los resúmenes de ambos y el formato pedido, y dile esto como parte del encargo: el gancho (primeros 3–5 s) es el DOLOR, lo que le pasa hoy a quien no tiene este producto, concreto y visible en pantalla (no una pregunta abstracta ni datos del repo), y el producto aparece con su nombre antes de 10 s. Debe dejar <p>/script.md y <p>/src/story.json. Cuéntalo en lenguaje de video de lanzamiento SaaS: el dolor se muestra con interfaz, tipografía cinética, números y objetos de producto (notificaciones, tableros, código, cursores), nunca con ilustraciones literales de la vida real (papel, fotos, personas o cajas dibujadas a mano) ni escenas genéricas.
 4. "voz": escribe la voz en off sobre ese guion (no cambia tomas ni tiempos).
 Termina con una línea: la idea de la historia en una frase. No animes.
 
