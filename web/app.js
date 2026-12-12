@@ -43,9 +43,7 @@
     if (h && h.invite_required === false) {
       inviteRequired = false;
       $('#inviteCode').required = false;
-      $('#inviteBadge').textContent = 'Opcional';
-      $('#inviteBadge').classList.add('opt');
-      $('#inviteHint').textContent = 'En modo de prueba local puedes dejarlo vacío.';
+      $('#inviteGroup').hidden = true;
     }
   }).catch(() => {});
 

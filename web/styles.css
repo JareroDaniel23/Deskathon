@@ -215,7 +215,6 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   border-radius: 999px;
   padding: 2px 8px;
 }
-.badge-req.opt { color: var(--accent); border-color: rgba(200, 241, 53, .28); }
 
 .big-input {
   position: relative;
