@@ -53,6 +53,7 @@
   --r: 14px;
   --r-lg: 16px;
   --gutter: 28px;
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4.5 12.5 5 5L19.5 7' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.75a8.25 8.25 0 1 0 0 16.5 8.25 8.25 0 0 0 0-16.5Zm0 4.5a.9.9 0 0 1 .9.9v3.6a.9.9 0 1 1-1.8 0v-3.6a.9.9 0 0 1 .9-.9Zm0 6.6a1.05 1.05 0 1 1 0 2.1 1.05 1.05 0 0 1 0-2.1Z'/%3E%3C/svg%3E");
 }
 
@@ -623,9 +624,21 @@ body.failed .live::before { animation: none; }
 .timeline .lap { color: var(--accent-ink); font-size: .75rem; font-weight: 600; background: var(--accent-soft); padding: 1px 7px; border-radius: 999px; }
 @keyframes breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent-ink) 14%, transparent); } }
 .timeline .card { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 3px; font-size: .8125rem; line-height: 1.4; color: var(--muted); }
-.timeline .card li { display: block; padding: 0; background: none; }
+.timeline .card li { display: flex; align-items: flex-start; gap: 7px; padding: 0; background: none; }
+.timeline .card li::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  background: currentColor;
+  -webkit-mask: var(--icon-check) center / contain no-repeat;
+  mask: var(--icon-check) center / contain no-repeat;
+}
 .timeline .card li.ok { color: var(--muted); }
+.timeline .card li.ok::before { background: var(--ok); }
 .timeline .card li.no { color: var(--text); }
+.timeline .card li.no::before { background: var(--danger); -webkit-mask-image: var(--icon-alert); mask-image: var(--icon-alert); }
 
 .director {
   margin: 16px 0 0;

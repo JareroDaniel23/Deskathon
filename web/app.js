@@ -434,7 +434,7 @@
       const current = a?.tools?.filter((x) => x.status === 'running').pop()?.title;
       const text = !a ? t.idle : st === 'done' ? (a.summary || 'Terminó su parte.') : (current || a.msg || 'Empezando…');
       return `<li class="${st}"><span class="node">${st === 'done' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : svg(t.type)}</span>
-        <div><strong>${t.label}${live.length > 1 ? `<span class="lap">${live.length} a la vez</span>` : ''}</strong><span class="now-text">${esc(text)}</span>${st !== 'pending' && a?.card?.length ? `<ul class="card">${a.card.map((c) => `<li class="${c.ok ? 'ok' : 'no'}">${c.ok ? '✔' : '✖'} ${esc(c.text)}</li>`).join('')}</ul>` : ''}</div>
+        <div><strong>${t.label}${live.length > 1 ? `<span class="lap">${live.length} a la vez</span>` : ''}</strong><span class="now-text">${esc(text)}</span>${st !== 'pending' && a?.card?.length ? `<ul class="card">${a.card.map((c) => `<li class="${c.ok ? 'ok' : 'no'}"><span class="sr-only">${c.ok ? 'Cumple:' : 'Pendiente:'} </span>${esc(c.text)}</li>`).join('')}</ul>` : ''}</div>
         <time>${a?.ms ? fmt(a.ms) : st === 'running' ? fmt(Date.now() - startedAt - (a.started_ms || 0)) : ''}</time></li>`;
     }).join('');
 
