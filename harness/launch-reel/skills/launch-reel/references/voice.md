@@ -27,3 +27,7 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
 
 ## Etiquetas de emoción (opcionales, máximo 3)
 El modelo v4 entiende indicaciones entre corchetes, en inglés, que actúa pero no lee: `[frustrated]` en el dolor, `[sighs]` antes de rematarlo, `[confident]` al presentar el producto, `[excited]` en el clímax. Úsalas solo donde cambia la emoción; describen cómo se dice, nunca un sonido.
+
+## Cifras y continuidad
+- Cada cifra va con lo que cuenta: «4203 commits», «381 personas lo construyen», «137 mil estrellas en GitHub». Nunca «Cuatro mil doscientos tres. Y trescientas ochenta y una.»: sin el sustantivo no significa nada al oído.
+- Es una historia contada en voz alta, no titulares sueltos: cada frase se conecta con la anterior (pero, así que, y entonces, hoy). Prueba: si solo escuchas la voz, sin imagen, ¿entiendes el antes, el giro y el después?
