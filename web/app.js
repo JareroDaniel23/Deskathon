@@ -778,6 +778,13 @@
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
+  // Tema claro/oscuro: sigue al sistema hasta que la persona elige; la elección se recuerda.
+  $('#themeBtn')?.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('dk-theme', next); } catch { /* sin almacenamiento */ }
+  });
   go(1);
   const fromHash = location.hash.match(/^#(j_[0-9a-f]+)$/)?.[1];
   if (fromHash) fetch(`/api/jobs/${fromHash}`).then((r) => r.ok && follow(fromHash)).catch(() => {});
