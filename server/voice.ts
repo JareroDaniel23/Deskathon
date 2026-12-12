@@ -84,29 +84,64 @@ export async function narrate(p: string, voiceId: string, opts: {fake?: boolean;
   const dir = path.join(p, '.work/vo');
   mkdirSync(dir, {recursive: true});
   mkdirSync(path.join(p, 'public'), {recursive: true});
-  const LEAD = 0.08, GAP = 0.18, TAIL = 1.4; // cada pedazo ya trae su pausa natural; el último plano respira al final
+  const LEAD = 0.08, GAP = 0.18, TAIL = 1.4; // (solo simulación) aire al final de cada frase
   const lang = opts.lang || 'es';
-  // 1. Una sola toma con toda la narración; se corta en las pausas entre tomas.
-  const clips = new Map<string, string>();
   const withVo = shots.filter((s) => String(s.vo ?? '').trim());
   if (withVo.length && !opts.fake) {
+    // Una sola toma con toda la narración. La toma NO se corta ni se separa: las tomas del video se acomodan a ella.
+    // Cada toma dura exactamente lo que tarda su frase en la grabación (de pausa a pausa), así la voz suena
+    // continua, sin silencios metidos ni palabras mordidas, y el corte de imagen cae en la respiración natural.
     const pieces = withVo.map((s) => (lang === 'es' ? hablar(String(s.vo).trim()) : String(s.vo).trim()));
     const offs: [number, number][] = []; let text = '';
     for (const pc of pieces) { if (text) text += ' '; offs.push([text.length, text.length + pc.length - 1]); text += pc; }
     const take = await speakTake(text, voiceId, lang);
-    const full = path.join(dir, 'toma.mp3'); writeFileSync(full, take.audio);
-    const total = probe(full);
+    const raw = path.join(dir, 'toma.mp3'); writeFileSync(raw, take.audio);
+    const total = probe(raw);
     const at = (arr: number[], k: number, dflt: number) => (Number.isFinite(arr[k]) ? arr[k] : dflt);
     const cuts = [0];
     for (let k = 0; k < offs.length - 1; k++) cuts.push((at(take.end, offs[k][1], total) + at(take.start, offs[k + 1][0], total)) / 2);
     cuts.push(total);
-    withVo.forEach((s, k) => {
-      const file = path.join(dir, `${s.id}.wav`);
-      const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', full, '-ss', cuts[k].toFixed(3), '-to', cuts[k + 1].toFixed(3), '-ar', '44100', '-ac', '1', file], {encoding: 'utf8'});
-      if (r.status !== 0) throw new Error('No pude cortar la voz: ' + r.stderr.slice(0, 200));
-      clips.set(s.id, file);
-    });
+    // Línea de tiempo: tomas con voz = su tramo de la grabación; tomas sin voz = silencio de su duración.
+    const r2 = (x: number) => Math.round(x * 100) / 100;
+    const segs: string[] = []; const lines: {id: string; text: string; start: number; end: number}[] = [];
+    let t = 0, k = 0, chars = 0;
+    for (const s of shots) {
+      s.from = r2(t);
+      const textVo = String(s.vo ?? '').trim();
+      if (textVo) {
+        const a = cuts[k], b = cuts[k + 1];
+        segs.push(`[0:a]atrim=start=${a.toFixed(3)}:end=${b.toFixed(3)},asetpts=PTS-STARTPTS[s${segs.length}]`);
+        const startWord = at(take.start, offs[k][0], a), endWord = at(take.end, offs[k][1], b);
+        lines.push({id: s.id, text: textVo, start: r2(t + startWord - a), end: r2(t + endWord - a)});
+        s.dur = r2(b - a); chars += textVo.length; k++;
+      } else {
+        const d = Number(s.dur) || 1.5;
+        segs.push(`anullsrc=r=44100:cl=mono,atrim=duration=${d.toFixed(3)}[s${segs.length}]`);
+        s.dur = r2(d);
+      }
+      t += s.dur;
+    }
+    // La última toma respira después de la última palabra (logo, cierre).
+    const last = shots[shots.length - 1];
+    segs.push(`anullsrc=r=44100:cl=mono,atrim=duration=${TAIL}[s${segs.length}]`);
+    last.dur = r2(last.dur + TAIL); t += TAIL;
+    const duration = r2(t);
+    const out = path.join(p, 'public/vo.mp3');
+    const graph = `[0:a]aformat=sample_rates=44100:channel_layouts=mono,asplit=${withVo.length}${withVo.map((_, i) => `[t${i}]`).join('')};` +
+      segs.map((sg) => sg).join(';').replace(/\[0:a\]atrim/g, () => '[T]atrim') + ';' +
+      segs.map((_, i) => `[s${i}]`).join('') + `concat=n=${segs.length}:v=0:a=1,loudnorm=I=-16:TP=-1.5[v]`;
+    // Cada tramo necesita su propia copia de la grabación (asplit): se numeran en orden.
+    let n = 0; const fixed = graph.replace(/\[T\]atrim/g, () => `[t${n++}]atrim`);
+    const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', raw, '-filter_complex', fixed, '-map', '[v]', '-ar', '44100', '-ac', '2', '-b:a', '160k', out], {encoding: 'utf8'});
+    if (r.status !== 0) throw new Error('No pude armar la voz: ' + r.stderr.slice(0, 300));
+    story.duration = duration;
+    story.voice = {voice_id: voiceId, model: VOICE_MODEL, file: 'vo.mp3'};
+    writeFileSync(storyPath, JSON.stringify(story, null, 2));
+    writeFileSync(path.join(p, 'src/vo.json'), JSON.stringify({voice_id: voiceId, duration, file: 'vo.mp3', lines}, null, 2));
+    return {duration, lines: lines.length, chars};
   }
+  // Simulación (sin ElevenLabs): un tono por frase y se estiran las tomas.
+  const clips = new Map<string, string>();
   let t = 0, chars = 0;
   const lines: {id: string; text: string; start: number; end: number; file: string}[] = [];
   for (const [i, s] of shots.entries()) {
