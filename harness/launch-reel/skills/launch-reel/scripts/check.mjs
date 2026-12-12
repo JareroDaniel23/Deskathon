@@ -110,9 +110,11 @@ if (film) {
 for (const s of shots) {
   const v = String(s.vo ?? "").replace(/\[[^\]]+\]/g, "").trim();
   if (!v) continue;
-  if (v.length > Math.ceil(s.dur * 15)) warns.push(`«${s.id}» (voz): ${v.length} caracteres no caben en ${s.dur} s (máximo ~${Math.floor(s.dur * 14)}); recorta la frase, no la toma.`);
+  if (v.length > Math.ceil(s.dur * 14)) warns.push(`«${s.id}» (voz): ${v.length} caracteres no caben en ${s.dur} s (máximo ~${Math.floor(s.dur * 13)}); recorta la frase, no la toma.`);
   for (const n of v.match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json.`);
 }
+const sound = src.find(([f]) => /Sound\.tsx$/.test(f))?.[1] ?? "";
+for (const m of sound.matchAll(/<Sfx\b[^>]*volume=\{([\d.]+)\}/g)) if (Number(m[1]) < 0.45) { warns.push(`Sound.tsx: un efecto a volume=${m[1]} no se oye (los efectos van a -20 LUFS y la voz a -16): usa 0.5–1.0.`); break; }
 if (film && /<(Voice|Sfx)\b/.test(film)) warns.push("Film.tsx trae <Voice> o <Sfx>: la voz la pone Master.tsx y los efectos van en src/Sound.tsx. Film es solo la imagen.");
 const out = [];
 if (errors.length) out.push(`✖ ${errors.length} error(es):\n- ${errors.join("\n- ")}`);

@@ -21,7 +21,7 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
 ## Cómo se escribe
 - Como habla una persona: presente, tú, frases cortas. Nada de "revoluciona", "potencia", "sin esfuerzo", "el futuro de".
 - La voz **no lee la pantalla**: dice lo que la pantalla prueba, con otras palabras o con el porqué.
-- Cada `vo` cabe en su toma: **máximo `dur × 14` caracteres** (la voz habla ~14 por segundo; una cifra cuenta como se dice: «2536» son 38 caracteres hablados). Si no cabe, quita palabras. No cambies `from`, `dur`, `text` ni el número de tomas.
+- Cada `vo` cabe en su toma: **máximo `dur × 13` caracteres** (la voz habla ~13 por segundo a ritmo natural, con aire entre frases; una cifra cuenta como se dice: «2536» son 38 caracteres hablados). Si no cabe, quita palabras. No cambies `from`, `dur`, `text` ni el número de tomas.
 - Cifras solo de `facts.json`. Nombres, comandos y tecnologías tal cual (Hono, `bun install`, Node.js).
 - Una toma puede ir sin voz: un respiro justo antes del momento clave.
 

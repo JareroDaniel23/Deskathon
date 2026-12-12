@@ -16,7 +16,7 @@ const API = 'https://api.elevenlabs.io';
 const KEY = () => process.env.ELEVENLABS_API_KEY ?? '';
 export const voiceEnabled = () => Boolean(KEY());
 export const VOICE_MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_v4'; // el más expresivo; acepta etiquetas como [frustrated]
-const VOICE_SPEED = Math.min(1.2, Math.max(0.7, Number(process.env.VOICE_SPEED) || 1.1)); // un poco ágil; 1.2 ya degrada la calidad
+const VOICE_SPEED = Math.min(1.2, Math.max(0.7, Number(process.env.VOICE_SPEED) || 1.0)); // ritmo natural: más rápido se siente cortado
 
 export type Voice = {voice_id: string; name: string; description: string; preview_url: string | null};
 
@@ -84,7 +84,7 @@ export async function narrate(p: string, voiceId: string, opts: {fake?: boolean;
   const dir = path.join(p, '.work/vo');
   mkdirSync(dir, {recursive: true});
   mkdirSync(path.join(p, 'public'), {recursive: true});
-  const LEAD = 0.05, GAP = 0.04, TAIL = 1.2; // cada pedazo ya trae su pausa natural; el último plano respira al final
+  const LEAD = 0.08, GAP = 0.18, TAIL = 1.4; // cada pedazo ya trae su pausa natural; el último plano respira al final
   const lang = opts.lang || 'es';
   // 1. Una sola toma con toda la narración; se corta en las pausas entre tomas.
   const clips = new Map<string, string>();
