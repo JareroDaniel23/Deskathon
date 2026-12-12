@@ -248,7 +248,10 @@ export class Runner {
     agent.status = ok ? 'done' : 'error';
     agent.ms = Date.now() - this.t0 - agent.started_ms;
     for (const t of agent.tools) if (t.status === 'running') t.status = ok ? 'done' : 'error';
-    const report = cleanReport(text);
+    const full = cleanReport(text);
+    const k = full.search(/^\s*TARJETA\s*$/m);
+    const report = k >= 0 ? full.slice(0, k).trim() : full;
+    if (k >= 0) agent.card = full.slice(k).split('\n').map((l) => l.trim()).filter((l) => /^[✔✖✓✗]/.test(l)).map((l) => ({ok: /^[✔✓]/.test(l), text: l.slice(1).trim()})).slice(0, 8);
     agent.summary = firstLine(report, 320) || agent.msg;
     this.log(agent.stage, `${agent.label} terminó${report ? ': ' + firstLine(report, 180) : ''}`, agent.type);
     if (agent.type === 'guion' && report) this.job.snapshot.artifacts.idea = firstLine(report, 320);

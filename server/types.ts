@@ -15,6 +15,7 @@ export type AgentNode = {
   msg: string | null; // lo último que dijo
   tools: ToolNode[]; // sus últimas acciones
   summary: string | null; // su resumen al terminar
+  card?: {ok: boolean; text: string}[]; // su tarjeta de verificación (✔/✖ por punto de su plan)
 };
 
 export type Snapshot = {
