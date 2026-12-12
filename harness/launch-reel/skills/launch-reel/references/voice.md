@@ -9,10 +9,14 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
 - **Habla al espectador** (tú) y en presente; palabras que se dicen, no que se escriben ("corre en cualquier lado", no "ofrece portabilidad multiplataforma").
 - **Sube hacia el clímax**: el gancho intriga, las pruebas avanzan, el clímax es la frase más corta y firme, el cierre invita.
 
-## Pitch
-- En las tomas de los primeros **10 s** se oye el dolor y el nombre del producto diciendo qué es.
-- Después la voz acompaña 3–5 pruebas (lo que hace, con un dato de `facts.json`) y cierra con qué hacer.
-- En 30–40 s: ~450–600 caracteres en total.
+## El dolor (el gancho que hace quedarse)
+- **Abre con el dolor, no con el producto ni con datos.** Una situación concreta que el espectador ya vivió, en segunda persona y presente, con algo que se ve o se siente:
+  - Débil: «¿Pizarra virtual o juguete?» (pregunta abstracta), «4203 commits.» (dato sin dolor), «La colaboración es difícil.» (genérico).
+  - Fuerte: «Explicas tu arquitectura por videollamada… y nadie ve lo mismo que tú.» · «Escribes la misma API tres veces: una para Node, otra para Bun, otra para Cloudflare.» · «Tu instalación tarda más que tu café.»
+- La segunda frase **remata o empeora** el dolor (el costo: tiempo, dinero, vergüenza, error). Luego, la salida: el nombre del producto y qué es, **antes de 10 s**.
+- El dolor sale de `facts.json` (lo que el producto dice resolver) y de quién lo usa; nunca inventes cifras para dramatizar.
+- Los datos (commits, estrellas, personas) son prueba, van después del producto, y nunca tres seguidos: un dato dicho como hecho («Lo usan 381 personas que lo construyen contigo.»), no una lista.
+- En 30–40 s: ~450–600 caracteres en total; 3–5 pruebas y un cierre que invita.
 
 ## Cómo se escribe
 - Como habla una persona: presente, tú, frases cortas. Nada de "revoluciona", "potencia", "sin esfuerzo", "el futuro de".
