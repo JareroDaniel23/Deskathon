@@ -9,8 +9,10 @@
     repo: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
     landing: '<path d="M3 5h18v14H3zM3 9h18M7 7h.01"/>',
     guion: '<path d="M5 4h10l4 4v12H5zM9 12h6M9 16h6"/>',
+    voz: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',
     animador: '<path d="M4 6h16v12H4zM10 9l5 3-5 3z"/>',
     revisor: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+    sonido: '<path d="M11 5 6 9H2v6h4l5 4V5ZM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>',
     render: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
@@ -18,8 +20,10 @@
     {type: 'repo', label: 'Lee tu proyecto', idle: 'Extrae la idea principal de tu descripción.'},
     {type: 'landing', label: 'Explora tu página', idle: 'Toma tus colores, tipografía y botones.'},
     {type: 'guion', label: 'Escribe la historia', idle: 'Arma gancho, desarrollo, giro y cierre.'},
+    {type: 'voz', label: 'Escribe la voz', idle: 'Prepara las frases para narrar con ritmo.'},
     {type: 'animador', label: 'Anima las escenas', idle: 'Da movimiento y ritmo visual a tu producto.'},
     {type: 'revisor', label: 'Revisa cuadro por cuadro', idle: 'Verifica que todo se lea y se entienda.'},
+    {type: 'sonido', label: 'Pone el sonido', idle: 'Añade efectos de audio en cada corte.'},
     {type: 'render', label: 'Prepara tu video', idle: 'Exporta el archivo final en formato vertical.'},
   ];
   const CAPTION = {
@@ -69,6 +73,7 @@
   function setHome() {
     const home = step === 1 && !product && document.body.dataset.view === 'brief';
     document.body.classList.toggle('home', home);
+    $$('#wall video').forEach((v) => { if (home && !reduce) v.play().catch(() => {}); else v.pause(); });
   }
   function go(n) {
     step = n; document.body.dataset.step = n; setRail(n);
@@ -191,16 +196,17 @@
     codigo: 'Tu idea técnica se transforma en tu interfaz real.',
     publico: 'Desde tu primera versión hasta el lanzamiento de hoy.',
   };
+  // Productos de ejemplo: repos públicos reales, hechos por el estudio con voz.
   const DEMOS = [
-    {fmt: 'dia', name: 'Turno', repo: 'demo/turno', slug: 'turno', poster: '/mock/demos/turno.jpg', desc: 'Tus clientes reservan su cita por WhatsApp y tú solo llegas a atender.',
-      ui: ['Hoy · 8 citas', 'Reservar 11:30'], history: {commits: 212, days: 41, first_date: '2026-10-31', first_message: 'Primera agenda para barbería'},
-      theme: {bg: '#12161f', surface: '#1c2230', text: '#f5f1ea', muted: '#a7acb8', accent: '#ff7a45', on: '#1a0d06'}},
-    {fmt: 'codigo', name: 'Pulso', repo: 'demo/pulso', slug: 'pulso', poster: '/mock/demos/pulso.jpg', desc: 'Te avisa en segundos cuando tu sitio se cae, antes que tus usuarios.',
-      ui: ['api.tuapp.com · 99.98%', 'Caído hace 12 s'], history: {commits: 487, days: 96, first_date: '2026-09-06', first_message: 'Primera alerta cada 30 s'},
-      theme: {bg: '#0e0e16', surface: '#191a27', text: '#eef0ff', muted: '#9a9dbb', accent: '#8b93ff', on: '#0b0c1a'}},
-    {fmt: 'publico', name: 'Lote', repo: 'demo/lote', slug: 'lote', poster: '/mock/demos/lote.jpg', desc: 'El inventario de tu tiendita en el celular: escaneas y sabes qué falta.',
-      ui: ['Refrescos · quedan 4', 'Pedir más'], history: {commits: 133, days: 27, first_date: '2026-11-14', first_message: 'Lista inicial de productos'},
-      theme: {bg: '#f4f1e8', surface: '#e7e2d3', text: '#1d2a22', muted: '#5f6b62', accent: '#1f7a52', on: '#f4f1e8'}},
+    {fmt: 'dia', name: 'Excalidraw', repo: 'excalidraw/excalidraw', slug: 'excalidraw', video: '/mock/demos/excalidraw.mp4', poster: '/mock/demos/excalidraw.jpg', desc: 'Pizarrón virtual con trazo a mano, colaborativo y cifrado de extremo a extremo.',
+      ui: ['Lienzo infinito', 'En tiempo real'], history: {commits: 4203, days: 2536, first_date: '2020-01-02', first_message: 'Initial commit'},
+      theme: {bg: '#ffffff', surface: '#f1f0ff', text: '#1e1e1e', muted: '#5c5c66', accent: '#6965db', on: '#ffffff'}},
+    {fmt: 'codigo', name: 'Bun', repo: 'oven-sh/bun', slug: 'bun', video: '/mock/demos/bun.mp4', poster: '/mock/demos/bun.jpg', desc: 'Entorno, gestor de paquetes y pruebas para JavaScript en un solo binario.',
+      ui: ['bun install · 0,21 s', 'bun test · 0,23 s'], history: {commits: 19104, days: 2065, first_date: '2021-04-17', first_message: 'woot'},
+      theme: {bg: '#0b0b0c', surface: '#1a1a1d', text: '#f6f6f6', muted: '#a1a1aa', accent: '#ff2d92', on: '#0b0b0c'}},
+    {fmt: 'publico', name: 'Hono', repo: 'honojs/hono', slug: 'hono', video: '/mock/demos/hono.mp4', poster: '/mock/demos/hono.jpg', desc: 'Marco web sobre estándares modernos: el mismo proyecto corre en cualquier entorno.',
+      ui: ['391 personas', 'v5.0.1'], history: {commits: 3047, days: 1824, first_date: '2021-12-14', first_message: 'Initial commit'},
+      theme: {bg: '#1c1c1e', surface: '#2a2a2d', text: '#f5f5f5', muted: '#a3a3a3', accent: '#e36002', on: '#ffffff'}},
   ];
   const fakeUI = (d) => `<div class="fake-ui"><b>${esc(d.name)}</b><i>${esc(d.ui[0])}</i><span>${esc(d.ui[1])}</span></div>`;
   function previewData(demo) {
@@ -211,7 +217,26 @@
       desc: p.landing?.description || p.description || 'Hace por ti lo que hoy haces a mano.',
       cover: p.landing?.image ? `<img src="${esc(p.landing.image)}" alt="">` : `<b class="fp-name">${esc(name)}</b>`};
   }
+  const FORMAT_NAME = {dia: 'Un día con tu producto', codigo: 'Del código al producto', publico: 'Hecho en público'};
+  let demoIdx = 0, demoList = [];
+  function playDemos(list) {
+    demoList = list; demoIdx = 0;
+    playDemo();
+  }
+  function playDemo() {
+    const d = demoList[demoIdx % demoList.length];
+    const v = $('#sample');
+    v.loop = demoList.length === 1;
+    if (v.getAttribute('src') !== d.video) { v.poster = d.poster; v.src = d.video; } else v.currentTime = 0;
+    show('sample');
+    const mine = product && ($('#pName').textContent || product.name);
+    $('#caption').textContent = mine
+      ? `Ejemplo: ${d.name} · ${FORMAT_NAME[d.fmt]}. El de ${mine} usará su página y sus colores.`
+      : `${d.name}, hecho por el estudio · ${FORMAT_NAME[d.fmt]}`;
+  }
+  $('#sample').addEventListener('ended', () => { if (demoList.length > 1) { demoIdx++; playDemo(); } });
   function formatPreview(fmt, demo = !product ? (DEMOS.find((x) => x.fmt === fmt) || DEMOS[0]) : null) {
+    if (demo) { playDemos(fmt === 'auto' ? DEMOS : [demo]); return; }
     const d = previewData(demo);
     const first = d.desc.split(/(?<=[.!?])\s/)[0];
     const short = first.length > 90 ? first.slice(0, first.lastIndexOf(' ', 88)) + '…' : first;
@@ -242,9 +267,9 @@
     layer.removeAttribute('style');
     if (d.theme) Object.entries({'--bg': d.theme.bg, '--surface': d.theme.surface, '--surface-2': d.theme.surface, '--text': d.theme.text, '--muted': d.theme.muted, '--accent': d.theme.accent, '--on-accent': d.theme.on, '--border': d.theme.surface}).forEach(([k, v]) => layer.style.setProperty(k, v));
     show('fprev');
-    $('#caption').textContent = demo ? `${d.name}, ejemplo visual · ${FORMAT_CAPTION[fmt]}` : FORMAT_CAPTION[fmt];
+    $('#caption').textContent = FORMAT_CAPTION[fmt];
   }
-  function demoReel() { formatPreview('auto', DEMOS[0]); }
+  function demoReel() { playDemos(DEMOS); }
   $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => formatPreview(r.value)));
 
   // ---------- capturas ----------
@@ -405,6 +430,8 @@
     if (what !== 'game') game.stop();
     $('#phone').dataset.show = what;
     $('#caption').textContent = CAPTION[what] ?? '';
+    const sample = $('#sample');
+    if (what === 'sample' && !reduce) sample.play().catch(() => {}); else sample.pause();
   }
   function renderPhone(a) {
     if (a.capture_url && $('#pCapture').getAttribute('src') !== a.capture_url) $('#pCapture').src = a.capture_url;

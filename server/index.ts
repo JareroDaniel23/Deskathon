@@ -74,7 +74,7 @@ let active: string | null = null;
 
 // En modo simulación hace falta un video de muestra: si no hay MOCK_VIDEO, se genera uno con ffmpeg.
 const mockVideo = () => {
-  const demo = path.join(WEB_DIR, 'mock', 'demos', 'turno-hd.mp4'); // el video de ejemplo de Turno
+  const demo = path.join(WEB_DIR, 'mock', 'demos', 'excalidraw-hd.mp4'); // el video de ejemplo (Excalidraw, hecho por el estudio)
   const v = process.env.MOCK_VIDEO ?? (existsSync(demo) ? demo : path.join(JOBS_DIR, '_muestra.mp4'));
   if (!existsSync(v)) spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x0b0b0c:s=1080x1920:d=6', '-f', 'lavfi', '-i', 'color=c=0xc8f135:s=360x360:d=6', '-filter_complex', '[0][1]overlay=(W-w)/2:(H-h)/2', '-pix_fmt', 'yuv420p', v]);
   return v;
@@ -288,7 +288,7 @@ async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResp
     s.log.push({t: 0, stage: 'animate', msg: 'Grabando la voz en off…'});
     broadcast(job);
     try {
-      const r = await narrate(path.join(job.dir, 'video'), voiceId, {fake: MOCK && !voiceEnabled()});
+      const r = await narrate(path.join(job.dir, 'video'), voiceId, {fake: MOCK && !voiceEnabled(), lang: job.input.lang || 'es'});
       s.log.push({t: 0, stage: 'animate', msg: `Voz lista: ${r.lines} frases, ${r.duration} s.`});
       const story = JSON.parse(readFileSync(storyPath, 'utf8'));
       for (const sc of s.artifacts.scenes) { const x = story.shots.find((y: any) => y.id === sc.id); if (x) { sc.from = x.from; sc.dur = x.dur; } }

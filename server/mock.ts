@@ -10,9 +10,11 @@ const BEATS: Beat[] = [
   {at: 1, agent: 'repo', dur: 6, tools: ['Lee el README del repo', 'Lee package.json', 'Escribe facts.json'], msgs: ['Encontré el pitch: tus clientes reservan por WhatsApp y tú solo llegas a cortar'], summary: 'Turno contesta los mensajes de la barbería, ofrece horas libres y aparta la cita en la agenda.'},
   {at: 1, agent: 'landing', dur: 9, tools: ['Abre la landing en Chromium (Playwright)', 'Captura la página completa', 'Extrae colores y fuentes del CSS', 'Copia las fuentes del producto'], msgs: ['La marca usa naranja #ff7a45 sobre azul marino', 'Fuentes: Wix Madefor Display y Figtree'], summary: 'Paleta: fondo #12161f, acento naranja #ff7a45. El chat con las horas libres sirve para primeros planos.'},
   {at: 11, agent: 'guion', dur: 8, tools: ['Lee la guía de historia', 'Escribe el guion', 'Ordena las escenas'], msgs: ['El barbero corta y suena el teléfono', 'Turno contesta por WhatsApp y la cita cae sola en la agenda'], summary: '6 momentos en 27 s con voz, del teléfono que suena a la agenda llena.'},
+  {at: 19.5, agent: 'voz', dur: 4, tools: ['Lee el guion y la marca', 'Escribe la voz de cada toma', 'Corre la revisión automática'], msgs: ['En 6 s ya se oye qué es y qué resuelve'], summary: 'Voz lista: una frase por toma, a ritmo de anuncio.'},
   {at: 0.5, agent: 'animador', dur: 10, tools: ['Lee el ejemplo de película', 'Escribe Film.tsx', 'Corre la revisión automática'], msgs: ['Primer plano del toque en «11:30»', 'La hora tocada se transforma en la fila de la agenda'], summary: 'Película escrita: cortes al ritmo, un iris hacia la marca y una hora que se vuelve cita.'},
+  {at: 17.5, agent: 'sonido', dur: 4, tools: ['Lee los cortes y la voz', 'Elige efectos del paquete', 'Escribe Sound.tsx'], msgs: ['Golpe seco cuando cae el sello'], summary: '9 efectos, cada uno con su causa.'},
   {at: 11, agent: 'revisor', dur: 6, tools: ['Renderiza la vista previa', 'Arma la hoja de contactos', 'Mira la hoja de contactos'], msgs: ['Gancho claro en 2 s; ningún texto encimado'], summary: 'APROBADO · promedio 4.7 de 5.'},
-  {at: 18, agent: 'render', dur: 6, tools: ['Renderiza el MP4 final', 'Verifica duración y tamaño'], msgs: ['18 s a 1080×1920'], summary: 'Listo: 18 s, 1080×1920.'},
+  {at: 22, agent: 'render', dur: 6, tools: ['Renderiza el MP4 final', 'Verifica duración y tamaño'], msgs: ['18 s a 1080×1920'], summary: 'Listo: 18 s, 1080×1920.'},
 ];
 
 export class MockRunner {
@@ -30,8 +32,8 @@ export class MockRunner {
     s.status = 'running'; s.phase = planning ? 'plan' : 'produce';
     s.result = null; s.error = null;
     if (mode.kind === 'plan') { s.agents = []; s.log = []; s.progress = 0; for (const st of s.stages) { st.status = 'pending'; st.ms = null; } }
-    const want = mode.kind === 'plan' ? ['repo', 'landing', 'guion'] : mode.kind === 'replan' ? ['guion'] : ['animador', 'revisor', 'render'];
-    const beats = BEATS.filter((b) => want.includes(b.agent)).map((b) => (mode.kind === 'replan' ? {...b, at: 0.5} : b));
+    const want = mode.kind === 'plan' ? ['repo', 'landing', 'guion', 'voz'] : mode.kind === 'replan' ? ['guion', 'voz'] : ['animador', 'revisor', 'sonido', 'render'];
+    const beats = BEATS.filter((b) => want.includes(b.agent)).map((b) => (mode.kind === 'replan' ? {...b, at: b.agent === 'voz' ? 9 : 0.5} : b));
     const end = Math.max(...beats.map((b) => b.at + b.dur)) + 1;
     const t0 = Date.now();
     const at = (sec: number, fn: () => void) => this.timers.push(setTimeout(() => { fn(); s.metrics.elapsed_ms = Date.now() - t0; this.derive(); this.onChange(); }, sec * 1000));

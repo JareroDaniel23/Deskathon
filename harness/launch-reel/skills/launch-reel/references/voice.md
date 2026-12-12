@@ -1,0 +1,29 @@
+# Voz en off (paso aparte, subagente "voz")
+
+Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide tomas, tiempos y texto en pantalla; la voz no los cambia. El estudio la graba con ElevenLabs (modelo v4) **en una sola toma** para que la entonación fluya, con los números convertidos a palabras en español, y la corta en las pausas entre tomas. Solo estira una toma si su frase no cabe.
+
+## El feel (lo que hace que no suene a robot leyendo)
+- **Un narrador con carácter, el de esta marca** (mira `script.md` → Mundo, y `brand.json`): seco y preciso para una herramienta de devs, cálido y cercano para un servicio de personas, juguetón si la marca lo es. Escribe en `script.md` una línea "Narrador: …" (quién es, cómo habla) y sostenlo de principio a fin.
+- **Ritmo con contraste**: frases cortas que golpean ("Tres veces el mismo código.") alternadas con una más larga que explica. Nunca tres frases seguidas del mismo largo.
+- **La puntuación es la actuación**: ElevenLabs entona con ella. Pregunta en el gancho ("¿Otra vez…?"), dos puntos antes de la revelación ("Hono: un solo código."), puntos suspensivos para la pausa antes del momento clave, punto seco para afirmar. Sin signos de exclamación en cada frase.
+- **Habla al espectador** (tú) y en presente; palabras que se dicen, no que se escriben ("corre en cualquier lado", no "ofrece portabilidad multiplataforma").
+- **Sube hacia el clímax**: el gancho intriga, las pruebas avanzan, el clímax es la frase más corta y firme, el cierre invita.
+
+## El dolor (el gancho que hace quedarse)
+- **Abre con el dolor, no con el producto ni con datos.** Una situación concreta que el espectador ya vivió, en segunda persona y presente, con algo que se ve o se siente:
+  - Débil: «¿Pizarra virtual o juguete?» (pregunta abstracta), «4203 commits.» (dato sin dolor), «La colaboración es difícil.» (genérico).
+  - Fuerte: «Explicas tu arquitectura por videollamada… y nadie ve lo mismo que tú.» · «Escribes la misma API tres veces: una para Node, otra para Bun, otra para Cloudflare.» · «Tu instalación tarda más que tu café.»
+- La segunda frase **remata o empeora** el dolor (el costo: tiempo, dinero, vergüenza, error). Luego, la salida: el nombre del producto y qué es, **antes de 10 s**.
+- El dolor sale de `facts.json` (lo que el producto dice resolver) y de quién lo usa; nunca inventes cifras para dramatizar.
+- Los datos (commits, estrellas, personas) son prueba, van después del producto, y nunca tres seguidos: un dato dicho como hecho («Lo usan 381 personas que lo construyen contigo.»), no una lista.
+- En 30–40 s: ~450–600 caracteres en total; 3–5 pruebas y un cierre que invita.
+
+## Cómo se escribe
+- Como habla una persona: presente, tú, frases cortas. Nada de "revoluciona", "potencia", "sin esfuerzo", "el futuro de".
+- La voz **no lee la pantalla**: dice lo que la pantalla prueba, con otras palabras o con el porqué.
+- Cada `vo` cabe en su toma: **máximo `dur × 14` caracteres** (la voz habla ~14 por segundo; una cifra cuenta como se dice: «2536» son 38 caracteres hablados). Si no cabe, quita palabras. No cambies `from`, `dur`, `text` ni el número de tomas.
+- Cifras solo de `facts.json`. Nombres, comandos y tecnologías tal cual (Hono, `bun install`, Node.js).
+- Una toma puede ir sin voz: un respiro justo antes del momento clave.
+
+## Etiquetas de emoción (opcionales, máximo 3)
+El modelo v4 entiende indicaciones entre corchetes, en inglés, que actúa pero no lee: `[frustrated]` en el dolor, `[sighs]` antes de rematarlo, `[confident]` al presentar el producto, `[excited]` en el clímax. Úsalas solo donde cambia la emoción; describen cómo se dice, nunca un sonido.

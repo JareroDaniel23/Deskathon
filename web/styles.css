@@ -818,8 +818,10 @@ body.home .wall { display: block; position: relative; width: min(1100px, 94vw); 
   background: #040405;
   box-shadow: 0 28px 60px -18px rgba(0, 0, 0, .75);
 }
-.c-frame img { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; transition: transform .5s var(--ease); }
-.c-vid:hover .c-frame img { transform: scale(1.03); }
+.c-frame img,
+.c-frame video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; transition: transform .5s var(--ease); }
+.c-vid:hover .c-frame img,
+.c-vid:hover .c-frame video { transform: scale(1.03); }
 .c-tag {
   position: absolute;
   top: 10px;
