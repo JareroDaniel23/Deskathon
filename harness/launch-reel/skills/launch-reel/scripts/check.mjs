@@ -15,29 +15,18 @@ const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
 const hist = facts.history ? [facts.history.commits, facts.history.days, facts.history.first_commit, facts.history.first_message, ...(facts.history.milestones ?? []).flatMap((m) => [m.date, m.message])].map(String) : [];
 const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? "", ...hist, ...hist.flatMap((h) => h.split("-"))].join(" \n "));
 
-// 1. Estructura y ritmo (30–40 s con voz; el frame 0 ya muestra algo).
+// 1. Estructura y ritmo (pitch de 15–20 s, 8–11 planos; gancho en el primer frame).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);
 const total = Math.max(...shots.map((s) => s.from + s.dur));
 if (shots[0]?.from !== 0) errors.push("La primera toma debe empezar en 0 s (el frame 0 ya muestra al héroe).");
-if (total < 27 || total > 44) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: 30–40 s.`);
-if (shots.length < 12) warns.push(`Solo ${shots.length} planos: el pitch pide 14–20 (uno cada 1.5–2.5 s). Parte la voz en pedazos de ≤ 35 caracteres por toma.`);
-const beats = new Set(shots.map((s) => s.beat));
-for (const need of ["Gancho", "Giro", "Cierre"]) if (![...beats].some((b) => norm(String(b ?? "")).startsWith(norm(need)))) warns.push(`Falta el beat «${need}» (arco: Gancho → Giro → Prueba×N → Clímax → Cierre).`);
-for (const s of shots) if (String(s.vo ?? "").length > 45) warns.push(`«${s.id}»: la voz de esta toma tiene ${String(s.vo).length} caracteres; parte la frase en varias tomas (≤ 35) para que el plano no se alargue.`);
-for (const s of shots) s.text = Array.isArray(s.text) ? s.text : s.text ? [String(s.text)] : [];
-const vo = shots.map((s) => String(s.vo ?? "")).join(" ").trim();
-if (!vo) warns.push("Ninguna toma trae `vo`: el video va con voz en off (la frase del narrador en cada toma).");
-else if (vo.length < 420 || vo.length > 680) warns.push(`La voz suma ${vo.length} caracteres; para 30–40 s apunta a 480–620 (ElevenLabs habla ~16 por segundo).`);
-if (vo) {
-  const name = String(facts.name || facts.meta?.name || "").trim();
-  const head = vo.slice(0, 170).toLowerCase();
-  if (name && !head.includes(name.toLowerCase())) errors.push(`Es un pitch: la voz debe nombrar «${name}» y decir qué es en los primeros ~10 s (primeros 170 caracteres). Hoy no aparece.`);
-}
-for (const s of shots) for (const n of String(s.vo ?? "").match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json. No se inventan cifras.`);
+if (total < 14 || total > 22) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: pitch de 15–20 s.`);
+if (shots.length < 8) warns.push(`Solo ${shots.length} planos: el pitch pide 8–11 (uno cada 1.5–2.5 s).`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);
   if (gap > 0.05) errors.push(`Hueco de ${gap.toFixed(2)} s entre «${shots[i - 1].id}» y «${shots[i].id}» (pantalla vacía).`);
 }
+const beats = new Set(shots.map((s) => s.beat));
+for (const need of ["Gancho", "Giro", "Cierre"]) if (![...beats].some((b) => norm(b).startsWith(norm(need)))) warns.push(`Falta el beat narrativo «${need}» (arco: Gancho → Tensión → Giro → Prueba×N → Cierre).`);
 
 for (const s of shots) {
   if (s.dur > 3.6) warns.push(`«${s.id}» dura ${s.dur} s: más de 3.5 s necesita un cambio interno cada ≤ 2.5 s o partirse.`);
@@ -78,6 +67,7 @@ for (const [f, code] of src) {
   for (const m of code.matchAll(/interpolate\(([^;]*?)\)/gs)) if (!/easing|EASE|clamp/.test(m[1])) warns.push(`${f}: interpolate sin easing es lineal; usa EASE.* o useP.`);
 }
 
+// 4. Pitch, no plantilla: planos con entradas distintas (<Shot enter>), al menos un morph.
 const film = src.find(([f]) => /Film\.tsx$/.test(f))?.[1] ?? "";
 if (film) {
   const shotsInFilm = [...film.matchAll(/<Shot\b([^>]*)>/g)].map((m) => (m[1].match(/enter="(\w+)"/) ?? [, "cut"])[1]);
@@ -87,7 +77,6 @@ if (film) {
   if (shotsInFilm.length && kinds.size < 4) warns.push(`Solo ${kinds.size} tipo(s) de entrada (${[...kinds].join(", ")}): usa al menos 4 entre cut, whip*, iris, zoomIn, flip, wipe.`);
   if (!/<Morph\b/.test(film) && !shotsInFilm.includes("flip")) warns.push("Falta una transformación: un Morph (el último objeto de un plano se vuelve el primero del siguiente) o un flip cuyo reverso sea el producto.");
 }
-if (film && vo && !/<Voice\b/.test(film)) errors.push("Film.tsx no tiene <Voice /> (kit/audio.tsx): la voz en off no sonaría.");
 const saas = ["LiquidEther", "GridField", "Beam", "Bento", "Shine"].filter((n) => new RegExp(`<${n}\\b`).test(film));
 if (film && saas.length < 2) warns.push(`Solo ${saas.length} gráfico(s) de SaaS de kit/saas.tsx (${saas.join(", ") || "ninguno"}): usa 2–3 con causa (LiquidEther en el giro o el cierre, GridField en el clic, Beam en la tarjeta que importa, Bento para capacidades, Shine en el nombre).`);
 if ((film.match(/<LiquidEther\b/g) ?? []).length > 2) warns.push("LiquidEther en más de 2 planos: se vuelve adorno. Déjalo en el giro o el cierre.");
@@ -100,7 +89,7 @@ for (const [re, max, name] of slop) { const n = count(re); if (n > max) warns.pu
 
 // 4b. Idioma: el texto en pantalla va en español (salvo nombres, comandos y código).
 const EN = /\b(the|you|your|only|need|for|and|with|is|are|of|to|in|it|this|that|one|tools?|single|called|all|faster|fast|replacement|built|get started|free|install(?:ing)?|app)\b/i;
-const english = shots.flatMap((s) => [...s.text, ...(s.vo ? [String(s.vo)] : [])].filter((t) => !/[`$<>/@]/.test(t) && (t.match(new RegExp(EN.source, "gi")) ?? []).length >= 1 && !/[áéíóúñ¿¡]/i.test(t)).map((t) => `«${s.id}»: ${t}`));
+const english = shots.flatMap((s) => s.text.filter((t) => !/[`$<>/@]/.test(t) && (t.match(new RegExp(EN.source, "gi")) ?? []).length >= 1 && !/[áéíóúñ¿¡]/i.test(t)).map((t) => `«${s.id}»: ${t}`));
 // Frases escritas directo en la película (fuera de story.json): también cuentan.
 const filmText = film ? [...film.matchAll(/>\s*([^<>{}\n]{6,}?)\s*</g), ...film.matchAll(/\{['"]([^'"\n]{6,})['"]\}/g)].map((m) => m[1].trim()).filter((t) => /[a-z]{3,}\s+[a-z]{2,}/i.test(t) && !/[`$=;]/.test(t)) : [];
 for (const t of filmText) if ((t.match(new RegExp(EN.source, "gi")) ?? []).length >= 2 && !/[áéíóúñ¿¡]/i.test(t)) english.push(`Film.tsx: ${t}`);
@@ -117,6 +106,14 @@ if (film) {
   if (hot > 2) warns.push(`Resaltas palabras de color en ${hot} frases (máx. 2): el resto va de un solo color.`);
 }
 
+// 6. Voz y sonido (pasos aparte): la voz cabe en cada toma, sin cifras inventadas; Film es solo imagen.
+for (const s of shots) {
+  const v = String(s.vo ?? "").trim();
+  if (!v) continue;
+  if (v.length > Math.ceil(s.dur * 16)) warns.push(`«${s.id}» (voz): ${v.length} caracteres no caben en ${s.dur} s (máximo ~${Math.floor(s.dur * 15)}); recorta la frase, no la toma.`);
+  for (const n of v.match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json.`);
+}
+if (film && /<(Voice|Sfx)\b/.test(film)) warns.push("Film.tsx trae <Voice> o <Sfx>: la voz la pone Master.tsx y los efectos van en src/Sound.tsx. Film es solo la imagen.");
 const out = [];
 if (errors.length) out.push(`✖ ${errors.length} error(es):\n- ${errors.join("\n- ")}`);
 if (warns.length) out.push(`⚠ ${warns.length} aviso(s):\n- ${warns.join("\n- ")}`);

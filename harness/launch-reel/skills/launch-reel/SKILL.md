@@ -1,6 +1,6 @@
 ---
 name: launch-reel
-description: Crea un video de lanzamiento vertical (9:16, 30–40 s, con voz en off) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia propia de cada producto (sin plantilla). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
+description: Crea un video de lanzamiento vertical (9:16, pitch de 15–20 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
 ---
 
 # launch-reel
@@ -36,26 +36,20 @@ Muestra progreso en una línea por paso: `① Hechos | …`, `② Marca | …`, 
 
 ## ③ Historia (`<p>/script.md`)
 
-Tú decides la historia de este producto con el repertorio de `references/craft.md` (léelo completo), las skills hermanas **story**, **backgrounds** y **motion-kit**, y los ejemplos de `references/examples/` (solo como nivel de oficio; nunca copies su estructura, texto ni datos). El video dura **30–40 s** y lo lleva una **voz en off**.
+Usa las skills hermanas del plugin: **story** (protagonista, tiempo, objeto que regresa), **backgrounds** (fondos por emoción desde la paleta, `scripts/bg-sheet.mjs`) y **motion-kit** (catálogo de gestos de `kit/motion.tsx` y `kit/energy.tsx`).
 
-**Es un pitch: en los primeros 10 s la voz dice el dolor y nombra el producto diciendo qué es** (quien lo ve debe poder explicarlo con lo que oyó en esos 10 s). Después, 2 o 3 pruebas en la UI real, y el cierre. Nada de introducciones atmosféricas antes de decir de qué se trata.
+Además de la tabla, escribe en `script.md` el **plan de cortes**: por plano, su fondo, su composición (número gigante, primer plano, UI completa…) y su entrada (`cut`, `whipL`, `iris`, `zoomIn`, `flip`, `wipe`, morph).
 
-**Lenguaje de pitch (lo que hizo buenos los videos de 19 s; no se negocia):**
-- Arco: `Gancho: el dolor (0–3 s) → Giro: aparece el producto con su nombre y qué es (antes de 10 s) → Prueba ×2–3 (la UI real resolviéndolo, con un morph) → Clímax: algo del gancho regresa transformado → Cierre: logo + qué hacer`. Pon esos nombres en `beat`.
-- **Un plano cada 1.5–2.5 s: 14–20 planos** en 30–40 s, texto grande como protagonista, una transición con causa por corte y **al menos un morph**. Ningún plano dura más de 3.5 s sin un cambio interno.
-- **La voz no alarga los planos.** Una frase del narrador cruza varios planos: pártela en pedazos de **≤ 35 caracteres por toma** (~2 s a ritmo de anuncio). El estudio ajusta cada toma a lo que dura su pedazo, así que un `vo` largo en una toma la vuelve lenta.
-- Escribe en `script.md` el **plan de cortes**: por plano, su fondo, su composición (número gigante, primer plano, UI completa…) y su entrada (`cut`, `whipL`, `iris`, `zoomIn`, `flip`, `wipe`, morph).
-Dentro de ese lenguaje, la idea, el feel, la cámara y los materiales son de este producto; nunca copies la estructura concreta de los ejemplos.
+Lee `references/story.md` y escribe `script.md` con estas secciones:
 
-
-Escribe en `script.md`:
 - **Espectador:** quién lo ve, qué ya sabe, qué duda tiene.
-- **Qué hace el producto**, en una frase que entienda alguien que no programa (de `facts.json`).
-- **Feel:** cómo se siente esta marca (de `brand.json` y la captura: tipografía, colores, ritmo, materiales) y cómo se traduce en movimiento y cámara.
 - **Idea:** una sola imagen que solo este producto puede mostrar y que viaja por todo el video. Prueba de portabilidad: si cambiando el logo sirve para otra empresa, la idea está mal.
-- **Tomas:** tabla `| id | segundos | voz (lo que dice el narrador) | texto en pantalla | qué se ve (evidencia) | cámara y transición | sonido |`. La voz y el texto en pantalla van **entre comillas «»**, exactamente como saldrán. Cada afirmación cita su evidencia (frase de `facts.json` o captura).
+- **Mundo:** tipografía, colores y materiales reales (con su fuente en `brand.json`).
+- **Tomas:** una tabla `| id | beat | segundos | texto en pantalla | qué se ve (evidencia) | movimiento |`. El texto en pantalla va **entre comillas «»** y es exactamente lo que saldrá. Cada afirmación cita su evidencia (frase de `facts.json` o captura).
 
-`<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "vo", "text": [...] }] }`. `vo` es la frase del narrador en esa toma (puede ir vacía en un respiro); `text` es lo que se lee en pantalla (puede ir vacío). El estudio genera la voz con ElevenLabs y **reajusta `from`/`dur` para que cada frase quepa**; la película siempre lee los tiempos de `story.json`. Voz: ElevenLabs habla en español ~16 caracteres por segundo (voz a ritmo de anuncio); para 30–40 s escribe 480–620 caracteres en total (frases cortas, nada de relleno).
+Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Lenguaje para todos: **pitch de 15–20 s, 8–11 planos, texto grande como protagonista, una transición con causa por corte y al menos un morph** (ver formats.md).
+Arco base (formato `dia`; los otros lo adaptan):
+`Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×2–3 (la UI real resolviéndolo, con un morph) → Clímax: el número del gancho transformado → Cierre: logo + botón`.
 
 Idioma: todo el texto en pantalla va en **español** (o en el idioma que pida el usuario), aunque el README esté en inglés. Traduce las frases de `facts.json` con fidelidad (mismo sentido, mismas cifras; nada de exagerar). Se quedan tal cual: el nombre del producto, comandos (`bun install`), código y nombres de tecnologías (Node.js, Postgres). En `script.md`, junto a cada frase traducida, cita la original entre paréntesis como evidencia.
 
@@ -75,11 +69,10 @@ Paleta (sin *AI slop*):
 
 ## ④ Película (Remotion, código escrito por ti)
 
-**Es un pitch con cortes de verdad, no una plantilla.** Prohibido el formato "frase arriba + UI abajo" repetido en cada toma, o una cámara que pasea lento sobre tarjetas. El video es una lista de `<Shot id enter bg>` de `src/pitch.tsx` (cada plano es una `Sequence` con su entrada de `Transit`), con `<Say id>` para la frase grande y `<Hit at>` para un golpe con causa; `kit/camera.tsx`, `kit/energy.tsx`, `kit/motion.tsx` y `kit/saas.tsx` dan el resto. Lee los ejemplos `references/examples/*-Film.tsx` antes de escribir (nivel de oficio; no copies texto ni datos).
+**Es un pitch, no una plantilla.** Prohibido el formato "frase arriba a la izquierda + UI abajo" repetido en cada toma, o una cámara que pasea sobre tarjetas: se ve igual para cualquier producto. El video son **8–11 planos con cortes de verdad**, cada uno con su composición, su fondo y su entrada.
 
-- `<p>/src/Film.tsx` lee textos y tiempos de `story.json` (vía `src/copy.ts`). Pon `<Voice />` de `kit/audio.tsx` una vez en la raíz.
-- **Efectos:** `node <skill>/scripts/sfx.mjs roles`, `list <rol>` y `pick <p> <id>…` copian efectos del paquete del estudio a `public/sfx/`; colócalos con `<Sfx id at peak />` (dentro de un `<Shot>`, `at` es el segundo del plano). Un efecto por evento con causa.
-- **La UI real manda**: recorre, recorta y acércate a la captura de la landing (`public/captures/`) en lugar de redibujarla con cajas.
+- `<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "text": [...] }] }`. Una toma = un plano. Los textos son los de `script.md`, al pie de la letra. Es la única fuente del texto en pantalla.
+- `<p>/src/Film.tsx`: una lista de `<Shot id enter bg>` de `src/pitch.tsx` (cada plano es una `Sequence` con su entrada de `Transit`; el anterior queda debajo para que la entrada lo cubra), con `<Say id>` para la frase grande y `<Hit at>` para un golpe con causa. Ejemplos completos: `<skill>/references/examples/*-Film.tsx` (con su `*-story.json` y `*-script.md`); lee los que haya antes de escribir el tuyo y **no copies su texto ni sus datos**.
 
 ### Escala (`kit/scale.ts`): consistencia de tamaños
 Todos los tamaños salen de la escala; los colores y las fuentes siguen saliendo de la marca. Nada de px inventados.
@@ -91,10 +84,10 @@ Todos los tamaños salen de la escala; los colores y las fuentes siguen saliendo
 - **Una sola sombra** (`SHADOW`) y solo para lo que flota.
 
 ### Cada plano
-- **Una composición propia**: número gigante (`Odometer`), objeto en primer plano extremo (el botón que se presiona con `Cursor`), la UI real a pantalla completa, una lista que se llena (`Fly`), una tarjeta que cae (`Stamp`). Dos vecinos nunca se parecen.
-- **La frase grande** (`<Say>`) en un lugar distinto según la composición, nunca tapando la UI.
-- **Su fondo** de la paleta de `brand.json`; cambiar de fondo es parte del corte.
-- **Su entrada** (`enter`): `cut`, `whipL/R/U/D`, `iris`, `zoomIn`, `flip`, `wipe`, decidida por la relación con la frase anterior. Dos vecinos no repiten.
+- **Una composición propia**: número gigante (`Odometer` 400–800 px), objeto en primer plano extremo (el botón de 680 px que se presiona con `Cursor`), la UI real a pantalla completa, una lista que se llena (`Fly`), una tarjeta que cae (`Stamp`). Dos vecinos nunca se parecen.
+- **La frase grande** (`<Say>`, 110–190 px, centrada o en bloque) en un lugar distinto según la composición (arriba, al centro, abajo). Nunca encima de la UI que la tapa.
+- **Su fondo** de la paleta de `brand.json` (oscuro, papel, acento; un rojo de alarma si la historia lo pide).
+- **Su entrada** (`enter` de `<Shot>`): `cut`, `whipL/R/U/D`, `iris` (desde el objeto que importa, con `at`), `zoomIn`, `flip`, `wipe`. Dos vecinos no repiten.
 
 ### Gráficos de SaaS (`kit/saas.tsx`)
 Lo que hace que se sienta como un lanzamiento de SaaS y no como diapositivas. Usa **2–3 por video**, siempre con los colores de `brand.json` y con causa. Los tiempos van en segundos dentro de la toma.
@@ -107,9 +100,9 @@ Lo que hace que se sienta como un lanzamiento de SaaS y no como diapositivas. Us
 Nunca como adorno continuo: el fluido no va detrás de cada frase, el haz no gira sin parar, la retícula no parpadea sola.
 
 ### Continuidad (lo que lo vuelve historia)
-- **Al menos un morph**: el último objeto de un plano es el primero del siguiente y se transforma (`Morph` de `kit/energy.tsx`). Corta con `cut` y que el morph haga el trabajo.
-- **Algo del gancho regresa** transformado en el clímax.
-- El logo nace de un punto (`DotToLogo`) en el giro o en el cierre.
+- **Al menos un morph**: el último objeto de un plano es el primero del siguiente y se transforma (`Morph` de `kit/energy.tsx`): la hora tocada → la fila de la agenda; la línea de código → la tarjeta del monitor. Corta con `cut` y que el morph haga el trabajo.
+- **Un objeto regresa** transformado en el clímax (el número del gancho, la hoja del inicio).
+- El logo nace de un punto (`DotToLogo`) en el giro y en el cierre; el cierre termina con el botón presionado por el `Cursor`.
 
 ### Movimiento con causa (`kit/energy.tsx`, todo determinista)
 **Cada cosa que se mueve es algo que el producto hace**: llega un mensaje, se presiona un botón, rueda un número, cae un sello, una fila se voltea. Si un efecto no tiene esa causa, es *AI slop* y se quita.
@@ -122,20 +115,20 @@ Nunca como adorno continuo: el fluido no va detrás de cada frase, el haz no gir
 - Curvas de `EZ`/`E` (arrive, pop, overshoot, whip, snap, drift); nada de `interpolate` sin easing.
 - Estética de la marca: sin glows ni neón, aunque el CSS los tenga. Tipografía de la marca, cargada con `loadFont` desde `public/fonts/`.
 - Determinismo: sin `Math.random` (usa `rng` con semilla), timers ni animaciones/transiciones CSS.
-- Si el producto tiene lugares que recorrer, un plano secuencia con `<World>` de `kit/camera.tsx` es válido (ejemplo `ya-cayo-Film.tsx`).
+- Variante: si el producto tiene lugares que recorrer y la historia lo pide, un plano puede ser un `<World>` de `kit/camera.tsx` (ejemplo largo `ya-cayo-Film.tsx`), pero el video sigue siendo un pitch de 15–20 s.
 
 ## ⑤ Revisión (antes del render final)
 
 1. `node <skill>/scripts/check.mjs <p>`: los errores bloquean (texto fuera del guion, número inventado, huecos, patrones prohibidos). Corrige hasta que no queden errores y explica los avisos que dejes.
 2. `node <skill>/scripts/review.mjs <p>` → `review/sheet.png`. **Léelo con Read** y puntúa de 1 a 5 cada línea:
-   1. ¿En 10 s ya quedó claro el dolor y qué es el producto (con su nombre)? ¿El gancho se entiende en 2 s?
+   1. ¿El gancho se entiende sin sonido en 2 s?
    2. ¿Se nota una sola idea de principio a fin?
    3. ¿Cada toma se lee en un teléfono (tamaño, contraste, tiempo)?
    4. ¿Se ve como **este** producto (colores, fuente, UI real) y no como una plantilla?
    5. ¿Hay ritmo sin caos (una cosa se mueve a la vez)?
    6. ¿El cierre deja claro qué es y qué hacer?
    7. ¿Ningún frame está vacío, cortado o con texto encimado?
-   8. ¿Es un pitch con cortes de verdad (un plano cada 1.5–2.5 s, cada uno con su composición y su entrada, al menos un morph) y propio de este producto? ¿La voz va a ritmo de anuncio y la pantalla prueba lo que dice?
+   8. ¿Es un pitch con cortes de verdad (cada plano con su composición y su entrada, al menos un morph, un objeto que regresa) y no N láminas con la frase arriba?
    9. ¿Cada movimiento es algo que el producto hace (sin rayos, confeti ni adornos sin causa), con primeros planos de la UI real?
    10. ¿Texto y paleta sin *AI slop*: frases concretas del producto, resaltado en ≤ 2 planos, acento a pantalla completa en ≤ 2 planos, ningún código crudo (`${…}`), ninguna captura recortada ni cuadro vacío?
 
@@ -148,3 +141,6 @@ cd <p> && npx remotion render src/index.ts Film out/<slug>.mp4 --codec=h264 --cr
 ```
 
 Reporta la ruta, la duración, el tiempo de render y los puntajes de la rúbrica. Si se pidió, haz también una versión 16:9 duplicando la composición; nunca antes que la vertical.
+
+## Voz y sonido (pasos aparte, después de este flujo)
+`src/Film.tsx` es **solo la imagen**. `src/Master.tsx` (la composición que se renderiza) junta la película con la voz en off (`<Voice />`, la escribe el subagente **voz** sobre este guion según `references/voice.md` y la graba el estudio) y los efectos (`src/Sound.tsx`, los pone el subagente **sonido** con la imagen ya aprobada, según `references/sound.md`). No pongas `<Voice>` ni `<Sfx>` en Film.

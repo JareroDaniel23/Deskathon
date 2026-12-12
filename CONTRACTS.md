@@ -1,7 +1,7 @@
 # CONTRACTS — Orquestación, agentes y API
 
 > Versión 2 (11 dic). Reemplaza el plan original de 4 agentes fijos con plantillas y `VideoSpec` en Zod.
-> Lo que corre hoy es un **director Opus que delega en 6 especialistas** sobre el harness `launch-reel`,
+> Lo que corre hoy es un **director Opus que delega en 8 especialistas** sobre el harness `launch-reel`,
 > con una pausa para que el usuario apruebe el guion y elija la voz. Detalle en `docs/COMO-FUNCIONA.md`.
 
 ## 1. Orquestación
@@ -21,17 +21,19 @@
 | Director | — | `ORCHESTRATOR_MODEL` = opus | Decide formato, delega, pide correcciones, aprueba el render |
 | `repo` | Lee tu código | `WORK_MODEL` = sonnet | `facts.json`: frases y cifras copiadas al pie de la letra del repo |
 | `landing` | Explora tu página | sonnet | Captura con Playwright, paleta y fuentes reales del CSS (`brand.json`) |
-| `guion` | Escribe la historia | `JUDGE_MODEL` = opus | `script.md` + `story.json` con escenas, voz (`vo`) y texto en pantalla |
-| `animador` | Anima las escenas | sonnet | `src/Film.tsx` (Remotion) al ritmo de la voz, con efectos de sonido |
-| `revisor` | Juzga el video | opus | Veredicto sobre la hoja de cuadros; hasta 2 vueltas de corrección |
+| `guion` | Escribe la historia | sonnet | `script.md` + `story.json`: pitch de 15–20 s con tomas y texto en pantalla |
+| `voz` | Escribe la voz | sonnet | `vo` por toma sobre el guion, con el feel de la marca (no cambia tomas ni tiempos) |
+| `animador` | Anima las escenas | sonnet | `src/Film.tsx` (Remotion), solo la imagen |
+| `revisor` | Revisa cuadro por cuadro | sonnet | Veredicto sobre la hoja de cuadros; 1 vuelta de corrección |
+| `sonido` | Pone el sonido | sonnet | `src/Sound.tsx`: efectos sincronizados con la imagen ya aprobada |
 | `render` | Renderiza tu video | `LIGHT_MODEL` = haiku | MP4 1080×1920 con audio, verificado con `ffprobe` |
 
-`repo` y `landing` corren en paralelo. Todo lo que hace un subagente llega con `parent_tool_use_id` = el id de su llamada `Agent`; así cada acción cae en su tarjeta.
+`repo` y `landing` corren en paralelo. El núcleo (`repo`, `landing`, `guion`, `animador`, `revisor`, `render`) está congelado en la versión de los videos de ejemplo de 19 s; `voz` y `sonido` son pasos aparte que se suman encima. Todo lo que hace un subagente llega con `parent_tool_use_id` = el id de su llamada `Agent`; así cada acción cae en su tarjeta.
 
 ## 3. Voz y sonido
 
-- **Voz en off (ElevenLabs).** Al aprobar el guion con `voice_id`, el servidor graba una frase por escena (`server/voice.ts`), las mezcla en `public/vo.mp3`, reacomoda `from`/`dur` de cada escena a lo que dura su frase y escribe `src/vo.json`. El animador corta al ritmo de esa voz.
-- **Efectos de sonido.** 130 efectos curados del taller (whoosh, golpes, risers, clics, pops, glitch, obturador, teléfono) normalizados a −20 LUFS, en `s3://…-outputs-…/sfx/`. Viajan dentro de la imagen; el animador los elige con `sfx.mjs` y los coloca con `<Sfx>`.
+- **Voz en off (ElevenLabs).** Al aprobar el guion con `voice_id`, el servidor graba una frase por escena (`server/voice.ts`), las mezcla en `public/vo.mp3`, solo estira una escena si su frase no cabe, y escribe `src/vo.json`.
+- **Efectos de sonido.** 130 efectos curados del taller (whoosh, golpes, risers, clics, pops, glitch, obturador, teléfono) normalizados a −20 LUFS, en `s3://…-outputs-…/sfx/`. Viajan dentro de la imagen; el subagente `sonido` los elige con `sfx.mjs` y los sincroniza en `src/Sound.tsx` cuando la imagen ya está aprobada.
 - **Idioma.** Español por defecto. Si el repo está en inglés (`repo_lang`), la web pregunta en qué idioma va el video.
 
 ## 4. HTTP y SSE (servidor ↔ web)

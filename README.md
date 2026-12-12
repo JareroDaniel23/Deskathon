@@ -1,6 +1,6 @@
 # Deskathon Studio
 
-Pega el link de tu repo de GitHub y recibe un video vertical de lanzamiento (30–40 s) con la historia de tu producto, tu marca real, voz en off y efectos de sonido. Lo hace un equipo de agentes de Claude que ves trabajar en vivo: un director Opus que delega en especialistas que leen tu código, exploran tu página, escriben la historia, animan, juzgan y renderizan.
+Pega el link de tu repo de GitHub y recibe un video vertical de lanzamiento (pitch de 15–20 s) con la historia de tu producto, tu marca real, voz en off y efectos de sonido. Lo hace un equipo de agentes de Claude que ves trabajar en vivo: un director Opus que delega en especialistas que leen tu código, exploran tu página, escriben la historia y la voz, animan, revisan, ponen el sonido y renderizan.
 
 - **Cómo funciona** (agentes, delegación, harness, voz, infraestructura, CI/CD): [`docs/COMO-FUNCIONA.md`](docs/COMO-FUNCIONA.md)
 - **Diagrama de arquitectura:** [`docs/archify/studio.html`](docs/archify/studio.html)
