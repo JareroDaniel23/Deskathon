@@ -401,7 +401,7 @@
     const pct = Math.round((s.progress || 0) * 100);
     $('#bar').style.width = pct + '%';
     $('.meter')?.setAttribute('aria-valuenow', String(pct));
-    $('#phasePill').textContent = s.phase === 'produce' ? 'Fase 2 de 2 · Produciendo tu video' : 'Fase 1 de 2 · Creando el guion';
+    $('#phasePill').textContent = s.phase === 'produce' ? 'Fase 2 de 2: produciendo tu video' : 'Fase 1 de 2: creando el guion';
 
     const running = TEAM.filter((t) => s.agents.some((a) => a.type === t.type && a.status === 'running')).map((t) => t.label);
     $('#statusTitle').textContent =
