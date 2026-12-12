@@ -590,7 +590,14 @@
     player.pause();
     const res = await fetch(`/api/jobs/${jobId}/approve`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({scenes: editedScenes(), voice_id: voiceId})}).catch(() => null);
     const body = await res?.json().catch(() => ({}));
-    if (!res?.ok) { setApprove(false); $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return; }
+    if (!res?.ok) {
+      // Si este mismo video ya se aprobó (doble clic u otra pestaña), no es un error: se sigue su avance.
+      if (res?.status === 409) {
+        const cur = await fetch(`/api/jobs/${jobId}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (cur && ['running', 'succeeded'].includes(cur.status) && cur.phase === 'produce') return follow(jobId);
+      }
+      setApprove(false); $('#approveErr').textContent = body?.error?.message || 'No pude empezar a animar.'; return;
+    }
     follow(jobId);
   });
 
