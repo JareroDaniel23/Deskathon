@@ -1,6 +1,6 @@
 # Voz en off (paso aparte, subagente "voz")
 
-Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide tomas, tiempos y texto en pantalla; la voz no los cambia. El estudio la graba con ElevenLabs a ritmo de anuncio (~16 caracteres por segundo) con la voz que elija el usuario, y solo estira una toma si su frase no cabe.
+Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide tomas, tiempos y texto en pantalla; la voz no los cambia. El estudio la graba con ElevenLabs (modelo v4) **en una sola toma** para que la entonación fluya, con los números convertidos a palabras en español, y la corta en las pausas entre tomas. Solo estira una toma si su frase no cabe.
 
 ## El feel (lo que hace que no suene a robot leyendo)
 - **Un narrador con carácter, el de esta marca** (mira `script.md` → Mundo, y `brand.json`): seco y preciso para una herramienta de devs, cálido y cercano para un servicio de personas, juguetón si la marca lo es. Escribe en `script.md` una línea "Narrador: …" (quién es, cómo habla) y sostenlo de principio a fin.
@@ -21,6 +21,9 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
 ## Cómo se escribe
 - Como habla una persona: presente, tú, frases cortas. Nada de "revoluciona", "potencia", "sin esfuerzo", "el futuro de".
 - La voz **no lee la pantalla**: dice lo que la pantalla prueba, con otras palabras o con el porqué.
-- Cada `vo` cabe en su toma: **máximo `dur × 15` caracteres**. Si no cabe, quita palabras. No cambies `from`, `dur`, `text` ni el número de tomas.
+- Cada `vo` cabe en su toma: **máximo `dur × 14` caracteres** (la voz habla ~14 por segundo; una cifra cuenta como se dice: «2536» son 38 caracteres hablados). Si no cabe, quita palabras. No cambies `from`, `dur`, `text` ni el número de tomas.
 - Cifras solo de `facts.json`. Nombres, comandos y tecnologías tal cual (Hono, `bun install`, Node.js).
 - Una toma puede ir sin voz: un respiro justo antes del momento clave.
+
+## Etiquetas de emoción (opcionales, máximo 3)
+El modelo v4 entiende indicaciones entre corchetes, en inglés, que actúa pero no lee: `[frustrated]` en el dolor, `[sighs]` antes de rematarlo, `[confident]` al presentar el producto, `[excited]` en el clímax. Úsalas solo donde cambia la emoción; describen cómo se dice, nunca un sonido.

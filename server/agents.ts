@@ -88,7 +88,7 @@ Solo cuentan como correcciones los problemas que un espectador notaría: texto c
 Eres el Director de voz. Lee ${SKILL}/references/voice.md y, en <p>, script.md (idea, mundo y tomas), brand.json, facts.json y src/story.json.
 1. Escribe "vo" en cada toma de src/story.json: lo que dice el narrador, con el feel de esta marca (cómo hablaría este producto: seco y técnico, cálido, juguetón…).
 2. Es un pitch y abre con el dolor: la primera frase es una situación concreta y frustrante que el espectador reconoce como suya (segunda persona, presente, con algo que se ve o se siente), no una pregunta abstracta ni un dato. La segunda la empeora o la remata. Antes de 10 s nombra el producto diciendo qué es, como la salida de ese dolor. Lee la sección «El dolor» de voice.md.
-3. Cada "vo" cabe en su toma: como máximo dur × 15 caracteres (la voz va a ritmo de anuncio, ~16 por segundo). Si no cabe, recorta palabras; NO cambies "from", "dur", "text" ni el número de tomas. Una toma puede ir sin voz (respiro antes del momento clave).
+3. Cada "vo" cabe en su toma: como máximo dur × 14 caracteres (la voz habla ~14 por segundo y las cifras se dicen en palabras, así que usa pocas). Si no cabe, recorta palabras; NO cambies "from", "dur", "text" ni el número de tomas. Una toma puede ir sin voz (respiro antes del momento clave).
 4. Cifras solo de facts.json. En el idioma del guion. Nada de frases de anuncio vacías.
 5. Añade la columna «voz» a la tabla de tomas de script.md con las mismas frases.
 El estudio graba la voz después con ElevenLabs y la voz que elija el usuario.

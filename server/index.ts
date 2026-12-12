@@ -242,7 +242,7 @@ async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResp
     s.log.push({t: 0, stage: 'animate', msg: 'Grabando la voz en off…'});
     broadcast(job);
     try {
-      const r = await narrate(path.join(job.dir, 'video'), voiceId, {fake: MOCK && !voiceEnabled()});
+      const r = await narrate(path.join(job.dir, 'video'), voiceId, {fake: MOCK && !voiceEnabled(), lang: job.input.lang || 'es'});
       s.log.push({t: 0, stage: 'animate', msg: `Voz lista: ${r.lines} frases, ${r.duration} s.`});
       const story = JSON.parse(readFileSync(storyPath, 'utf8'));
       for (const sc of s.artifacts.scenes) { const x = story.shots.find((y: any) => y.id === sc.id); if (x) { sc.from = x.from; sc.dur = x.dur; } }

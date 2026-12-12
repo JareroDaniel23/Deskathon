@@ -11,6 +11,6 @@ const TEXT = 'Hola. Así sonaría la voz de tu video de lanzamiento.';
 for (const v of CURATED_VOICES) {
   const f = path.join(out, `${v.voice_id}.mp3`);
   if (existsSync(f)) { console.log('ya está', v.name); continue; }
-  try { writeFileSync(f, await speak(TEXT, v.voice_id, '', '')); console.log('ok', v.name); }
+  try { writeFileSync(f, await speak(TEXT, v.voice_id)); console.log('ok', v.name); }
   catch (e: any) { console.log('falló', v.name, e.message.slice(0, 120)); }
 }

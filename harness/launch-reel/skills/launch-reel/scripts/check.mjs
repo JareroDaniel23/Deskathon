@@ -108,9 +108,9 @@ if (film) {
 
 // 6. Voz y sonido (pasos aparte): la voz cabe en cada toma, sin cifras inventadas; Film es solo imagen.
 for (const s of shots) {
-  const v = String(s.vo ?? "").trim();
+  const v = String(s.vo ?? "").replace(/\[[^\]]+\]/g, "").trim();
   if (!v) continue;
-  if (v.length > Math.ceil(s.dur * 16)) warns.push(`«${s.id}» (voz): ${v.length} caracteres no caben en ${s.dur} s (máximo ~${Math.floor(s.dur * 15)}); recorta la frase, no la toma.`);
+  if (v.length > Math.ceil(s.dur * 15)) warns.push(`«${s.id}» (voz): ${v.length} caracteres no caben en ${s.dur} s (máximo ~${Math.floor(s.dur * 14)}); recorta la frase, no la toma.`);
   for (const n of v.match(/\d[\d.,]*/g) ?? []) if (!corpus.includes(norm(n))) errors.push(`«${s.id}» (voz): el número «${n}» no aparece en facts.json.`);
 }
 if (film && /<(Voice|Sfx)\b/.test(film)) warns.push("Film.tsx trae <Voice> o <Sfx>: la voz la pone Master.tsx y los efectos van en src/Sound.tsx. Film es solo la imagen.");
