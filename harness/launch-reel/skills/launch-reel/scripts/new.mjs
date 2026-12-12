@@ -18,6 +18,7 @@ if (!(await exists(path.join(studio, "node_modules")))) {
 await mkdir(out, { recursive: true });
 for (const f of ["src", "public", "remotion.config.ts", "tsconfig.json", "package.json"]) {
   if (await exists(path.join(out, f))) continue; // nunca pisa trabajo existente
+  if (!(await exists(path.join(studio, f)))) continue; // public/ está vacía en la plantilla y git no guarda carpetas vacías: se crea abajo
   await cp(path.join(studio, f), path.join(out, f), { recursive: true });
 }
 if (!(await exists(path.join(out, "node_modules")))) await symlink(path.join(studio, "node_modules"), path.join(out, "node_modules"), "dir");

@@ -88,7 +88,7 @@ const slop = [[/<Burst\b/g, 1, "Burst (rayos)"], [/<Confetti\b/g, 1, "Confetti"]
 for (const [re, max, name] of slop) { const n = count(re); if (n > max) warns.push(`${name} ×${n} (máx. ${max}): adorno sin causa. Cada movimiento debe ser algo que el producto hace.`); }
 
 // 4b. Idioma: el texto en pantalla va en español (salvo nombres, comandos y código).
-const EN = /\b(the|you|your|only|need|for|and|with|is|are|of|to|in|it|this|that|one|tools?|single|called|all|faster|fast|replacement|built|get started|free|install(?:ing)?|app)\b/i;
+const EN = /\b(the|you|your|only|need|for|and|with|is|are|of|to|in|it|this|that|one|tools?|single|called|all|faster|fast|replacement|built|get started|free|install(?:ing)?)\b/i; // «app» no cuenta: en español también se dice
 const english = shots.flatMap((s) => s.text.filter((t) => !/[`$<>/@]/.test(t) && (t.match(new RegExp(EN.source, "gi")) ?? []).length >= 1 && !/[áéíóúñ¿¡]/i.test(t)).map((t) => `«${s.id}»: ${t}`));
 // Frases escritas directo en la película (fuera de story.json): también cuentan.
 const filmText = film ? [...film.matchAll(/>\s*([^<>{}\n]{6,}?)\s*</g), ...film.matchAll(/\{['"]([^'"\n]{6,})['"]\}/g)].map((m) => m[1].trim()).filter((t) => /[a-z]{3,}\s+[a-z]{2,}/i.test(t) && !/[`$=;]/.test(t)) : [];

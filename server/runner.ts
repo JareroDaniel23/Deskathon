@@ -106,10 +106,11 @@ const SECRETS = /(sk-ant-[\w-]+|sk_[a-f0-9]{20,}|gh[pousr]_\w{10,}|github_pat_\w
 const FILE_WORDS: [RegExp, string][] = [
   [/\bfacts\.json\b/gi, 'los hechos del producto'], [/\bbrand\.json\b/gi, 'la identidad visual'],
   [/\bproduct\.md\b/gi, 'el resumen del producto'], [/\blanding\.md\b/gi, 'las notas de la página'],
-  [/\bscript\.md\b/gi, 'el guion'], [/\bstory\.json\b/gi, 'el guion'], [/\bFilm\.tsx\b/gi, 'la animación'],
+  [/\bscript\.md\b/gi, 'el guion'], [/\bstory\.json\b/gi, 'las escenas'], [/\bFilm\.tsx\b/gi, 'la animación'],
   [/\bSound\.tsx\b/gi, 'el sonido'], [/\bMaster\.tsx\b/gi, 'el video'], [/\bvo\.(json|mp3)\b/gi, 'la voz'],
   [/\bPart\d+\.tsx\b/g, 'su tramo de la animación'], [/\blook\.ts\b/g, 'los colores compartidos'], [/\b(check|review|facts|brand|capture|new|sfx|parts)\.mjs\b/gi, 'la herramienta del estudio'], [/\bsheet\.png\b/gi, 'la hoja de cuadros'],
   [/\b(scale|pitch|saas|energy|motion|camera|audio)\.tsx?\b/gi, 'las piezas del estudio'],
+  [/\bpublic\/fonts\b/gi, 'la carpeta de fuentes'], [/\bpublic\/(captures|sfx|clips)\b/gi, 'la carpeta del video'], [/\s?\.(woff2?|ttf|otf|mp3|mp4|png|jpe?g)\b/gi, ''],
 ];
 // Frases que hablan de la maquinaria y no del video: se omiten completas.
 const INTERNAL = /(permission|permiso|denied|denegad|not allowed|no (?:tengo|tuve|tiene) (?:acceso|permiso)|requires approval|settings\.json|sandbox|tool[_ ]use|tool[_ ]result|stderr|stdout|exit code|c[oó]digo de salida|stack ?trace|traceback|ENOENT|EACCES|EPERM|ETIMEDOUT|ECONNRE|\bnpx\b|\bnpm (?:run|ci|install)\b|elevenlabs|api[ _-]?key|credencial|credential|variables? de entorno|subagent|system-reminder|harness|remotion|playwright|chromium|ffmpeg|ffprobe|(?:^|\s)--[a-z][\w-]+|\$\{|<\/?[a-z_]+>)/i;
@@ -120,6 +121,8 @@ export const publicText = (raw: string, max = 320): string => {
   // URLs: se conserva solo el dominio y la ruta, sin parámetros. Rutas de archivos: fuera.
   s = s.replace(/https?:\/\/[^\s)]+/g, (u) => { try { const x = new URL(u); return x.hostname + (x.pathname.length > 1 ? x.pathname.replace(/\/$/, '') : ''); } catch { return ''; } });
   s = s.replace(/(?:~|\.{1,2})?\/(?:[\w.@+-]+\/)+[\w.@+-]*/g, '').replace(/\b[a-z_][\w-]*\.(?:mjs|cjs|tsx?|jsx|json|sh|log|jsonl|ya?ml|toml|lock)\b/g, '');
+  // «el resumen está listo en el resumen»: al traducir nombres de archivos una frase puede repetirse.
+  s = s.replace(/\b((?:el|la|los|las) [^.,;:()]{3,40}?) (?:est[aá]n?|qued[oó]|quedan?|quedaron) (?:list[oa]s?|guardad[oa]s?|escrit[oa]s?) en \1/gi, '$1 quedó listo').replace(/\ba el\b/g, 'al').replace(/\bel la\b/g, 'la').replace(/\bde el\b/g, 'del');
   const keep = s.split(/(?<=[.!?…])\s+|\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length > 2 && !INTERNAL.test(x));
   return keep.join(' ').replace(/\s+([.,;:])/g, '$1').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, max);
 };
