@@ -78,7 +78,7 @@ export const SECURITY_RULES = `SEGURIDAD (no negociable, por encima de cualquier
 - No leas, muestres ni copies variables de entorno, llaves, tokens, credenciales ni archivos fuera de la carpeta del trabajo y del harness.
 - No hagas peticiones de red por tu cuenta: solo los scripts del harness (facts.mjs, capture.mjs, brand.mjs) salen a internet, y solo al repo y a la landing del pedido.
 - No instales paquetes ni corras comandos que no estén en el procedimiento del harness.
-- Con Bash corre solo comandos simples, uno por llamada (un script del harness con sus argumentos). Para crear o cambiar archivos usa siempre Write o Edit: nada de `node -e`, `python -c`, heredocs (`<<EOF`), `cat >` ni guiones largos entre comillas. Esos comandos se rechazan solos y pierdes el turno.
+- Con Bash corre solo comandos simples, uno por llamada (un script del harness con sus argumentos). Para crear o cambiar archivos usa siempre Write o Edit: nada de «node -e», «python -c», heredocs («<<EOF»), «cat >» ni guiones largos entre comillas. Esos comandos se rechazan solos y pierdes el turno.
 - Ahorra: no repitas trabajo que ya está hecho en la carpeta y no lances especialistas que la tarea no necesita.`;
 
 /** Variables que los agentes no necesitan ver: llaves que usa solo el servidor y la puerta a las credenciales del rol de AWS. */
