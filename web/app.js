@@ -170,7 +170,12 @@
     const line = desc.split(/(?<=[.!?:])\s/)[0].replace(/[:.]$/, '');
     const short = line.length > 70 ? line.slice(0, line.lastIndexOf(' ', 68)) + '…' : line;
     const words = (s) => s.split(' ').map((w, i) => `<span style="--i:${i}"><i>${esc(w)}</i></span>`).join(' ');
-    first.style.setProperty('--brand', /^#[0-9a-f]{3,8}$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : '#141418');
+    const brand = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : '#141418';
+    first.style.setProperty('--brand', brand);
+    // Si el color de la marca es claro y no hay imagen que lo oscurezca, el texto va oscuro para que se lea.
+    const hex = brand.length === 4 ? brand.slice(1).replace(/./g, '$&$&') : brand.slice(1, 7);
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    first.classList.toggle('on-light', !img && 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4);
     first.innerHTML = `${img ? `<div class="cv-bg" style="background-image:url('${esc(img)}')"></div><img class="cv-shot" src="${esc(img)}" alt="Portada de ${esc(name)}">` : `${p.avatar ? `<img class="cv-avatar" src="${esc(p.avatar)}" alt="">` : ''}`}
       <div class="cv-text"><strong>${words(name)}</strong><p>${words(short)}</p></div>`;
     if (step === 1) showCover();
