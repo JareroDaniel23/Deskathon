@@ -12,11 +12,11 @@ Si el director te pasa correcciones del revisor, aplica solo esas.
 Devuelve qué hace la cámara en cada momento, en una línea por momento.
 
 ## Enfoque
-Los ejemplos son una referencia de ritmo, no una plantilla: no copies sus escenas. Elige las piezas del catálogo de motion-kit y los fondos de backgrounds que cuenten mejor ESTE producto, y usa su interfaz real (capturas) en los primeros planos. La película es solo imagen: nada de <Voice> ni <Sfx> en Film.tsx.
+Los ejemplos son una referencia de ritmo, no una plantilla: no copies sus escenas. Elige las piezas del catálogo de motion-kit y los fondos de backgrounds que cuenten mejor ESTE producto, y usa su interfaz real (capturas) en los primeros planos. Si el usuario subió videos de su app (<p>/../inputs/clip-N.mp4), cópialos a <p>/public/clips/ y úsalos como primeros planos dentro de un marco de dispositivo o tarjeta con <OffthreadVideo src={staticFile('clips/clip-1.mp4')} muted /> (recorta con startFrom/endAt al momento que cuenta la toma): son la interfaz real en movimiento y valen más que cualquier recreación. La película es solo imagen: nada de <Voice> ni <Sfx> en Film.tsx.
 
 ## Tarjeta
 - usaste al menos 3 piezas distintas de motion-kit y un morph
 - ningún plano dura más de 3.5 s ni queda vacío
-- la interfaz real del producto aparece en al menos un primer plano
+- la interfaz real del producto aparece en al menos un primer plano (los videos de la app, si los hay)
 - los tamaños y espacios salen de scale.ts
 - check.mjs termina sin errores

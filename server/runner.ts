@@ -1,5 +1,6 @@
 // Runner: lanza `claude -p` (Opus orquesta, 6 subagentes trabajan) y traduce su stream-json al JobSnapshot
 // de CONTRACTS.md, extendido con `agents` (el árbol de subagentes que se ve en la web).
+import {addYoutube} from './extras.ts';
 import {spawn, type ChildProcess} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {existsSync, readdirSync, readFileSync, appendFileSync, statSync} from 'node:fs';
@@ -326,7 +327,8 @@ export class Runner {
       this.job.videoPath = path.join(outDir, mp4);
       s.status = 'succeeded';
       s.progress = 1;
-      s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: null, width: 1080, height: 1920};
+      s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: null, width: 1080, height: 1920, youtube_url: null, srt_url: null};
+      void addYoutube(this.job, () => this.onChange());
     } else {
       s.status = 'failed';
       s.error ??= {code: `exit_${code}`, message: firstLine(stderr, 300) || (planning ? 'No se pudo escribir el guion.' : 'No se generó el video')};

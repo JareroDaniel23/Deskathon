@@ -1,5 +1,6 @@
 // Modo simulación (MOCK=1): reproduce una corrida completa en ~45 s, sin gastar en el modelo.
 // Sirve para diseñar la web contra datos realistas. Usa como resultado el video de MOCK_VIDEO.
+import {addYoutube} from './extras.ts';
 import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {AGENT_UI, type AgentId} from './agents.ts';
@@ -94,7 +95,8 @@ export class MockRunner {
       else if (existsSync(this.video)) {
         this.job.videoPath = this.video;
         s.status = 'succeeded'; s.progress = 1;
-        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 20, width: 1080, height: 1920};
+        s.result = {video_url: `/api/jobs/${this.job.id}/video`, download_url: `/api/jobs/${this.job.id}/video?download=1`, duration_s: 20, width: 1080, height: 1920, youtube_url: null, srt_url: null};
+        void addYoutube(this.job, () => this.onChange());
       } else {
         s.status = 'failed'; s.error = {code: 'mock_video_missing', message: `No existe MOCK_VIDEO: ${this.video}`};
       }
