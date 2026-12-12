@@ -1,6 +1,6 @@
 {
-  "name": "Deskathon Studio",
-  "short_name": "Studio",
+  "name": "Pitchar",
+  "short_name": "Pitchar",
   "description": "Convierte tu proyecto en un video vertical de lanzamiento hecho por un equipo de especialistas.",
   "start_url": "./",
   "scope": "./",

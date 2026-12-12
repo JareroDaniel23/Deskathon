@@ -13,7 +13,11 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
 - **Abre con el dolor, no con el producto ni con datos.** Una situación concreta que el espectador ya vivió, en segunda persona y presente, con algo que se ve o se siente:
   - Débil: «¿Pizarra virtual o juguete?» (pregunta abstracta), «4203 commits.» (dato sin dolor), «La colaboración es difícil.» (genérico).
   - Fuerte: «Explicas tu arquitectura por videollamada… y nadie ve lo mismo que tú.» · «Escribes la misma API tres veces: una para Node, otra para Bun, otra para Cloudflare.» · «Tu instalación tarda más que tu café.»
-- La segunda frase **remata o empeora** el dolor (el costo: tiempo, dinero, vergüenza, error). Luego, la salida: el nombre del producto y qué es, **antes de 10 s**.
+- **El problema se explica en 10–15 s con oraciones enteras**, en tres pasos: la situación (quién eres, qué haces) → lo que sale mal → lo que te cuesta (tiempo, dinero, vergüenza, clientes). Luego la salida: «Llega <nombre>, para <quién>: <qué es y cómo lo resuelve>», **antes de 15 s**.
+  - Telegrama (mal): «Cambias de nube y truena. Toca reescribirlo todo. Y encima, dependencias. Hono: el servidor de tu API.»
+  - Explicado (bien): «Montas tu API en una nube… y el día que quieres mudarte a otra, descubres que tu servidor solo funciona ahí. Toca reescribirlo desde cero. Llega Hono, para quien construye APIs: escribes tu servidor una vez y corre igual en cualquier nube.»
+- **Una oración puede cruzar varias tomas.** La voz se graba en una sola toma continua: reparte la oración entre tomas vecinas, cortando en las comas, en lugar de escribir una frase suelta por toma.
+- **La voz no lee la pantalla.** La pantalla pone la palabra clave («Cero dependencias»); la voz dice qué ganas («No arrastra nada más: lo instalas y pesa menos que una foto»).
 - El dolor sale de `facts.json` (lo que el producto dice resolver) y de quién lo usa; nunca inventes cifras para dramatizar.
 - El cuerpo de la voz es lo que el producto **resuelve y ofrece** (`product.md`): cada prueba dice un resultado para quien lo usa. Los datos del repo (commits, estrellas, personas) no venden: como mucho **una** frase de respaldo, después de las pruebas, dicha como hecho («Lo usan 381 personas que lo construyen contigo.»). Nunca en el gancho ni en el clímax.
 - En 30–40 s: ~450–600 caracteres en total; 3–5 pruebas y un cierre que invita.

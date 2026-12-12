@@ -49,7 +49,7 @@ Lee `references/story.md` y escribe `script.md` con estas secciones:
 
 Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Lenguaje para todos: **pitch de 30–40 s, 14–20 planos, texto grande como protagonista, una transición con causa por corte y al menos un morph** (ver formats.md).
 Arco base (formato `dia`; los otros lo adaptan):
-`Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×3–5 (la UI real resolviéndolo, con un morph) → Clímax: el problema del gancho, resuelto → Cierre: logo + botón`.
+`Problema (10–13 s, 4–5 planos: la situación → lo que sale mal → lo que cuesta; el gancho es su primer plano) → Giro: aparece el producto (iris a la marca) → Prueba ×3–5 (la UI real resolviéndolo, con un morph) → Clímax: el problema del gancho, resuelto → Cierre: logo + botón`.
 La historia sale de `product.md` (el problema, la solución, lo que ofrece) y de `landing.md` (la promesa y el llamado). Las cifras del repo (estrellas, commits, personas) son respaldo: una toma como mucho, nunca el gancho ni el clímax, salvo en el formato `publico`.
 
 Idioma: todo el texto en pantalla va en **español** (o en el idioma que pida el usuario), aunque el README esté en inglés. Traduce las frases de `facts.json` con fidelidad (mismo sentido, mismas cifras; nada de exagerar). Se quedan tal cual: el nombre del producto, comandos (`bun install`), código y nombres de tecnologías (Node.js, Postgres). En `script.md`, junto a cada frase traducida, cita la original entre paréntesis como evidencia.
