@@ -56,6 +56,8 @@ export const C = {
   ok: '#3ddc97',       // verde de estado, solo si la historia lo pide
 };
 export const FONT = ${JSON.stringify(text.length && family ? `"${family}", "Inter Tight", system-ui, sans-serif` : `"Inter Tight", system-ui, sans-serif`)};
+// La frase grande de cada toma se ve igual en todos los tramos: <Say {...SAY} id=… color={C.text} />
+export const SAY = {font: FONT, weight: 700} as const;
 export const MONO = ${JSON.stringify(mono.length ? `"Marca Mono", ui-monospace, monospace` : `ui-monospace, "SF Mono", Menlo, monospace`)};
 `;
 await mkdir(path.join(dir, "src/parts"), { recursive: true });
