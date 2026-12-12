@@ -97,13 +97,27 @@
     const el = $('#inviteCode');
     el.value = el.value.trim().toUpperCase();
   });
+  const parseGithubRepo = (raw) => {
+    const s = String(raw ?? '').trim();
+    const m = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})?)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/i);
+    if (!m) return null;
+    const [, owner, repo] = m;
+    if (owner.endsWith('-') || owner.includes('--') || repo === '.' || repo === '..') return null;
+    return {owner, repo, url: `https://github.com/${owner}/${repo}`};
+  };
   function next() {
     clearErrors();
-    if (step === 1 && !$('#repo').value.trim()) return fieldError('repo_url', 'Pega el enlace de tu repositorio en GitHub para seguir.');
+    if (step === 1) {
+      const raw = $('#repo').value.trim();
+      if (!raw) return fieldError('repo_url', 'Pega el enlace de tu repositorio en GitHub para seguir.');
+      const parsed = parseGithubRepo(raw);
+      if (!parsed) return fieldError('repo_url', 'Ingresa un enlace válido de GitHub, como https://github.com/usuario/tu-app');
+      $('#repo').value = parsed.url;
+    }
     go(step + 1);
   }
   $('[data-example]').addEventListener('click', () => {
-    $('#repo').value = 'github.com/JustCarlos30/ya-cayo';
+    $('#repo').value = 'https://github.com/JustCarlos30/ya-cayo';
     $('#landing').value = 'd2etpf7qe6whnq.cloudfront.net';
     clearFieldError($('#repo'));
     lookup(true);
@@ -120,11 +134,12 @@
   const clean = (u) => (u || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   function lookup(now = false) {
     clearTimeout(lookTimer);
-    const repo = $('#repo').value.trim();
-    if (!/github\.com\/[\w.-]+\/[\w.-]+|^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    const parsed = parseGithubRepo($('#repo').value);
+    if (!parsed) {
       if (product) { product = null; $('#product').hidden = true; $('#try').hidden = false; demoReel(); setHome(); }
       return;
     }
+    const repo = parsed.url;
     lookTimer = setTimeout(async () => {
       const seq = ++lookSeq;
       $('#repoSpin').classList.add('on'); clearErrors();
@@ -162,8 +177,13 @@
     show('first');
     $('#caption').textContent = `Así empezaría el video de ${$('#pName').textContent}.`;
   }
+  const normalizeRepoInput = () => {
+    const parsed = parseGithubRepo($('#repo').value);
+    if (parsed) $('#repo').value = parsed.url;
+  };
   $('#repo').addEventListener('input', () => lookup());
-  $('#repo').addEventListener('paste', () => setTimeout(() => lookup(true), 0));
+  $('#repo').addEventListener('paste', () => setTimeout(() => { normalizeRepoInput(); lookup(true); }, 0));
+  $('#repo').addEventListener('blur', normalizeRepoInput);
   $('#pagePill').addEventListener('click', () => { $('#pageEdit').hidden = !$('#pageEdit').hidden; if (!$('#pageEdit').hidden) $('#landing').focus(); });
   $('#landing').addEventListener('change', () => lookup(true));
 
@@ -260,8 +280,8 @@
   function fieldError(field, msg) {
     const el = field && $(`.err[data-for="${field}"]`);
     if (!el) { $('#formMsg').textContent = `⚠ ${msg}`; return; }
-    if (field === 'repo_url' || field === 'landing_url') go(1);
-    else if (field === 'invite_code' || field === 'prompt') go(3);
+    if ((field === 'repo_url' || field === 'landing_url') && step !== 1) go(1);
+    else if ((field === 'invite_code' || field === 'prompt') && step !== 3) go(3);
     if (field === 'landing_url') $('#pageEdit').hidden = false;
     el.textContent = `⚠ ${msg}`;
     const input = el.previousElementSibling?.querySelector('input, textarea') || (field === 'prompt' ? $('#prompt') : null);
@@ -285,7 +305,11 @@
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
     clearErrors();
-    if (!$('#repo').value.trim()) return fieldError('repo_url', 'Pega el enlace de tu repositorio en GitHub para empezar.');
+    const rawRepo = $('#repo').value.trim();
+    if (!rawRepo) return fieldError('repo_url', 'Pega el enlace de tu repositorio en GitHub para empezar.');
+    const parsedRepo = parseGithubRepo(rawRepo);
+    if (!parsedRepo) return fieldError('repo_url', 'Ingresa un enlace válido de GitHub, como https://github.com/usuario/tu-app');
+    $('#repo').value = parsedRepo.url;
     const inviteCode = $('#inviteCode').value.trim().toUpperCase();
     $('#inviteCode').value = inviteCode;
     if (inviteRequired && !inviteCode) return fieldError('invite_code', 'Ingresa tu código de invitación para crear el video.');
@@ -294,7 +318,7 @@
       const res = await fetch('/api/jobs', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          repo_url: $('#repo').value.trim(),
+          repo_url: parsedRepo.url,
           landing_url: $('#landing').value.trim() || undefined,
           prompt: $('#prompt').value.trim() || undefined,
           format: $('input[name="format"]:checked')?.value || 'auto',
