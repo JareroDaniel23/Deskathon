@@ -5,3 +5,6 @@ out/
 runs.jsonl
 *.mp4
 !web/mock/demos/*.mp4
+INVITE_CODES.txt
+server/invite-codes.json
+jobs/

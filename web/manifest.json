@@ -1,0 +1,20 @@
+{
+  "name": "Deskathon Studio",
+  "short_name": "Studio",
+  "description": "Convierte tu proyecto en un video vertical de lanzamiento hecho por un equipo de especialistas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

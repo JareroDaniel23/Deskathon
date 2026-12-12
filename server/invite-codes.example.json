@@ -1,0 +1,16 @@
+{
+  "codes": [
+    {
+      "code": "DESK-DEMO-0001",
+      "used": false,
+      "used_at": null,
+      "job_id": null
+    },
+    {
+      "code": "DESK-DEMO-0002",
+      "used": false,
+      "used_at": null,
+      "job_id": null
+    }
+  ]
+}

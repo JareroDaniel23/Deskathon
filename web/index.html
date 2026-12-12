@@ -3,113 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deskathon Studio</title>
-<meta name="description" content="Pega tu repo de GitHub y recibe tu video de lanzamiento vertical, hecho por un equipo de agentes.">
+<title>Deskathon Studio — Videos de lanzamiento</title>
+<meta name="description" content="Pega el enlace de tu proyecto en GitHub y recibe un video vertical de lanzamiento listo para publicar.">
+<meta name="theme-color" content="#09090b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body data-view="brief" data-step="1" class="home">
 <header class="bar">
-  <a class="logo" href="./"><span class="dot" aria-hidden="true"></span>Deskathon Studio</a>
-  <ol class="rail" id="rail" aria-label="Pasos">
-    <li data-step="1"><span>Tu producto</span></li>
-    <li data-step="2"><span>La historia</span></li>
-    <li data-step="3"><span>Detalles</span></li>
-    <li data-step="5"><span>Tu guion</span></li>
-    <li data-step="6"><span>Tu video</span></li>
-  </ol>
+  <div class="brand-wrap">
+    <a class="logo" href="./"><span class="dot" aria-hidden="true"></span><span>Deskathon Studio</span></a>
+    <span class="mode-pill" id="modePill" hidden>Modo demostración</span>
+  </div>
+  <nav aria-label="Progreso">
+    <ol class="rail" id="rail">
+      <li data-step="1"><span>Tu proyecto</span></li>
+      <li data-step="2"><span>La historia</span></li>
+      <li data-step="3"><span>Detalles</span></li>
+      <li data-step="5"><span>Tu guion</span></li>
+      <li data-step="6"><span>Tu video</span></li>
+    </ol>
+  </nav>
 </header>
 
 <main class="stage">
-  <!-- Izquierda: los pasos, la producción y el resultado -->
+  <!-- Izquierda: pasos del creador, avance en vivo, guion y resultado -->
   <section class="flow">
     <form id="form" novalidate>
       <div class="step" data-step="1">
-        <h1>Tu repo entra.<br>Tu lanzamiento sale.</h1>
-        <p class="lead">Ocho agentes leen tu código y tu página y te entregan un video vertical como estos.</p>
-        <label class="big-input">
-          <span class="sr-only">Tu repo de GitHub</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
-          <input id="repo" name="repo_url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="github.com/tu-usuario/tu-app" required>
-          <span class="spin" id="repoSpin" aria-hidden="true"></span>
-        </label>
-        <small class="err" data-for="repo_url"></small>
-        <p class="try" id="try">¿Sin repo a la mano? <button type="button" class="link" data-example>Prueba con un repo de ejemplo</button></p>
+        <span class="eyebrow">Video vertical 9:16 · Con voz y subtítulos</span>
+        <h1>Tu proyecto entra.<br>Tu video de lanzamiento sale.</h1>
+        <p class="lead">Ocho especialistas leen tu proyecto y tu página para crear un video listo para publicar en redes.</p>
+
+        <div class="field-block">
+          <label class="field-label" for="repo">Enlace de tu repositorio en GitHub <span class="badge-req">Requerido</span></label>
+          <span class="field-hint" id="repoHint">Pega un enlace público, por ejemplo github.com/tu-usuario/tu-app.</span>
+          <div class="big-input">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+            <input id="repo" name="repo_url" type="text" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="github.com/tu-usuario/tu-app" aria-describedby="repoHint" aria-invalid="false" data-error="err-repo" required>
+            <span class="spin" id="repoSpin" aria-hidden="true"></span>
+          </div>
+          <p class="err" id="err-repo" data-for="repo_url"></p>
+        </div>
+
+        <p class="try" id="try">¿Sin enlace a la mano? <button type="button" class="link" data-example>Prueba con un proyecto de ejemplo</button></p>
 
         <article class="product" id="product" hidden aria-live="polite">
           <img id="pAvatar" alt="" width="56" height="56">
           <div class="p-body">
             <strong id="pName"></strong>
             <p id="pDesc"></p>
-            <button type="button" class="page-pill" id="pagePill"><span id="pageText">Sin página</span><em>Cambiar</em></button>
+            <button type="button" class="page-pill" id="pagePill"><span id="pageText">Sin página web</span><em>Cambiar</em></button>
           </div>
         </article>
-        <div class="page-edit" id="pageEdit" hidden>
-          <label class="big-input small">
-            <span class="sr-only">Tu página</span>
-            <input id="landing" name="landing_url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="tu-app.com">
-          </label>
-          <small class="err" data-for="landing_url"></small>
-        </div>
-        <div class="nav"><button class="cta" type="button" data-next>Siguiente</button></div>
 
-        <!-- Portada: collage de lo que sale del estudio, uno por camino -->
+        <div class="page-edit" id="pageEdit" hidden>
+          <label class="field-label" for="landing">Página web de tu producto (opcional)</label>
+          <div class="big-input small">
+            <input id="landing" name="landing_url" type="text" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="https://tu-app.com" aria-invalid="false" data-error="err-landing">
+          </div>
+          <p class="err" id="err-landing" data-for="landing_url"></p>
+        </div>
+
+        <div class="nav"><button class="cta" type="button" data-next>Elegir historia</button></div>
+
+        <!-- Portada: escaparate visual de estilos creados por el estudio -->
         <div class="wall" id="wall" aria-label="Videos de ejemplo">
-          <figure class="c-vid c1"><video src="/mock/demos/excalidraw.mp4" poster="/mock/demos/excalidraw.jpg" muted loop playsinline preload="auto"></video><figcaption><b>Un día con tu producto</b>Excalidraw, pizarrón a mano</figcaption></figure>
-          <figure class="c-vid c2"><video src="/mock/demos/bun.mp4" poster="/mock/demos/bun.jpg" muted loop playsinline preload="auto"></video><figcaption><b>Del código al producto</b>Bun, runtime de JavaScript</figcaption></figure>
-          <figure class="c-vid c3"><video src="/mock/demos/hono.mp4" poster="/mock/demos/hono.jpg" muted loop playsinline preload="auto"></video><figcaption><b>Hecho en público</b>Hono, framework web</figcaption></figure>
+          <figure class="c-vid c1">
+            <div class="c-frame"><video src="/mock/demos/excalidraw.mp4" poster="/mock/demos/excalidraw.jpg" muted loop playsinline preload="auto"></video><span class="c-tag">9:16</span></div>
+            <figcaption><b>Un día con tu producto</b>Excalidraw · pizarrón a mano</figcaption>
+          </figure>
+          <figure class="c-vid c2">
+            <div class="c-frame"><video src="/mock/demos/bun.mp4" poster="/mock/demos/bun.jpg" muted loop playsinline preload="auto"></video><span class="c-tag">Destacado</span></div>
+            <figcaption><b>Del código al producto</b>Bun · entorno de JavaScript</figcaption>
+          </figure>
+          <figure class="c-vid c3">
+            <div class="c-frame"><video src="/mock/demos/hono.mp4" poster="/mock/demos/hono.jpg" muted loop playsinline preload="auto"></video><span class="c-tag">9:16</span></div>
+            <figcaption><b>Hecho en público</b>Hono · marco web ligero</figcaption>
+          </figure>
           <img class="c-still s1" src="/mock/collage/excalidraw-a.jpg" alt="" loading="lazy">
           <img class="c-still s2" src="/mock/collage/bun-b.jpg" alt="" loading="lazy">
           <img class="c-still s3" src="/mock/collage/hono-b.jpg" alt="" loading="lazy">
           <img class="c-still s4" src="/mock/collage/excalidraw-b.jpg" alt="" loading="lazy">
           <span class="c-bit b1" aria-hidden="true">Lienzo infinito, en tiempo real</span>
-          <code class="c-bit b2" aria-hidden="true">$ bun install  0,21 s</code>
-          <span class="c-bit b3" aria-hidden="true">Initial commit · 14 dic 2021</span>
+          <span class="c-bit b2" aria-hidden="true">bun install · 0,21 s</span>
+          <span class="c-bit b3" aria-hidden="true">Día 1 · 14 dic 2021</span>
           <span class="c-bit b4" aria-hidden="true">v5.0.1</span>
         </div>
       </div>
 
       <div class="step" data-step="2" hidden>
+        <span class="eyebrow">Paso 2 de 3 · Formato</span>
         <h1>¿Qué historia contamos?</h1>
-        <p class="lead">Cada formato cuenta tu producto de una forma distinta, siempre con tus datos reales.</p>
+        <p class="lead">Cada enfoque presenta tu producto de una forma distinta, siempre con información real de tu proyecto.</p>
         <fieldset class="choices" id="formats">
           <legend class="sr-only">Formato del video</legend>
-          <label><input type="radio" name="format" value="auto" checked><span><strong>Que decida el director</strong><small>Lee tu repo y elige la mejor de las tres.</small></span></label>
-          <label><input type="radio" name="format" value="dia"><span><strong>Un día con tu producto</strong><small>Una persona con un problema real; tu producto le cambia el día.</small></span></label>
-          <label><input type="radio" name="format" value="codigo"><span><strong>Del código al producto</strong><small>Tu código real se transforma en tu interfaz.</small></span></label>
-          <label><input type="radio" name="format" value="publico"><span><strong>Hecho en público</strong><small>De tu primer commit al lanzamiento, con los datos de tu repo.</small></span></label>
+          <label><input type="radio" name="format" value="auto" checked><span><strong>Que decida el director</strong><small>Analiza tu proyecto y elige la historia que mejor le queda.</small></span></label>
+          <label><input type="radio" name="format" value="dia"><span><strong>Un día con tu producto</strong><small>Muestra a alguien con un problema real y cómo tu producto se lo resuelve.</small></span></label>
+          <label><input type="radio" name="format" value="codigo"><span><strong>Del código al producto</strong><small>Parte de tu idea técnica y la transforma en tu interfaz real.</small></span></label>
+          <label><input type="radio" name="format" value="publico"><span><strong>Hecho en público</strong><small>Cuenta la evolución desde tu primera versión hasta el lanzamiento.</small></span></label>
         </fieldset>
         <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" type="button" data-next>Siguiente</button></div>
       </div>
 
       <div class="step" data-step="3" hidden>
+        <span class="eyebrow">Paso 3 de 3 · Toque final y acceso</span>
         <h1>¿Algo más que debamos saber?</h1>
-        <p class="lead">Es opcional. Si lo dejas vacío, el director decide.</p>
-        <label class="label" for="prompt">Qué debe sentir quien lo vea</label>
-        <textarea id="prompt" name="prompt" rows="2" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie."></textarea>
-        <div class="chips" data-target="prompt">
-          <button type="button">Alivio: ya no persigues pagos</button>
-          <button type="button">Energía de lanzamiento</button>
-          <button type="button">Serio y confiable</button>
+        <p class="lead">Personaliza el tono si quieres, o déjalo libre para que el director decida.</p>
+
+        <div class="field-block">
+          <label class="field-label" for="prompt">Qué debe sentir quien lo vea (opcional)</label>
+          <textarea id="prompt" name="prompt" rows="2" maxlength="1200" placeholder="Que se note el alivio de cobrar sin perseguir a nadie." aria-invalid="false" data-error="err-prompt"></textarea>
+          <p class="err" id="err-prompt" data-for="prompt"></p>
+          <div class="chips" data-target="prompt">
+            <button type="button">Alivio: ya no persigues pagos</button>
+            <button type="button">Energía de lanzamiento</button>
+            <button type="button">Serio y confiable</button>
+          </div>
         </div>
-        <p class="label">Capturas de tu producto <span id="shotsCount"></span></p>
-        <div class="drop" id="drop">
-          <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Capturas de tu producto">
-          <p><b>Arrástralas aquí o haz clic</b>Hasta 6. El equipo las usa como referencia.</p>
+
+        <div class="field-block">
+          <label class="field-label" for="images">Capturas de tu producto (opcional) <span id="shotsCount"></span></label>
+          <div class="drop" id="drop">
+            <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+            <p><b>Arrástralas aquí o haz clic</b>Hasta 6 imágenes. El equipo las usa como referencia visual.</p>
+          </div>
+          <div class="thumbs" id="thumbs"></div>
         </div>
-        <div class="thumbs" id="thumbs"></div>
+
+        <div class="invite-group" id="inviteGroup">
+          <label class="field-label" for="inviteCode">Código de invitación <span class="badge-req" id="inviteBadge">Requerido</span></label>
+          <span class="field-hint" id="inviteHint">Ingresa tu código de acceso para generar tu video.</span>
+          <div class="big-input small invite-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <input id="inviteCode" name="invite_code" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" maxlength="64" placeholder="DESK-XXXX-XXXX" aria-describedby="inviteHint" aria-invalid="false" data-error="err-invite" required>
+          </div>
+          <p class="err" id="err-invite" data-for="invite_code"></p>
+        </div>
+
         <div class="nav"><button class="ghost" type="button" data-back>Atrás</button><button class="cta" id="submit" type="submit">Crear mi video</button></div>
-        <p class="hint">Primero te mostramos el guion, en unos 2 minutos. Lo animamos cuando lo apruebes.</p>
+        <p class="hint">Primero te mostramos el guion para que lo apruebes y elijas la voz.</p>
         <p class="form-msg" id="formMsg" role="alert"></p>
       </div>
     </form>
 
     <section class="prod" id="prod" hidden aria-live="polite">
+      <span class="phase-pill" id="phasePill">Fase 1 de 2 · Creando el guion</span>
       <div class="prod-head">
         <h1 id="statusTitle">Preparando tu proyecto</h1>
         <span class="clock" id="clock">0:00</span>
       </div>
-      <p class="lead" id="statusSub">El director está leyendo lo que pediste.</p>
-      <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+      <p class="lead" id="statusSub">El director está organizando al equipo.</p>
+      <div class="meter" role="progressbar" aria-label="Progreso del video" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bar"></i></div>
       <ol class="timeline" id="timeline"></ol>
       <p class="director" id="director"></p>
       <div class="extras">
@@ -119,10 +165,11 @@
     </section>
 
     <section class="script" id="script" hidden>
+      <span class="eyebrow">Revisión antes de animar</span>
       <h1>Tu historia, antes de animarla.</h1>
       <p class="lead" id="idea"></p>
       <div class="lang-ask" id="langAsk" hidden>
-        <p class="label" id="langQ">Tu repo está en inglés. ¿En qué idioma hacemos el video?</p>
+        <p class="label" id="langQ">Tu proyecto está en inglés. ¿En qué idioma hacemos el video?</p>
         <div class="seg" role="radiogroup" aria-labelledby="langQ">
           <button type="button" role="radio" data-lang="es">Español</button>
           <button type="button" role="radio" data-lang="en">English</button>
@@ -130,7 +177,7 @@
       </div>
       <ol class="scenes" id="scenes" aria-label="Escenas del guion"></ol>
       <div class="voices" id="voiceBox" hidden>
-        <p class="label">¿Quién lo narra?</p>
+        <p class="label">¿Quién narra tu video?</p>
         <ul class="voice-list" id="voices" role="radiogroup" aria-label="Voz del narrador"></ul>
       </div>
       <form id="rescript" class="rescript">
@@ -147,34 +194,36 @@
         <p class="form-msg" id="rescriptErr" role="alert"></p>
       </form>
       <div class="nav"><button class="cta" type="button" id="approve">Animar mi video</button></div>
-      <p class="hint" id="formatNote">Grabar la voz, animar, revisar y renderizar toma unos 10 a 15 minutos.</p>
+      <p class="hint" id="formatNote">Al aprobar, grabamos la voz, animamos las escenas y preparamos tu video final.</p>
       <p class="form-msg" id="approveErr" role="alert"></p>
     </section>
 
     <section class="done" id="done" hidden>
+      <span class="eyebrow ok">Listo para publicar</span>
       <h1>Tu video está listo.</h1>
-      <p class="lead" id="resultMeta">Vertical 1080×1920, listo para publicar.</p>
+      <p class="lead" id="resultMeta">Video vertical 1080×1920, listo para publicar.</p>
       <div class="nav">
         <a class="cta" id="download" href="#" download>Descargar video</a>
         <button class="ghost" type="button" id="again">Crear otro</button>
       </div>
       <form id="revise" class="revise">
-        <p class="label">¿Lo ajustamos?</p>
+        <p class="label">¿Quieres ajustar algo del resultado?</p>
         <div class="chips" data-target="reviseMsg">
           <button type="button">Hazlo más corto</button>
           <button type="button">Más energía en el final</button>
           <button type="button">Que el botón se vea más grande</button>
         </div>
-        <textarea id="reviseMsg" rows="2" maxlength="800" placeholder="O escribe el cambio con tus palabras."></textarea>
+        <textarea id="reviseMsg" rows="2" maxlength="800" placeholder="Escribe el cambio con tus palabras."></textarea>
         <button class="ghost" type="submit">Pedir el cambio</button>
         <p class="form-msg" id="reviseMsgErr" role="alert"></p>
       </form>
     </section>
   </section>
 
-  <!-- Derecha: el teléfono donde el video va tomando forma -->
-  <aside class="screen" aria-label="Vista previa">
+  <!-- Derecha: el teléfono 9:16 donde el video toma forma -->
+  <aside class="screen" aria-label="Vista previa del video">
     <div class="phone" id="phone" data-show="sample">
+      <span class="phone-island" aria-hidden="true"></span>
       <video class="layer sample" id="sample" muted playsinline preload="auto" poster="/mock/demos/excalidraw.jpg"></video>
       <div class="layer capture"><img id="pCapture" alt="Captura de tu página"></div>
       <div class="layer first" id="pFirst"></div>
@@ -192,6 +241,8 @@
     <p class="caption" id="caption">Excalidraw, hecho por el estudio · Un día con tu producto</p>
   </aside>
 </main>
+
+<div id="srAnnouncer" class="visually-hidden" aria-live="polite"></div>
 
 <script src="app.js"></script>
 </body>

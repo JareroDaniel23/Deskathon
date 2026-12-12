@@ -13,6 +13,7 @@ import {isFormat} from './formats.ts';
 import {cleanText, checkUserText, isPublicUrl, clientIp, takeJobSlot, LIMITS} from './guard.ts';
 import {preview} from './preview.ts';
 import {listVoices, narrate, voiceEnabled} from './voice.ts';
+import {invitesEnabled, extractInviteCode, validateInviteCode, consumeInviteCode} from './invites.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 8080);
@@ -20,6 +21,40 @@ const JOBS_DIR = path.resolve(process.env.JOBS_DIR ?? path.join(ROOT, 'jobs'));
 const WEB_DIR = path.join(ROOT, 'web');
 const MOCK = process.env.MOCK === '1';
 const MAX_BODY = 25 * 1024 * 1024; // imágenes en base64
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+const EXTRA_CORS_ORIGINS = new Set(
+  (process.env.CORS_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
+function allowedOrigin(req: http.IncomingMessage): string | null | 'FORBIDDEN' {
+  const origin = req.headers.origin;
+  if (!origin) return null;
+  const host = req.headers.host;
+  if (host && (origin === `http://${host}` || origin === `https://${host}`)) return origin;
+  if (EXTRA_CORS_ORIGINS.has(origin)) return origin;
+  if ((MOCK || process.env.NODE_ENV !== 'production') && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  return 'FORBIDDEN';
+}
+function applySecurityAndCors(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  const origin = allowedOrigin(req);
+  if (origin === 'FORBIDDEN') return false;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Invite-Code');
+  }
+  return true;
+}
 
 const cfg: RunConfig = {
   plugin: process.env.LAUNCH_REEL_PLUGIN ?? path.join(ROOT, 'harness/launch-reel'),
@@ -56,7 +91,13 @@ const fail = (res: http.ServerResponse, code: number, errCode: string, message: 
 const readBody = (req: http.IncomingMessage) => new Promise<any>((resolve, reject) => {
   let size = 0; const chunks: Buffer[] = [];
   req.on('data', (c: Buffer) => { size += c.length; if (size > MAX_BODY) { reject(new Error('too_large')); req.destroy(); } else chunks.push(c); });
-  req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch { reject(new Error('bad_json')); } });
+  req.on('end', () => {
+    try {
+      const parsed = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return reject(new Error('bad_json'));
+      resolve(parsed);
+    } catch { reject(new Error('bad_json')); }
+  });
   req.on('error', reject);
 });
 
@@ -119,11 +160,15 @@ async function createJob(req: http.IncomingMessage, res: http.ServerResponse) {
   const prompt = cleanText(body.prompt, 1200);
   const bad = checkUserText(prompt, 'prompt');
   if (bad) return fail(res, 400, bad.code, bad.message, bad.field);
+  const ip = clientIp(req);
+  const inviteCheck = validateInviteCode(extractInviteCode(req, body), ip);
+  if (!inviteCheck.ok) return fail(res, inviteCheck.status, inviteCheck.code, inviteCheck.message, inviteCheck.field);
   if (active) return fail(res, 409, 'busy', 'Ya hay un video en proceso. Espera a que termine y vuelve a intentarlo.');
-  const limited = MOCK ? null : takeJobSlot(clientIp(req));
+  const limited = MOCK ? null : takeJobSlot(ip);
   if (limited) return fail(res, 429, limited.code, limited.message);
 
   const id = 'j_' + randomBytes(3).toString('hex');
+  if (!consumeInviteCode(inviteCheck.code, id)) return fail(res, 403, 'invite_used', 'Ese código de invitación ya fue utilizado.', 'invite_code');
   const dir = path.join(JOBS_DIR, id);
   mkdirSync(path.join(dir, 'inputs'), {recursive: true});
   const images: string[] = [];
@@ -231,7 +276,8 @@ async function approve(job: Job, req: http.IncomingMessage, res: http.ServerResp
     if (e?.headline !== undefined) sc.headline = e.headline;
     if (e?.vo !== undefined) sc.vo = e.vo;
   }
-  const voiceId = typeof body.voice_id === 'string' && body.voice_id ? body.voice_id : null;
+  const voiceId = typeof body.voice_id === 'string' && body.voice_id ? body.voice_id.trim() : null;
+  if (voiceId && !/^[A-Za-z0-9_-]{2,64}$/.test(voiceId)) return fail(res, 400, 'invalid_voice', 'La voz seleccionada no es válida.');
   if (voiceId && !MOCK && !voiceEnabled()) return fail(res, 400, 'no_voice', 'La voz en off no está configurada en este estudio.');
   json(res, 202, {job_id: job.id, events_url: `/api/jobs/${job.id}/events`});
   // Graba la voz antes de animar: el animador recibe los tiempos reales de cada frase.
@@ -269,7 +315,7 @@ function events(job: Job, req: http.IncomingMessage, res: http.ServerResponse) {
 function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: string, type: string, download?: string) {
   const {size} = statSync(file);
   const headers: Record<string, string> = {'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store'};
-  if (download) headers['Content-Disposition'] = `attachment; filename="${download}"`;
+  if (download) headers['Content-Disposition'] = `attachment; filename="${download.replace(/[^A-Za-z0-9._-]/g, '')}"`;
   const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
   if (range) {
     const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
@@ -282,7 +328,7 @@ function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: str
   createReadStream(file).pipe(res);
 }
 
-const TYPES: Record<string, string> = {'.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json'};
+const TYPES: Record<string, string> = {'.mp3': 'audio/mpeg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8'};
 
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, base: string, rel: string) {
   const file = path.resolve(base, '.' + path.posix.normalize('/' + rel));
@@ -295,8 +341,17 @@ function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, base: 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const p = url.pathname;
+  const corsOk = applySecurityAndCors(req, res);
+  if (req.method === 'OPTIONS' && p.startsWith('/api/')) {
+    if (!corsOk) return fail(res, 403, 'cors_forbidden', 'Origen no permitido.');
+    res.writeHead(204);
+    return res.end();
+  }
+  if (!corsOk && req.method === 'POST' && p.startsWith('/api/')) {
+    return fail(res, 403, 'cors_forbidden', 'Origen no permitido.');
+  }
   try {
-    if (p === '/api/health') return json(res, 200, {ok: true, mock: MOCK, busy: Boolean(active)});
+    if (p === '/api/health') return json(res, 200, {ok: true, mock: MOCK, busy: Boolean(active), invite_required: invitesEnabled()});
     if (p === '/api/preview' && req.method === 'GET') {
       const q = new URL(req.url ?? '', 'http://x').searchParams;
       const repo = parseRepo(q.get('repo'));

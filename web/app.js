@@ -1,4 +1,4 @@
-// Deskathon Studio: pasos → POST /api/jobs → snapshot en vivo por SSE → el video toma forma en el teléfono.
+// Deskathon Studio: pasos del creador → /api/jobs → progreso en vivo → guion y voz → video vertical.
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
@@ -9,40 +9,71 @@
     repo: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
     landing: '<path d="M3 5h18v14H3zM3 9h18M7 7h.01"/>',
     guion: '<path d="M5 4h10l4 4v12H5zM9 12h6M9 16h6"/>',
+    voz: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',
     animador: '<path d="M4 6h16v12H4zM10 9l5 3-5 3z"/>',
     revisor: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+    sonido: '<path d="M11 5 6 9H2v6h4l5 4V5ZM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>',
     render: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const TEAM = [
-    {type: 'repo', label: 'Lee tu código', idle: 'Saca las frases reales de tu README.'},
-    {type: 'landing', label: 'Explora tu página', idle: 'Toma tus colores, letras y botones.'},
-    {type: 'guion', label: 'Escribe la historia', idle: 'Arma gancho, tensión, giro y cierre.'},
-    {type: 'animador', label: 'Anima las escenas', idle: 'Mueve la cámara por tu producto.'},
-    {type: 'revisor', label: 'Revisa cuadro por cuadro', idle: 'Mira que todo se lea y se entienda.'},
-    {type: 'render', label: 'Renderiza tu video', idle: 'Exporta el video en 1080×1920.'},
+    {type: 'repo', label: 'Lee tu proyecto', idle: 'Extrae la idea principal de tu descripción.'},
+    {type: 'landing', label: 'Explora tu página', idle: 'Toma tus colores, tipografía y botones.'},
+    {type: 'guion', label: 'Escribe la historia', idle: 'Arma gancho, desarrollo, giro y cierre.'},
+    {type: 'voz', label: 'Escribe la voz', idle: 'Prepara las frases para narrar con ritmo.'},
+    {type: 'animador', label: 'Anima las escenas', idle: 'Da movimiento y ritmo visual a tu producto.'},
+    {type: 'revisor', label: 'Revisa cuadro por cuadro', idle: 'Verifica que todo se lea y se entienda.'},
+    {type: 'sonido', label: 'Pone el sonido', idle: 'Añade efectos de audio en cada corte.'},
+    {type: 'render', label: 'Prepara tu video', idle: 'Exporta el archivo final en formato vertical.'},
   ];
   const CAPTION = {
     sample: '',
     first: 'Así empezaría tu video.',
     fprev: '',
-    wait: 'Tu video va a aparecer aquí, pieza por pieza.',
-    capture: 'Explorando tu página: de aquí salen los primeros planos.',
-    palette: 'Tus colores, sacados del código de tu página.',
+    wait: 'Tu video tomará forma aquí, paso a paso.',
+    capture: 'Explorando tu página: de aquí salen las tomas reales.',
+    palette: 'Tus colores reales, detectados automáticamente.',
     story: 'La historia, escena por escena.',
-    sheet: 'El revisor mira cada cuadro antes de entregarlo.',
-    final: '',
+    sheet: 'El especialista revisa cada cuadro antes de entregar.',
+    final: 'Tu video vertical está listo para reproducir o descargar.',
   };
 
-  let step = 1, images = [], es = null, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null, lastArtifacts = {};
+  let step = 1, images = [], es = null, pollTimer = 0, jobId = null, startedAt = 0, clockTimer = null, lastStatus = null, lastArtifacts = {};
+  let inviteRequired = true;
 
-  // ---------- formulario: un solo paso que reconoce tu producto ----------
+  // ---------- estado inicial del estudio ----------
+  fetch('/api/health').then((r) => r.json()).then((h) => {
+    if (h?.mock) $('#modePill').hidden = false;
+    if (h && h.invite_required === false) {
+      inviteRequired = false;
+      $('#inviteCode').required = false;
+      $('#inviteGroup').hidden = true;
+    }
+  }).catch(() => {});
+
+  // ---------- errores accesibles ----------
+  const linkError = (el, shown) => {
+    const errorId = el?.dataset?.error;
+    if (!errorId) return;
+    const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+    if (shown) ids.push(errorId);
+    if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+    else el.removeAttribute('aria-describedby');
+  };
+  const clearFieldError = (el) => {
+    if (!el) return;
+    el.setAttribute('aria-invalid', 'false');
+    linkError(el, false);
+    const errEl = el.dataset?.error ? document.getElementById(el.dataset.error) : null;
+    if (errEl) errEl.textContent = '';
+  };
+
+  // ---------- formulario por pasos ----------
   const setView = (view) => { document.body.dataset.view = view; };
-  // Portada: mientras no hay repo, la pantalla es el muro de los tres videos.
   function setHome() {
     const home = step === 1 && !product && document.body.dataset.view === 'brief';
     document.body.classList.toggle('home', home);
-    $$('#wall video').forEach((v) => { if (home) v.play().catch(() => {}); else v.pause(); });
+    $$('#wall video').forEach((v) => { if (home && !reduce) v.play().catch(() => {}); else v.pause(); });
   }
   function go(n) {
     step = n; document.body.dataset.step = n; setRail(n);
@@ -50,7 +81,7 @@
     if (n === 2) formatPreview($('input[name="format"]:checked').value);
     if (n === 1) { if (product) showCover(); else demoReel(); }
     setHome();
-    const field = n === 1 ? $('#repo') : n === 2 ? $('input[name="format"]:checked') : null;
+    const field = n === 1 ? $('#repo') : n === 2 ? $('input[name="format"]:checked') : $('#prompt');
     if (field) setTimeout(() => field.focus({preventScroll: true}), 60);
   }
   $('#form').addEventListener('click', (e) => {
@@ -58,16 +89,40 @@
     if (e.target.closest('[data-back]')) go(step - 1);
   });
   $('#form').addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && step < 3) { e.preventDefault(); next(); }
   });
+  $('#form').addEventListener('input', (e) => {
+    if (e.target.matches('input, textarea')) clearFieldError(e.target);
+    $('#formMsg').textContent = '';
+  });
+  $('#inviteCode').addEventListener('blur', () => {
+    const el = $('#inviteCode');
+    el.value = el.value.trim().toUpperCase();
+  });
+  const parseGithubRepo = (raw) => {
+    const s = String(raw ?? '').trim();
+    const m = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})?)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/i);
+    if (!m) return null;
+    const [, owner, repo] = m;
+    if (owner.endsWith('-') || owner.includes('--') || repo === '.' || repo === '..') return null;
+    return {owner, repo, url: `https://github.com/${owner}/${repo}`};
+  };
   function next() {
     clearErrors();
-    if (step === 1 && !$('#repo').value.trim()) return fieldError('repo_url', 'Pega el link de tu repo de GitHub para seguir.');
+    if (step === 1) {
+      const raw = $('#repo').value.trim();
+      if (!raw) return fieldError('repo_url', 'Pega el enlace de tu repositorio en GitHub para seguir.');
+      const parsed = parseGithubRepo(raw);
+      if (!parsed) return fieldError('repo_url', 'Ingresa un enlace válido de GitHub, como https://github.com/usuario/tu-app');
+      $('#repo').value = parsed.url;
+    }
     go(step + 1);
   }
   $('[data-example]').addEventListener('click', () => {
-    $('#repo').value = 'github.com/JustCarlos30/ya-cayo';
+    $('#repo').value = 'https://github.com/JustCarlos30/ya-cayo';
     $('#landing').value = 'd2etpf7qe6whnq.cloudfront.net';
+    clearFieldError($('#repo'));
     lookup(true);
   });
   $$('.chips').forEach((box) => box.addEventListener('click', (e) => {
@@ -77,13 +132,17 @@
     t.focus();
   }));
 
-  // Vista previa: datos públicos del repo + metadatos de la página, sin gastar en modelos.
+  // Vista previa instantánea al pegar el enlace
   let lookTimer = 0, lookSeq = 0, product = null;
   const clean = (u) => (u || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   function lookup(now = false) {
     clearTimeout(lookTimer);
-    const repo = $('#repo').value.trim();
-    if (!/github\.com\/[\w.-]+\/[\w.-]+|^[\w.-]+\/[\w.-]+$/.test(repo)) { if (product) { product = null; $('#product').hidden = true; $('#try').hidden = false; demoReel(); setHome(); } return; }
+    const parsed = parseGithubRepo($('#repo').value);
+    if (!parsed) {
+      if (product) { product = null; $('#product').hidden = true; $('#try').hidden = false; demoReel(); setHome(); }
+      return;
+    }
+    const repo = parsed.url;
     lookTimer = setTimeout(async () => {
       const seq = ++lookSeq;
       $('#repoSpin').classList.add('on'); clearErrors();
@@ -93,59 +152,62 @@
       if (seq !== lookSeq) return;
       $('#repoSpin').classList.remove('on');
       const body = res ? await res.json().catch(() => ({})) : {};
-      if (!res || !res.ok) { $('#product').hidden = true; product = null; return fieldError('repo_url', body.error?.message || 'No pude leer ese repo.'); }
-      product = body; clearInterval(demoTimer); showProduct(body); setHome();
+      if (!res || !res.ok) { $('#product').hidden = true; product = null; return fieldError('repo_url', body.error?.message || 'No pude leer ese repositorio.'); }
+      product = body; showProduct(body); setHome();
     }, now ? 0 : 450);
   }
   function showProduct(p) {
     $('#pAvatar').src = p.avatar || ''; $('#pAvatar').hidden = !p.avatar;
     const name = p.landing?.title?.split(/\s[|·–—-]\s/)[0].trim() || p.name;
-    const desc = p.landing?.description || p.description || 'Tu repo no tiene descripción; el equipo la saca del README.';
+    const desc = p.landing?.description || p.description || 'Tu proyecto no tiene descripción corta; el equipo la toma del documento principal.';
     $('#pName').textContent = name;
     $('#pDesc').textContent = desc;
     const page = p.landing?.url || p.homepage;
-    $('#pageText').textContent = page ? clean(page) : 'Sin página: solo con tu repo';
+    $('#pageText').textContent = page ? clean(page) : 'Sin página web: solo con tu repositorio';
     $('#product').hidden = false; $('#try').hidden = true;
-    // El teléfono arma la portada de su video: su imagen, su nombre y su frase, con su color.
     const first = $('#pFirst');
     const img = p.landing?.image;
     const line = desc.split(/(?<=[.!?:])\s/)[0].replace(/[:.]$/, '');
     const short = line.length > 70 ? line.slice(0, line.lastIndexOf(' ', 68)) + '…' : line;
     const words = (s) => s.split(' ').map((w, i) => `<span style="--i:${i}"><i>${esc(w)}</i></span>`).join(' ');
-    first.style.setProperty('--brand', /^#[0-9a-f]{3,8}$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : '#141416');
+    first.style.setProperty('--brand', /^#[0-9a-f]{3,8}$/i.test(p.landing?.theme_color || '') ? p.landing.theme_color : '#141418');
     first.innerHTML = `${img ? `<div class="cv-bg" style="background-image:url('${esc(img)}')"></div><img class="cv-shot" src="${esc(img)}" alt="Portada de ${esc(name)}">` : `${p.avatar ? `<img class="cv-avatar" src="${esc(p.avatar)}" alt="">` : ''}`}
       <div class="cv-text"><strong>${words(name)}</strong><p>${words(short)}</p></div>`;
     if (step === 1) showCover();
   }
   function showCover() {
-    clearInterval(demoTimer);
-    const f = $('#pFirst'); f.innerHTML = f.innerHTML; // reinicia la animación de entrada
+    const f = $('#pFirst'); f.innerHTML = f.innerHTML;
     show('first');
     $('#caption').textContent = `Así empezaría el video de ${$('#pName').textContent}.`;
   }
+  const normalizeRepoInput = () => {
+    const parsed = parseGithubRepo($('#repo').value);
+    if (parsed) $('#repo').value = parsed.url;
+  };
   $('#repo').addEventListener('input', () => lookup());
-  $('#repo').addEventListener('paste', () => setTimeout(() => lookup(true), 0));
+  $('#repo').addEventListener('paste', () => setTimeout(() => { normalizeRepoInput(); lookup(true); }, 0));
+  $('#repo').addEventListener('blur', normalizeRepoInput);
   $('#pagePill').addEventListener('click', () => { $('#pageEdit').hidden = !$('#pageEdit').hidden; if (!$('#pageEdit').hidden) $('#landing').focus(); });
   $('#landing').addEventListener('change', () => lookup(true));
+
   const FORMAT_CAPTION = {
-    auto: 'El director lee tu repo y elige la mejor de las tres historias.',
+    auto: 'El director lee tu proyecto y elige la mejor historia.',
     dia: 'Una persona con un problema real; tu producto le cambia el día.',
-    codigo: 'Tu código real se transforma en tu interfaz, pantalla por pantalla.',
-    publico: 'De tu primer commit al lanzamiento, con los datos de tu repo.',
+    codigo: 'Tu idea técnica se transforma en tu interfaz real.',
+    publico: 'Desde tu primera versión hasta el lanzamiento de hoy.',
   };
-  // Productos de ejemplo: repos públicos reales, hechos por el estudio con voz (Opus, ElevenLabs y efectos).
+  // Productos de ejemplo: repos públicos reales, hechos por el estudio con voz.
   const DEMOS = [
     {fmt: 'dia', name: 'Excalidraw', repo: 'excalidraw/excalidraw', slug: 'excalidraw', video: '/mock/demos/excalidraw.mp4', poster: '/mock/demos/excalidraw.jpg', desc: 'Pizarrón virtual con trazo a mano, colaborativo y cifrado de extremo a extremo.',
       ui: ['Lienzo infinito', 'En tiempo real'], history: {commits: 4203, days: 2536, first_date: '2020-01-02', first_message: 'Initial commit'},
       theme: {bg: '#ffffff', surface: '#f1f0ff', text: '#1e1e1e', muted: '#5c5c66', accent: '#6965db', on: '#ffffff'}},
-    {fmt: 'codigo', name: 'Bun', repo: 'oven-sh/bun', slug: 'bun', video: '/mock/demos/bun.mp4', poster: '/mock/demos/bun.jpg', desc: 'Runtime, gestor de paquetes y test runner de JavaScript en un solo binario.',
+    {fmt: 'codigo', name: 'Bun', repo: 'oven-sh/bun', slug: 'bun', video: '/mock/demos/bun.mp4', poster: '/mock/demos/bun.jpg', desc: 'Entorno, gestor de paquetes y pruebas para JavaScript en un solo binario.',
       ui: ['bun install · 0,21 s', 'bun test · 0,23 s'], history: {commits: 19104, days: 2065, first_date: '2021-04-17', first_message: 'woot'},
       theme: {bg: '#0b0b0c', surface: '#1a1a1d', text: '#f6f6f6', muted: '#a1a1aa', accent: '#ff2d92', on: '#0b0b0c'}},
-    {fmt: 'publico', name: 'Hono', repo: 'honojs/hono', slug: 'hono', video: '/mock/demos/hono.mp4', poster: '/mock/demos/hono.jpg', desc: 'Framework web sobre Web Standards: el mismo código corre en cualquier runtime de JavaScript.',
+    {fmt: 'publico', name: 'Hono', repo: 'honojs/hono', slug: 'hono', video: '/mock/demos/hono.mp4', poster: '/mock/demos/hono.jpg', desc: 'Marco web sobre estándares modernos: el mismo proyecto corre en cualquier entorno.',
       ui: ['391 personas', 'v5.0.1'], history: {commits: 3047, days: 1824, first_date: '2021-12-14', first_message: 'Initial commit'},
       theme: {bg: '#1c1c1e', surface: '#2a2a2d', text: '#f5f5f5', muted: '#a3a3a3', accent: '#e36002', on: '#ffffff'}},
   ];
-  const isDemo = () => !product;
   const fakeUI = (d) => `<div class="fake-ui"><b>${esc(d.name)}</b><i>${esc(d.ui[0])}</i><span>${esc(d.ui[1])}</span></div>`;
   function previewData(demo) {
     if (demo) return {...demo, cover: fakeUI(demo)};
@@ -155,49 +217,9 @@
       desc: p.landing?.description || p.description || 'Hace por ti lo que hoy haces a mano.',
       cover: p.landing?.image ? `<img src="${esc(p.landing.image)}" alt="">` : `<b class="fp-name">${esc(name)}</b>`};
   }
-  // Adelanto animado de cada formato: con tu producto si ya pegaste el repo; si no, con uno de ejemplo.
-  // Cada camino se explica con su video de ejemplo real (aunque ya hayas pegado tu repo).
-  function formatPreview(fmt, demo = DEMOS.find((x) => x.fmt === fmt) || DEMOS[0]) {
-    if (demo) { playDemos(fmt === 'auto' ? DEMOS : [demo]); return; }
-    const d = previewData(demo);
-    const first = d.desc.split(/(?<=[.!?])\s/)[0];
-    const short = first.length > 90 ? first.slice(0, first.lastIndexOf(' ', 88)) + '…' : first;
-    const h = d.history;
-    const html = {
-      dia: `<div class="fp-world">
-          <section><time>9:00</time><strong>Otro día con todo a mano.</strong></section>
-          <section><time>13:40</time><p class="bubble">${esc(short)}</p></section>
-          <section><time>19:00</time>${d.cover}<strong>${esc(d.name)}</strong></section>
-        </div>`,
-      codigo: `<div class="fp-code">
-          <pre><i>// ${esc(d.repo || 'tu-usuario/tu-app')}</i>
-<i>import { ${esc(d.slug)} } from './app'</i>
-<i class="hl">${esc(d.slug)}.lanzar()</i></pre>
-          <div class="fp-ui">${d.cover}<strong>${esc(d.name)}</strong></div>
-        </div>`,
-      publico: `<div class="fp-pub">
-          <section class="first"><time>${esc(h?.first_date || 'Día 1')}</time><code>${esc(h?.first_message || 'Primer commit')}</code></section>
-          <section class="count"><span style="--to:${h?.commits || 100}"></span><small>commits${h ? ` en ${h.days} días` : ''}</small></section>
-          <section class="line"><i></i><i></i><i></i><i></i></section>
-          <section class="today"><small>Hoy</small><strong>Lo lanzamos.</strong>${d.cover}</section>
-        </div>`,
-      auto: `<div class="fp-auto"><i>Un día con tu producto</i><i>Del código al producto</i><i>Hecho en público</i><strong>El director elige al leer tu repo.</strong></div>`,
-    }[fmt];
-    const layer = $('#pFormat');
-    layer.innerHTML = html;
-    layer.dataset.format = fmt;
-    layer.removeAttribute('style');
-    if (d.theme) Object.entries({'--bg': d.theme.bg, '--surface': d.theme.surface, '--surface-2': d.theme.surface, '--text': d.theme.text, '--muted': d.theme.muted, '--accent': d.theme.accent, '--on-accent': d.theme.on, '--border': d.theme.surface}).forEach(([k, v]) => layer.style.setProperty(k, v));
-    show('fprev');
-    $('#caption').textContent = demo ? `${d.name}, producto de ejemplo · ${FORMAT_CAPTION[fmt]}` : FORMAT_CAPTION[fmt];
-  }
-  // Portada: mientras no hay repo, el teléfono rota entre los tres productos de ejemplo.
-  let demoTimer = 0, demoIdx = 0;
-  // Videos de ejemplo reales (hechos con el estudio): uno por camino. Con varios, pasan uno tras otro.
   const FORMAT_NAME = {dia: 'Un día con tu producto', codigo: 'Del código al producto', publico: 'Hecho en público'};
-  let demoList = [];
+  let demoIdx = 0, demoList = [];
   function playDemos(list) {
-    clearInterval(demoTimer);
     demoList = list; demoIdx = 0;
     playDemo();
   }
@@ -210,9 +232,43 @@
     const mine = product && ($('#pName').textContent || product.name);
     $('#caption').textContent = mine
       ? `Ejemplo: ${d.name} · ${FORMAT_NAME[d.fmt]}. El de ${mine} usará su página y sus colores.`
-      : `${d.name}, producto de ejemplo · ${FORMAT_NAME[d.fmt]}`;
+      : `${d.name}, hecho por el estudio · ${FORMAT_NAME[d.fmt]}`;
   }
   $('#sample').addEventListener('ended', () => { if (demoList.length > 1) { demoIdx++; playDemo(); } });
+  function formatPreview(fmt, demo = !product ? (DEMOS.find((x) => x.fmt === fmt) || DEMOS[0]) : null) {
+    if (demo) { playDemos(fmt === 'auto' ? DEMOS : [demo]); return; }
+    const d = previewData(demo);
+    const first = d.desc.split(/(?<=[.!?])\s/)[0];
+    const short = first.length > 90 ? first.slice(0, first.lastIndexOf(' ', 88)) + '…' : first;
+    const h = d.history;
+    const html = {
+      dia: `<div class="fp-world">
+          <section><time>9:00</time><strong>Otro día con todo a mano.</strong></section>
+          <section><time>13:40</time><p class="bubble">${esc(short)}</p></section>
+          <section><time>19:00</time>${d.cover}<strong>${esc(d.name)}</strong></section>
+        </div>`,
+      codigo: `<div class="fp-code">
+          <pre><i>// ${esc(d.name)}</i>
+<i>iniciar("${esc(d.slug)}")</i>
+<i class="hl">publicar.ahora()</i></pre>
+          <div class="fp-ui">${d.cover}<strong>${esc(d.name)}</strong></div>
+        </div>`,
+      publico: `<div class="fp-pub">
+          <section class="first"><time>${esc(h?.first_date || 'Día 1')}</time><code>${esc(h?.first_message || 'Primera versión')}</code></section>
+          <section class="count"><span style="--to:${h?.commits || 100}"></span><small>avances${h ? ` en ${h.days} días` : ''}</small></section>
+          <section class="line"><i></i><i></i><i></i><i></i></section>
+          <section class="today"><small>Hoy</small><strong>Lo lanzamos.</strong>${d.cover}</section>
+        </div>`,
+      auto: `<div class="fp-auto"><i>Un día con tu producto</i><i>Del código al producto</i><i>Hecho en público</i><strong>El director elige al leer tu proyecto.</strong></div>`,
+    }[fmt];
+    const layer = $('#pFormat');
+    layer.innerHTML = html;
+    layer.dataset.format = fmt;
+    layer.removeAttribute('style');
+    if (d.theme) Object.entries({'--bg': d.theme.bg, '--surface': d.theme.surface, '--surface-2': d.theme.surface, '--text': d.theme.text, '--muted': d.theme.muted, '--accent': d.theme.accent, '--on-accent': d.theme.on, '--border': d.theme.surface}).forEach(([k, v]) => layer.style.setProperty(k, v));
+    show('fprev');
+    $('#caption').textContent = FORMAT_CAPTION[fmt];
+  }
   function demoReel() { playDemos(DEMOS); }
   $$('input[name="format"]').forEach((r) => r.addEventListener('change', () => formatPreview(r.value)));
 
@@ -239,27 +295,59 @@
   drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
 
   // ---------- envío ----------
-  const clearErrors = () => { $$('.err').forEach((e) => { e.textContent = ''; }); $('#formMsg').textContent = ''; };
+  const clearErrors = () => {
+    $$('.err').forEach((e) => { e.textContent = ''; });
+    $$('#form input, #form textarea').forEach((el) => { el.setAttribute('aria-invalid', 'false'); linkError(el, false); });
+    $('#formMsg').textContent = '';
+  };
   function fieldError(field, msg) {
     const el = field && $(`.err[data-for="${field}"]`);
-    if (!el) { $('#formMsg').textContent = msg; return; }
-    if (field === 'repo_url' || field === 'landing_url') go(1);
+    if (!el) { $('#formMsg').textContent = `⚠ ${msg}`; return; }
+    if ((field === 'repo_url' || field === 'landing_url') && step !== 1) go(1);
+    else if ((field === 'invite_code' || field === 'prompt') && step !== 3) go(3);
     if (field === 'landing_url') $('#pageEdit').hidden = false;
-    el.textContent = msg;
-    el.previousElementSibling?.querySelector('input')?.focus();
+    el.textContent = `⚠ ${msg}`;
+    const input = el.previousElementSibling?.querySelector('input, textarea') || (field === 'prompt' ? $('#prompt') : null);
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      linkError(input, true);
+      setTimeout(() => input.focus(), 60);
+    }
+    const announcer = $('#srAnnouncer');
+    if (announcer) announcer.textContent = msg;
   }
   const setBusy = (on) => { $('#submit').disabled = on; $('#submit').textContent = on ? 'Armando tu equipo…' : 'Crear mi video'; };
-  const setRail = (now) => $$('#rail li').forEach((li) => { const k = +li.dataset.step; li.classList.toggle('now', k === now); li.classList.toggle('past', k < now); });
+  const setRail = (now) => $$('#rail li').forEach((li) => {
+    const k = +li.dataset.step;
+    li.classList.toggle('now', k === now);
+    li.classList.toggle('past', k < now);
+    if (k === now) li.setAttribute('aria-current', 'step');
+    else li.removeAttribute('aria-current');
+  });
 
   $('#form').addEventListener('submit', async (e) => {
     e.preventDefault();
     clearErrors();
-    if (!$('#repo').value.trim()) return fieldError('repo_url', 'Pega el link de tu repo de GitHub para empezar.');
+    const rawRepo = $('#repo').value.trim();
+    if (!rawRepo) return fieldError('repo_url', 'Pega el enlace de tu repositorio en GitHub para empezar.');
+    const parsedRepo = parseGithubRepo(rawRepo);
+    if (!parsedRepo) return fieldError('repo_url', 'Ingresa un enlace válido de GitHub, como https://github.com/usuario/tu-app');
+    $('#repo').value = parsedRepo.url;
+    const inviteCode = $('#inviteCode').value.trim().toUpperCase();
+    $('#inviteCode').value = inviteCode;
+    if (inviteRequired && !inviteCode) return fieldError('invite_code', 'Ingresa tu código de invitación para crear el video.');
     setBusy(true);
     try {
       const res = await fetch('/api/jobs', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({repo_url: $('#repo').value.trim(), landing_url: $('#landing').value.trim() || undefined, prompt: $('#prompt').value.trim() || undefined, format: $('input[name="format"]:checked')?.value || 'auto', images}),
+        body: JSON.stringify({
+          repo_url: parsedRepo.url,
+          landing_url: $('#landing').value.trim() || undefined,
+          prompt: $('#prompt').value.trim() || undefined,
+          format: $('input[name="format"]:checked')?.value || 'auto',
+          invite_code: inviteCode || undefined,
+          images,
+        }),
       });
       const body = await res.json().catch(() => ({}));
       setBusy(false);
@@ -270,19 +358,34 @@
     }
   });
 
-  // ---------- producción en vivo ----------
+  // ---------- progreso en vivo ----------
+  const stopUpdates = () => { es?.close(); es = null; clearInterval(pollTimer); pollTimer = 0; };
+  function startPolling(id) {
+    if (pollTimer) return;
+    pollTimer = setInterval(async () => {
+      try {
+        const r = await fetch(`/api/jobs/${id}`);
+        if (!r.ok) return;
+        const snap = await r.json();
+        render(snap);
+        if (['awaiting_approval', 'succeeded', 'failed'].includes(snap.status)) stopUpdates();
+      } catch { /* reintenta en el siguiente ciclo */ }
+    }, 1500);
+  }
   function follow(id) {
     jobId = id; lastStatus = null;
     history.replaceState(null, '', `#${id}`);
-    es?.close();
+    stopUpdates();
     $('#form').hidden = true; $('#done').hidden = true; $('#script').hidden = true; $('#prod').hidden = false;
     setView('prod');
-    clearInterval(demoTimer);
     show(['sample', 'fprev', 'first'].includes($('#phone').dataset.show) ? 'wait' : $('#phone').dataset.show);
     es = new EventSource(`/api/jobs/${id}/events`);
     es.onmessage = (ev) => render(JSON.parse(ev.data));
-    es.addEventListener('done', () => es.close());
-    es.addEventListener('error', (ev) => { if (ev.data) es.close(); });
+    es.addEventListener('done', () => stopUpdates());
+    es.addEventListener('error', (ev) => {
+      if (ev.data) { stopUpdates(); return; }
+      if (!['awaiting_approval', 'succeeded', 'failed'].includes(lastStatus)) startPolling(id);
+    });
   }
 
   function render(s) {
@@ -291,15 +394,17 @@
     lastStatus = s.status;
     lastArtifacts = s.artifacts || {};
     setRail(s.phase === 'produce' ? 6 : 5);
-    if (s.status === 'awaiting_approval') { stopClock(); renderPhone(s.artifacts || {}); return showScript(s); }
+    if (s.status === 'awaiting_approval') { stopUpdates(); stopClock(); renderPhone(s.artifacts || {}); return showScript(s); }
     const pct = Math.round((s.progress || 0) * 100);
     $('#bar').style.width = pct + '%';
+    $('.meter')?.setAttribute('aria-valuenow', String(pct));
+    $('#phasePill').textContent = s.phase === 'produce' ? 'Fase 2 de 2 · Produciendo tu video' : 'Fase 1 de 2 · Creando el guion';
 
     const running = TEAM.filter((t) => s.agents.some((a) => a.type === t.type && a.status === 'running')).map((t) => t.label);
     $('#statusTitle').textContent =
       s.status === 'failed' ? 'No se pudo terminar el video' :
-      running.length ? running.join(' y ') : s.phase === 'plan' ? (s.agents.length ? 'El director arma tu guion' : 'Preparando tu proyecto') : 'El director decide el siguiente paso';
-    $('#statusSub').textContent = s.status === 'failed' ? (s.error?.message || 'Algo falló.') : s.phase === 'plan' ? 'Tu guion estará listo en unos 2 minutos.' : 'Tu video estará listo en unos 8 a 12 minutos.';
+      running.length ? running.join(' y ') : s.phase === 'plan' ? (s.agents.length ? 'El director arma tu guion' : 'Preparando tu proyecto') : 'El director prepara el siguiente paso';
+    $('#statusSub').textContent = s.status === 'failed' ? (s.error?.message || 'Algo salió mal.') : s.phase === 'plan' ? 'Tu guion estará listo en unos instantes para que lo apruebes.' : 'Tu video vertical se está animando y renderizando.';
 
     $('#timeline').innerHTML = TEAM.map((t) => {
       const runs = s.agents.filter((a) => a.type === t.type);
@@ -316,8 +421,8 @@
     $('#director').innerHTML = last ? `<b>Director:</b> ${esc(last.msg)}` : '<b>Director:</b> Leyendo lo que pediste.';
 
     renderPhone(s.artifacts || {});
-    if (s.status === 'succeeded' && s.result) showResult(s);
-    if (s.status === 'failed') stopClock();
+    if (s.status === 'succeeded' && s.result) { stopUpdates(); showResult(s); }
+    if (s.status === 'failed') { stopUpdates(); stopClock(); }
   }
 
   // ---------- el teléfono ----------
@@ -326,7 +431,7 @@
     $('#phone').dataset.show = what;
     $('#caption').textContent = CAPTION[what] ?? '';
     const sample = $('#sample');
-    if (what === 'sample') sample.play().catch(() => {}); else sample.pause();
+    if (what === 'sample' && !reduce) sample.play().catch(() => {}); else sample.pause();
   }
   function renderPhone(a) {
     if (a.capture_url && $('#pCapture').getAttribute('src') !== a.capture_url) $('#pCapture').src = a.capture_url;
@@ -341,19 +446,19 @@
   }
   const NAMES = {bg: 'Fondo', surface: 'Superficie', text: 'Texto', muted: 'Texto suave', accent: 'Acento', border: 'Bordes'};
   const contrast = (hex) => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return '#f4f4f0';
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex); if (!m) return '#f5f5f2';
     const n = parseInt(m[1], 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-    return l > 0.6 ? '#0a0a0a' : '#f4f4f0';
+    return l > 0.6 ? '#09090b' : '#f5f5f2';
   };
 
   function showResult(s) {
     stopClock();
     const v = $('#video');
-    const src = `${s.result.video_url}?v=${s.metrics?.elapsed_ms || Date.now()}#t=1.5`;
+    const src = `${s.result.video_url}?v=${s.metrics?.elapsed_ms || Date.now()}#t=0.5`;
     if (v.dataset.src !== src) { v.src = src; v.dataset.src = src; }
     show('final');
     $('#download').href = s.result.download_url;
-    $('#resultMeta').textContent = `Vertical ${s.result.width}×${s.result.height}${s.result.duration_s ? `, ${s.result.duration_s} s` : ''}. Tu equipo lo hizo en ${fmt(s.metrics.elapsed_ms)}.`;
+    $('#resultMeta').textContent = `Vertical ${s.result.width}×${s.result.height}${s.result.duration_s ? `, ${s.result.duration_s} s` : ''}. Tu equipo lo creó en ${fmt(s.metrics.elapsed_ms)}.`;
     $('#prod').hidden = true; $('#done').hidden = false;
     setView('done');
     if (!reduce) v.play().catch(() => {});
@@ -369,13 +474,12 @@
     const key = JSON.stringify(a.scenes);
     if ($('#scenes').dataset.key !== key) {
       $('#scenes').dataset.key = key;
-      $('#scenes').innerHTML = (a.scenes || []).map((sc, i) => `<li data-id="${esc(sc.id)}" data-orig="${esc(sc.headline)}" data-orig-vo="${esc(sc.vo || '')}" data-beat="${esc(sc.beat || '')}"><span class="when"><b>${i + 1}</b><span>${range(sc)}</span></span><div class="fields"><label class="f-vo"><span>Voz</span><textarea rows="2" maxlength="300" aria-label="Lo que dice el narrador en la escena ${i + 1}">${esc(sc.vo || '')}</textarea></label><label class="f-txt"><span>En pantalla</span><input type="text" maxlength="140" value="${esc(sc.headline)}" placeholder="Nada" aria-label="Texto en pantalla de la escena ${i + 1}"></label></div></li>`).join('');
+      $('#scenes').innerHTML = (a.scenes || []).map((sc, i) => `<li data-id="${esc(sc.id)}" data-orig="${esc(sc.headline)}" data-orig-vo="${esc(sc.vo || '')}" data-beat="${esc(sc.beat || '')}"><span class="when"><b>Escena ${i + 1}</b><span>${range(sc)}</span></span><div class="fields"><label class="f-vo"><span>Voz en off</span><textarea rows="2" maxlength="300" aria-label="Lo que dice el narrador en la escena ${i + 1}">${esc(sc.vo || '')}</textarea></label><label class="f-txt"><span>Texto en pantalla</span><input type="text" maxlength="140" value="${esc(sc.headline)}" placeholder="Sin texto" aria-label="Texto en pantalla de la escena ${i + 1}"></label></div></li>`).join('');
     }
-    // ¿El repo está en otro idioma? Se pregunta en qué idioma va el video.
     const lang = a.lang || 'es';
     $('#langAsk').hidden = !(a.repo_lang && a.repo_lang !== 'es') && lang === 'es';
     $$('#langAsk [data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
-    $('#langQ').textContent = a.repo_lang === 'en' ? 'Tu repo está en inglés. ¿En qué idioma hacemos el video?' : '¿En qué idioma hacemos el video?';
+    $('#langQ').textContent = a.repo_lang === 'en' ? 'Tu proyecto está en inglés. ¿En qué idioma hacemos el video?' : '¿En qué idioma hacemos el video?';
     loadVoices();
     $('#approveErr').textContent = s.error?.code === 'voice_failed' ? s.error.message : '';
     syncStory();
@@ -462,16 +566,16 @@
   });
 
   $('#again').addEventListener('click', () => {
-    es?.close(); jobId = null; history.replaceState(null, '', location.pathname);
+    stopUpdates(); jobId = null; history.replaceState(null, '', location.pathname);
     $('#done').hidden = true; $('#prod').hidden = true; $('#script').hidden = true; $('#form').hidden = false;
-    $('#video').pause(); $('#form').reset(); images = []; renderThumbs(); stopClock();
+    $('#video').pause(); $('#form').reset(); $('#inviteCode').value = ''; images = []; renderThumbs(); stopClock(); clearErrors();
     product = null; $('#product').hidden = true; $('#try').hidden = false;
     setView('brief'); go(1);
   });
 
   // ---------- avisos ----------
   const ALERT = {
-    awaiting_approval: ['Tu guion está listo', 'Revísalo y elige un estilo para animarlo.'],
+    awaiting_approval: ['Tu guion está listo', 'Revísalo y elige una voz para animarlo.'],
     succeeded: ['Tu video está listo', 'Míralo y descárgalo.'],
     failed: ['No se pudo terminar', 'Entra para ver qué pasó.'],
   };
@@ -513,9 +617,7 @@
     } catch { /* sin audio */ }
   }
 
-  // ---------- minijuego: atrapa los pagos, con los colores de tu producto ----------
-  // Verdes suman (con combo), dorado «¡Ya cayó!» vale 5, rojos quitan vida.
-  // Power-ups: imán, escudo, barra ancha, cámara lenta. La velocidad sube por nivel.
+  // ---------- minijuego ----------
   const game = (() => {
     const cv = $('#gameCanvas'), ctx = cv.getContext('2d');
     const POWERS = {
@@ -531,7 +633,7 @@
     const d = () => devicePixelRatio || 1;
     function size() { const r = cv.getBoundingClientRect(); cv.width = r.width * d(); cv.height = r.height * d(); }
     function start() {
-      colors = {bg: pick('bg', '#0b0b0c'), fg: pick('text', '#f4f4f0'), good: pick('accent', '#c8f135'), bad: '#ff6b4a', gold: '#ffd23f', power: '#7cc4ff'};
+      colors = {bg: pick('bg', '#09090b'), fg: pick('text', '#f5f5f2'), good: pick('accent', '#c8f135'), bad: '#ff6b57', gold: '#ffd23f', power: '#7cc4ff'};
       $('#game').style.setProperty('--g-bg', colors.bg); $('#game').style.setProperty('--g-fg', colors.fg);
       name = (lastArtifacts.scenes?.find((x) => x.beat === 'Giro')?.headline || $('#repo').value.split('/').pop() || 'Tu app').slice(0, 16);
       items = []; fx = []; score = 0; lives = 3; combo = 0; level = 1; caught = 0; active = {}; shield = false; spawn = 0.4;
@@ -562,13 +664,12 @@
       if (spawn <= 0) { spawnItem(t); spawn = Math.max(0.28, 0.9 - level * 0.07); }
 
       ctx.fillStyle = colors.bg; ctx.fillRect(0, 0, W, H);
-      // carril tenue para dar profundidad
       ctx.globalAlpha = 0.06; ctx.fillStyle = colors.fg;
       for (let k = 1; k < 4; k++) ctx.fillRect((W / 4) * k, 0, D, H);
       ctx.globalAlpha = 1;
 
       for (const it of items) {
-        it.y += speed * dt * (it.kind === 'bad' ? 1.12 : 1) * (H / (H || 1));
+        it.y += speed * dt * (it.kind === 'bad' ? 1.12 : 1);
         if (on('magnet', t) && (it.kind === 'good' || it.kind === 'gold')) it.x += (x - it.x) * Math.min(1, dt * 3.2);
         const px = (it.x + Math.sin((t - it.born) / 400 + it.wob) * (it.kind === 'power' ? 0.015 : 0)) * W, py = it.y * H, r = it.r * D;
         const hit = py + r >= barY && py - r <= barY + barH && Math.abs(px - x * W) <= barW / 2 + r * 0.6;
@@ -578,7 +679,6 @@
       }
       items = items.filter((i) => !i.dead);
 
-      // barra
       const bx = x * W - barW / 2;
       if (shield) { ctx.strokeStyle = colors.power; ctx.lineWidth = 3 * D; ctx.beginPath(); ctx.roundRect(bx - 6 * D, barY - 6 * D, barW + 12 * D, barH + 12 * D, barH); ctx.stroke(); }
       if (on('magnet', t)) { ctx.globalAlpha = 0.15 + 0.1 * Math.sin(t / 120); ctx.fillStyle = colors.good; ctx.beginPath(); ctx.arc(x * W, barY, W * 0.32, Math.PI, 0); ctx.fill(); ctx.globalAlpha = 1; }
@@ -586,7 +686,6 @@
       ctx.fillStyle = colors.bg; ctx.font = `700 ${13 * D}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(name, x * W, barY + barH / 2 + 1);
 
-      // HUD: vidas, combo, nivel, power-ups activos
       for (let k = 0; k < 3; k++) { ctx.globalAlpha = k < lives ? 1 : 0.18; ctx.fillStyle = colors.good; ctx.beginPath(); ctx.arc(W - (22 + k * 18) * D, 74 * D, 5 * D, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.fillStyle = colors.fg; ctx.font = `600 ${12 * D}px "Geist Sans", sans-serif`;
       ctx.fillText(`Nivel ${level}${combo >= 3 ? `  ·  combo x${mult()}` : ''}`, 18 * D, 74 * D);
@@ -600,7 +699,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // textos flotantes
       fx = fx.filter((f) => t - f.born < 900);
       for (const f of fx) { const k = (t - f.born) / 900; ctx.globalAlpha = 1 - k; ctx.fillStyle = f.color; ctx.font = `800 ${18 * D}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(f.text, f.x, f.y - k * 60 * D); }
       ctx.globalAlpha = 1;
@@ -646,7 +744,6 @@
     const move = (clientX) => { const r = cv.getBoundingClientRect(); tx = Math.min(0.8, Math.max(0.2, (clientX - r.left) / r.width)); };
     cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture?.(e.pointerId); move(e.clientX); });
     cv.addEventListener('pointermove', (e) => move(e.clientX));
-    // En el celular, que el dedo mueva la barra y no la página.
     cv.addEventListener('touchmove', (e) => e.preventDefault(), {passive: false});
     window.addEventListener('keydown', (e) => {
       if (!running) return;
@@ -657,17 +754,16 @@
     $('#gameAgain').addEventListener('click', start);
     return {start, stop};
   })();
-  $('#play').addEventListener('click', () => { show('game'); $('#caption').textContent = 'Verde suma, dorado vale 5, rojo quita vida. Los azules son power-ups.'; game.start(); });
+  $('#play').addEventListener('click', () => { show('game'); $('#caption').textContent = 'Verde suma, dorado vale 5, rojo quita vida. Los azules son mejoras.'; game.start(); });
   $('#gameClose').addEventListener('click', () => { show('wait'); renderPhone(lastArtifacts); });
 
-  // ---------- reloj ----------
+  // ---------- reloj y utilidades ----------
   const tickClock = () => { stopClock(); clockTimer = setInterval(() => { $('#clock').textContent = fmt(Date.now() - startedAt); }, 1000); };
   const stopClock = () => clearInterval(clockTimer);
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
   go(1);
-  // Si recargas la página, retoma el video en curso.
   const fromHash = location.hash.match(/^#(j_[0-9a-f]+)$/)?.[1];
   if (fromHash) fetch(`/api/jobs/${fromHash}`).then((r) => r.ok && follow(fromHash)).catch(() => {});
 })();
