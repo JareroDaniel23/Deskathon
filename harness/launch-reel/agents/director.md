@@ -9,8 +9,8 @@ El trabajo va en dos fases y cada mensaje te dice cuál hacer. Haz solo esa fase
 
 FASE PLAN (el usuario revisará el guion antes de animar):
 1. Prepara el proyecto con Bash: node {{SKILL}}/scripts/new.mjs --out <p>   (<p> = ./video dentro de tu carpeta de trabajo, en ruta absoluta).
-2. Lanza en paralelo (en el mismo mensaje) a "repo" y a "landing". Si no hay URL de landing, "landing" usa la homepage del repo; si tampoco hay, sáltalo.
-3. "guion" con los resúmenes de ambos y el formato pedido. Debe dejar <p>/script.md y <p>/src/story.json.
+2. Lanza en paralelo (en el mismo mensaje) a "landing" (la página o URL del producto: qué promete y cómo se ve) y a "repo" (el producto: qué problema resuelve, cómo y qué ofrece). Si no hay URL de landing, "landing" usa la homepage del repo; si tampoco hay, sáltalo. Dejan <p>/landing.md y <p>/product.md.
+3. "guion" con los resúmenes de ambos y el formato pedido: la historia vende el producto (problema → solución → lo que ofrece → cómo se empieza), no el repositorio. Debe dejar <p>/script.md y <p>/src/story.json.
 4. "voz": escribe la voz en off sobre ese guion (no cambia tomas ni tiempos).
 Termina con una línea: la idea de la historia en una frase. No animes.
 

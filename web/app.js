@@ -17,8 +17,8 @@
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const TEAM = [
-    {type: 'repo', label: 'Lee tu proyecto', idle: 'Extrae la idea principal de tu descripción.'},
-    {type: 'landing', label: 'Explora tu página', idle: 'Toma tus colores, tipografía y botones.'},
+    {type: 'landing', label: 'Explora tu página', idle: 'Lee qué promete y toma tus colores, tipografía y botones.'},
+    {type: 'repo', label: 'Entiende tu producto', idle: 'Saca qué problema resuelve y qué ofrece.'},
     {type: 'guion', label: 'Escribe la historia', idle: 'Arma gancho, desarrollo, giro y cierre.'},
     {type: 'voz', label: 'Escribe la voz', idle: 'Prepara las frases para narrar con ritmo.'},
     {type: 'animador', label: 'Anima las escenas', idle: 'Da movimiento y ritmo visual a tu producto.'},

@@ -418,7 +418,12 @@ const server = http.createServer(async (req, res) => {
         if (!job.extras?.srt || !existsSync(job.extras.srt)) return fail(res, 404, 'not_ready', 'Los subtítulos todavía no están listos.');
         return sendFile(req, res, job.extras.srt, 'application/x-subrip; charset=utf-8', `${job.input.repo.split('/')[1]}-subtitulos.srt`);
       }
-      if (sub.startsWith('/files/')) return serveStatic(req, res, job.dir, sub.slice('/files/'.length));
+      if (sub.startsWith('/files/')) {
+        // Solo lo que la web muestra: capturas de la página y la hoja de cuadros. Nada de registros ni archivos de trabajo.
+        const rel = path.posix.normalize('/' + sub.slice('/files/'.length)).slice(1);
+        if (!/^video\/(public\/captures\/[\w.-]+\.(png|jpe?g|webp)|review\/sheet\.png)$/.test(rel)) return fail(res, 404, 'not_found', 'No encontrado.');
+        return serveStatic(req, res, job.dir, rel);
+      }
       return fail(res, 404, 'not_found', 'Ruta no encontrada.');
     }
     if (p.startsWith('/api/')) return fail(res, 404, 'not_found', 'Ruta no encontrada.');

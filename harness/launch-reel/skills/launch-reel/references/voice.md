@@ -15,7 +15,7 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
   - Fuerte: «Explicas tu arquitectura por videollamada… y nadie ve lo mismo que tú.» · «Escribes la misma API tres veces: una para Node, otra para Bun, otra para Cloudflare.» · «Tu instalación tarda más que tu café.»
 - La segunda frase **remata o empeora** el dolor (el costo: tiempo, dinero, vergüenza, error). Luego, la salida: el nombre del producto y qué es, **antes de 10 s**.
 - El dolor sale de `facts.json` (lo que el producto dice resolver) y de quién lo usa; nunca inventes cifras para dramatizar.
-- Los datos (commits, estrellas, personas) son prueba, van después del producto, y nunca tres seguidos: un dato dicho como hecho («Lo usan 381 personas que lo construyen contigo.»), no una lista.
+- El cuerpo de la voz es lo que el producto **resuelve y ofrece** (`product.md`): cada prueba dice un resultado para quien lo usa. Los datos del repo (commits, estrellas, personas) no venden: como mucho **una** frase de respaldo, después de las pruebas, dicha como hecho («Lo usan 381 personas que lo construyen contigo.»). Nunca en el gancho ni en el clímax.
 - En 30–40 s: ~450–600 caracteres en total; 3–5 pruebas y un cierre que invita.
 
 ## Cómo se escribe
@@ -29,5 +29,5 @@ Se escribe **encima del guion ya hecho**: el guion (núcleo congelado) decide to
 El modelo v4 entiende indicaciones entre corchetes, en inglés, que actúa pero no lee: `[frustrated]` en el dolor, `[sighs]` antes de rematarlo, `[confident]` al presentar el producto, `[excited]` en el clímax. Úsalas solo donde cambia la emoción; describen cómo se dice, nunca un sonido.
 
 ## Cifras y continuidad
-- Cada cifra va con lo que cuenta: «4203 commits», «381 personas lo construyen», «137 mil estrellas en GitHub». Nunca «Cuatro mil doscientos tres. Y trescientas ochenta y una.»: sin el sustantivo no significa nada al oído.
+- Si usas una cifra, va con lo que cuenta: «381 personas lo construyen», «137 mil estrellas en GitHub». Nunca «Cuatro mil doscientos tres. Y trescientas ochenta y una.»: sin el sustantivo no significa nada al oído.
 - Es una historia contada en voz alta, no titulares sueltos: cada frase se conecta con la anterior (pero, así que, y entonces, hoy). Prueba: si solo escuchas la voz, sin imagen, ¿entiendes el antes, el giro y el después?

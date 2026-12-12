@@ -117,6 +117,38 @@ const brand = {
   vars: [...byName.values()].slice(0, 400),
   sources: result.sources,
 };
+// Fuentes reales de la página: se bajan aquí (los agentes no salen a la red) a <out>/public/fonts/.
+// Solo http(s) hacia direcciones públicas, hasta 8 archivos de 3 MB.
+if (opt("url")) {
+  const { lookup } = await import("node:dns/promises");
+  const priv = (ip) => /^(10\.|127\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|::$|f[cd]|fe80)/i.test(ip);
+  const seen = new Set(), got = [];
+  // Primero el subconjunto latino (el que usa el video); cirílico, griego y demás no se bajan.
+  const rank = (f) => /cyrillic|greek|vietnamese|arabic|hebrew|thai|devanagari|math|symbols/i.test(f.src ?? "") ? 9 : /latin-ext/i.test(f.src ?? "") ? 1 : 0;
+  for (const f of [...result.fonts].sort((a, b) => rank(a) - rank(b))) {
+    if (rank(f) === 9) continue;
+    if (got.length >= 8 || !f.src || f.src.startsWith("data:")) continue;
+    try {
+      const base = /^https?:/.test(f.source ?? "") ? f.source : opt("url");
+      const u = new URL(f.src, base);
+      if (!/^https?:$/.test(u.protocol) || !/\.(woff2?|ttf|otf)$/i.test(u.pathname) || seen.has(u.href)) continue;
+      seen.add(u.href);
+      const ips = await lookup(u.hostname, { all: true });
+      if (!ips.length || ips.some((x) => priv(x.address))) continue;
+      const res = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(15000) });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 500 || buf.length > 3e6) continue;
+      const name = path.basename(u.pathname).replace(/[^\w.-]/g, "_");
+      await mkdir(path.join(out, "public", "fonts"), { recursive: true });
+      await writeFile(path.join(out, "public", "fonts", name), buf);
+      f.file = `public/fonts/${name}`;
+      got.push(name);
+    } catch { /* esa fuente no se pudo bajar: el video usa la de respaldo */ }
+  }
+  brand.fonts = result.fonts.filter((f, i, a) => f.file ? a.findIndex((g) => g.file === f.file) === i : a.findIndex((g) => g.family === f.family) === i && !a.some((g) => g.family === f.family && g.file));
+  console.log(got.length ? `fuentes copiadas a public/fonts: ${got.join(", ")}` : "sin fuentes descargables: usa la de respaldo (Inter Tight)");
+}
 await mkdir(out, { recursive: true });
 await writeFile(path.join(out, "brand.json"), JSON.stringify(brand, null, 1) + "\n");
 console.log(`brand.json: ${byName.size} variables, ${brand.fonts.length} fuentes, paleta propuesta: ${Object.entries(brand.palette).map(([k, v]) => `${k}=${v.value}`).join(" ")}`);
