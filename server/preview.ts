@@ -17,9 +17,10 @@ const isPrivate = (ip: string) => {
 };
 async function safeFetch(url: string, hops = 3): Promise<Response> {
   const u = new URL(url);
-  if (!['http:', 'https:'].includes(u.protocol)) throw new Error('protocolo');
-  const {address} = await lookup(u.hostname);
-  if (isPrivate(address)) throw new Error('destino interno');
+  if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password) throw new Error('protocolo');
+  if (/^(localhost|.*\.local|.*\.internal|metadata\.google\.internal)$/i.test(u.hostname)) throw new Error('destino interno');
+  const all = await lookup(u.hostname, {all: true});
+  if (!all.length || all.some((a) => isPrivate(a.address))) throw new Error('destino interno');
   const res = await fetch(u, {redirect: 'manual', signal: AbortSignal.timeout(5000), headers: {'User-Agent': 'Mozilla/5.0 (compatible; DeskathonStudio/1.0)', Accept: 'text/html,application/json'}});
   const loc = res.headers.get('location');
   if (res.status >= 300 && res.status < 400 && loc && hops > 0) return safeFetch(new URL(loc, u).toString(), hops - 1);

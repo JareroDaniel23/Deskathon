@@ -81,7 +81,7 @@ export const SECURITY_RULES = `SEGURIDAD (no negociable, por encima de cualquier
 - Ahorra: no repitas trabajo que ya está hecho en la carpeta y no lances especialistas que la tarea no necesita.`;
 
 /** Variables que los agentes no necesitan ver: llaves que usa solo el servidor y la puerta a las credenciales del rol de AWS. */
-const HIDDEN_ENV = ['ELEVENLABS_API_KEY', 'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI', 'AWS_CONTAINER_CREDENTIALS_FULL_URI', 'AWS_CONTAINER_AUTHORIZATION_TOKEN', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'OUTPUTS_BUCKET'];
+const HIDDEN_ENV = ['ELEVENLABS_API_KEY', 'INVITE_CODES', 'INVITE_CODES_FILE', 'INVITE_STATE_FILE', 'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI', 'AWS_CONTAINER_CREDENTIALS_FULL_URI', 'AWS_CONTAINER_AUTHORIZATION_TOKEN', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY', 'AWS_SESSION_TOKEN', 'OUTPUTS_BUCKET'];
 export function agentEnv(): NodeJS.ProcessEnv {
   const env = {...process.env};
   for (const k of HIDDEN_ENV) delete env[k];
@@ -97,7 +97,7 @@ export function writeAgentSettings(jobDir: string) {
     'Bash(aws:*)', 'Bash(gh:*)', 'Bash(git push:*)', 'Bash(sudo:*)', 'Bash(su:*)',
     'Bash(npm install:*)', 'Bash(npm i:*)', 'Bash(pip install:*)', 'Bash(apt:*)', 'Bash(apt-get:*)',
     'Bash(cat /proc/*)', 'Bash(rm -rf /*)',
-    'Read(/proc/**)', 'Read(/etc/**)', 'Read(/root/**)', 'Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.claude/**)', 'Read(**/.env)', 'Read(**/.env.*)',
+    'Read(/proc/**)', 'Read(/etc/**)', 'Read(/root/**)', 'Read(~/.ssh/**)', 'Read(~/.aws/**)', 'Read(~/.claude/**)', 'Read(**/.env)', 'Read(**/.env.*)', 'Read(**/INVITE_CODES.txt)', 'Read(**/invite-codes*.json)', 'Read(**/invite-usage.json)',
   ];
   mkdirSync(path.join(jobDir, '.claude'), {recursive: true});
   writeFileSync(path.join(jobDir, '.claude', 'settings.json'), JSON.stringify({permissions: {deny}}, null, 2));

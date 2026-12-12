@@ -4,3 +4,6 @@ dist/
 out/
 runs.jsonl
 *.mp4
+INVITE_CODES.txt
+server/invite-codes.json
+jobs/
