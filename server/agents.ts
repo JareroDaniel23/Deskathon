@@ -51,7 +51,7 @@ Devuelve: paleta (fondo, superficie, texto, texto apagado, acento, borde), fuent
     },
     guion: {
       description: 'Escribe la historia del video (script.md y src/story.json): protagonista, un mundo, recorrido de cámara. Úsalo cuando ya estén los hechos y la marca.',
-      model: models.work,
+      model: models.judge ?? models.work,
       tools: WORK,
       prompt: `${common}
 Eres el Guionista. Lee ${SKILL}/SKILL.md (③ y ④), ${SKILL}/references/formats.md, ${SKILL}/references/story.md, ${plugin}/skills/story/SKILL.md y el ejemplo de su formato en ${SKILL}/references/examples/ (turno-script.md = dia, pulso-script.md = codigo, lote-script.md = publico).
@@ -82,7 +82,7 @@ Solo cuentan como correcciones los problemas que un espectador notaría: texto c
     // ---- Pasos aparte (no forman parte del núcleo congelado) ----
     voz: {
       description: 'Escribe la voz en off sobre el guion ya hecho, con el feel de la marca, una frase por toma que quepa en su duración. No toca imagen ni tiempos.',
-      model: models.work,
+      model: models.judge ?? models.work,
       tools: WORK,
       prompt: `${common}
 Eres el Director de voz. Lee ${SKILL}/references/voice.md y, en <p>, script.md (idea, mundo y tomas), brand.json, facts.json y src/story.json.

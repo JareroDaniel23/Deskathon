@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se hace tu video</title>
+<meta name="description" content="Deskathon Studio: un director y seis agentes especialistas convierten tu repo en un video de lanzamiento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --studio: #E9ECF0;     /* gris de estudio */
+    --surface: #FFFFFF;
+    --ink: #18202E;        /* tinta azul profunda */
+    --graphite: #5A6476;
+    --rule: #CDD3DC;
+    --tally: #E0352B;      /* luz de "al aire" */
+    --chroma: #0E9F55;     /* verde croma: terminado */
+    --research: #3E6FC2;
+    --story: #C98A1B;
+    --animate: #0E9F55;
+    --render: #18202E;
+    --track: #F4F6F8;
+    --shadow: 0 1px 0 rgba(24,32,46,.06), 0 12px 32px -18px rgba(24,32,46,.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --studio: #10151E; --surface: #171E2A; --ink: #E8ECF2; --graphite: #98A3B5; --rule: #2A3444;
+      --tally: #FF4A3D; --chroma: #2BC775; --research: #6E9BEA; --story: #E7AA3C; --animate: #2BC775; --render: #E8ECF2;
+      --track: #1C2432; --shadow: 0 1px 0 rgba(0,0,0,.3), 0 12px 32px -18px rgba(0,0,0,.8);
+    }
+  }
+  :root[data-theme="dark"] {
+    --studio: #10151E; --surface: #171E2A; --ink: #E8ECF2; --graphite: #98A3B5; --rule: #2A3444;
+    --tally: #FF4A3D; --chroma: #2BC775; --research: #6E9BEA; --story: #E7AA3C; --animate: #2BC775; --render: #E8ECF2;
+    --track: #1C2432; --shadow: 0 1px 0 rgba(0,0,0,.3), 0 12px 32px -18px rgba(0,0,0,.8);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--studio); color: var(--ink);
+    font: 400 17px/1.55 'Schibsted Grotesk', system-ui, sans-serif;
+  }
+  [hidden] { display: none !important; }
+  .tc, .ruler span { font-variant-numeric: tabular-nums; }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .86em; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--research); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  @media (max-width: 640px) { .wrap { padding: 0 16px; } body { font-size: 16px; } }
+
+  /* Lentes: el diseño no cambia, cambia lo que se explica */
+  body.lens-plain .t { display: none !important; }
+  body.lens-tech .p { display: none !important; }
+
+  /* ---------- Cabecera ---------- */
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; }
+  .slate { width: 28px; height: 22px; position: relative; background: var(--ink); border-radius: 3px; }
+  .slate::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; border-radius: 2px 2px 0 0;
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 5px, var(--studio) 5px 9px); border: 1.5px solid var(--ink); }
+  .lens { display: inline-flex; background: var(--surface); border: 1px solid var(--rule); border-radius: 999px; padding: 4px; box-shadow: var(--shadow); }
+  .lens button { border: 0; background: none; padding: 8px 16px; border-radius: 999px; cursor: pointer; font-weight: 500; color: var(--graphite); }
+  .lens button[aria-pressed="true"] { background: var(--ink); color: var(--studio); }
+
+  /* ---------- Apertura ---------- */
+  .open { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: end; padding: 28px 0 36px; }
+  h1 { font-size: clamp(2.3rem, 5.2vw, 4.3rem); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; margin: 0; max-width: 14ch; }
+  .lede { color: var(--graphite); font-size: 1.12rem; max-width: 46ch; margin: 0 0 18px; }
+  .inputs { display: grid; gap: 8px; max-width: 460px; }
+  .field { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 11px 14px; color: var(--graphite); font-size: .95rem; }
+  .field b { color: var(--ink); font-weight: 600; }
+  .field .k { width: 74px; flex: none; font-size: .82rem; }
+  @media (max-width: 880px) { .open { grid-template-columns: 1fr; gap: 24px; } }
+
+  /* ---------- Línea de tiempo (pieza principal) ---------- */
+  .editor { background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+  .transport { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+  .play { display: inline-flex; align-items: center; gap: 10px; background: var(--tally); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px 10px 14px; font-weight: 600; cursor: pointer; }
+  .play svg { width: 16px; height: 16px; }
+  .play[data-state="playing"] { background: var(--ink); color: var(--studio); }
+  .tc { font-family: 'JetBrains Mono', monospace; font-size: 1.05rem; letter-spacing: .02em; min-width: 9ch; }
+  .tc small { color: var(--graphite); font-size: .78rem; }
+  .onair { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--graphite); }
+  .onair i { width: 10px; height: 10px; border-radius: 50%; background: var(--rule); }
+  .onair.live i { background: var(--tally); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tally) 22%, transparent); }
+  .onair.done i { background: var(--chroma); }
+  .spacer { flex: 1; }
+  .note { font-size: .82rem; color: var(--graphite); }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+  @media (max-width: 980px) { .stage { grid-template-columns: 1fr; } }
+
+  .timeline { position: relative; overflow-x: auto; border-right: 1px solid var(--rule); }
+  @media (max-width: 980px) { .timeline { border-right: 0; border-bottom: 1px solid var(--rule); } }
+  .tl-inner { --who: 200px; min-width: 760px; position: relative; padding-bottom: 8px; }
+  @media (max-width: 640px) { .tl-inner { --who: 128px; min-width: 620px; } .tl-inner .who em { display: none; } .tl-inner .who { padding: 0 10px; } }
+  .ruler { display: grid; grid-template-columns: var(--who) 1fr; height: 32px; border-bottom: 1px solid var(--rule); }
+  .ruler .lane { position: relative; }
+  .ruler span { position: absolute; top: 8px; font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--graphite); transform: translateX(-50%); }
+  .ruler span::after { content: ''; position: absolute; left: 50%; top: 18px; height: 6px; width: 1px; background: var(--rule); }
+  .row { display: grid; grid-template-columns: var(--who) 1fr; min-height: 56px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover .who, .row[aria-selected="true"] .who { background: var(--track); }
+  .row[aria-selected="true"] .who { box-shadow: inset 3px 0 0 var(--ink); }
+  .who { position: sticky; left: 0; z-index: 2; background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 0 14px; border-right: 1px solid var(--rule); }
+  .who .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rule); flex: none; }
+  .row[data-state="live"] .dot { background: var(--tally); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tally) 25%, transparent); }
+  .row[data-state="done"] .dot { background: var(--chroma); }
+  .who strong { display: block; font-size: .93rem; font-weight: 600; line-height: 1.2; }
+  .who em { display: block; font-style: normal; font-size: .76rem; color: var(--graphite); line-height: 1.25; }
+  .lane { position: relative; background:
+      repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), color-mix(in srgb, var(--rule) 55%, transparent) calc(10% - 1px) 10%); }
+  .clip { position: absolute; top: 10px; bottom: 10px; border-radius: 6px; overflow: hidden; color: #fff; font-size: .74rem; font-weight: 600;
+    display: flex; align-items: center; padding: 0 8px; white-space: nowrap; width: 0; }
+  .clip.research { background: var(--research); }
+  .clip.story { background: var(--story); }
+  .clip.animate { background: var(--animate); }
+  .clip.render { background: var(--render); color: var(--studio); }
+  .clip.director { background: var(--track); color: var(--ink); border: 1px dashed var(--graphite); top: 16px; bottom: 16px; padding: 0; }
+  .clip .ticks { position: absolute; inset: auto 0 3px 0; height: 4px; display: flex; gap: 3px; padding: 0 6px; opacity: .55; }
+  .clip .ticks b { flex: 1; background: currentColor; border-radius: 2px; }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--tally); left: var(--who); z-index: 3; pointer-events: none; }
+  .playhead::before { content: ''; position: absolute; top: 0; left: -6px; border: 7px solid transparent; border-top: 9px solid var(--tally); }
+
+  /* Monitor + inspector */
+  .side { display: grid; grid-template-rows: auto 1fr; }
+  .monitor { padding: 16px; border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
+  .screen { aspect-ratio: 9/16; background: var(--ink); border-radius: 10px; overflow: hidden; position: relative; }
+  .screen img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .35s; }
+  .screen .empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--graphite); font-size: .72rem; text-align: center; padding: 8px; }
+  .monitor h3 { margin: 0 0 4px; font-size: .95rem; }
+  .monitor p { margin: 0; font-size: .85rem; color: var(--graphite); }
+  .swatches { display: flex; gap: 4px; margin-top: 10px; }
+  .swatches i { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--rule); }
+  .inspector { padding: 16px; font-size: .9rem; }
+  .inspector h3 { margin: 0 0 2px; font-size: 1.05rem; }
+  .inspector .role { color: var(--graphite); margin: 0 0 12px; font-size: .85rem; }
+  .inspector dl { margin: 0; display: grid; gap: 10px; }
+  .inspector dt { font-size: .78rem; color: var(--graphite); }
+  .inspector dd { margin: 2px 0 0; }
+  .inspector code { font-family: 'JetBrains Mono', monospace; font-size: .8rem; background: var(--track); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+
+  .ticker { border-top: 1px solid var(--rule); padding: 12px 18px; display: flex; gap: 12px; align-items: baseline; font-size: .92rem; min-height: 48px; }
+  .ticker .who-said { font-weight: 600; flex: none; }
+  .ticker .said { color: var(--graphite); }
+
+  /* ---------- Secciones ---------- */
+  section.block { padding: 72px 0 0; }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -.025em; line-height: 1.1; margin: 0 0 10px; font-weight: 700; max-width: 22ch; }
+  .intro { color: var(--graphite); max-width: 62ch; margin: 0 0 28px; }
+
+  /* Mapa del sistema */
+  .map { position: relative; background: var(--surface); border: 1px solid var(--rule); border-radius: 18px; padding: 28px; box-shadow: var(--shadow); }
+  .map-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: stretch; }
+  .station { position: relative; padding: 0 22px 0 0; }
+  .station + .station { padding-left: 22px; border-left: 1px dashed var(--rule); }
+  .station .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .85rem; background: var(--ink); color: var(--studio); margin-bottom: 12px; }
+  .station h3 { margin: 0 0 6px; font-size: 1.08rem; }
+  .station p { margin: 0 0 10px; color: var(--graphite); font-size: .92rem; }
+  .station ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .85rem; }
+  .station li { padding-left: 14px; position: relative; }
+  .station li::before { content: ''; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--rule); }
+  .station .wire { position: absolute; top: 13px; right: -7px; width: 14px; height: 14px; border-top: 2px solid var(--ink); border-right: 2px solid var(--ink); transform: rotate(45deg); background: var(--surface); z-index: 1; }
+  .station:last-child .wire { display: none; }
+  .crew { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; }
+  .crew span { font-size: .78rem; padding: 6px 8px; border-radius: 6px; background: var(--track); border-left: 3px solid var(--c); line-height: 1.25; }
+  .rail { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--rule); display: flex; gap: 28px; flex-wrap: wrap; font-size: .88rem; color: var(--graphite); }
+  .rail b { color: var(--ink); font-weight: 600; }
+  @media (max-width: 880px) {
+    .map-grid { grid-template-columns: 1fr; gap: 22px; }
+    .station, .station + .station { padding: 0 0 0 0; border-left: 0; }
+    .station + .station { padding-top: 22px; border-top: 1px dashed var(--rule); }
+    .station .wire { display: none; }
+  }
+
+  /* Contrato / números */
+  .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 880px) { .two { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; padding: 22px; }
+  .panel h3 { margin: 0 0 12px; font-size: 1.05rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: 9px 8px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; color: var(--graphite); font-size: .8rem; }
+  td code { font-family: 'JetBrains Mono', monospace; font-size: .8rem; white-space: nowrap; }
+  .stat { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .stat:last-of-type { border-bottom: 0; }
+  .stat strong { font-size: 1.6rem; letter-spacing: -.02em; }
+  .stat span { color: var(--graphite); font-size: .88rem; text-align: right; }
+  .fine { font-size: .8rem; color: var(--graphite); margin: 12px 0 0; }
+
+  footer { padding: 64px 0 48px; color: var(--graphite); font-size: .85rem; }
+
+  @media (prefers-reduced-motion: reduce) { .screen img { transition: none; } }
+</style>
+</head>
+<body class="lens-plain">
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand"><span class="slate" aria-hidden="true"></span>Deskathon Studio</div>
+    <div class="lens" role="group" aria-label="Nivel de detalle">
+      <button type="button" data-lens="plain" aria-pressed="true">Para todos</button>
+      <button type="button" data-lens="tech" aria-pressed="false">Para el equipo técnico</button>
+    </div>
+  </header>
+
+  <section class="open">
+    <div>
+      <h1>Pegas tu repo. Un equipo de agentes filma tu lanzamiento.</h1>
+    </div>
+    <div>
+      <p class="lede p">Un director reparte el trabajo entre seis especialistas: dos investigan tu producto, uno escribe la historia, otro la anima, otro la revisa cuadro por cuadro y el último la entrega en video vertical.</p>
+      <p class="lede t">Un orquestador en Opus (<span class="mono">claude -p --agents</span>) delega en seis subagentes con herramientas acotadas sobre el harness launch-reel. El servidor traduce el stream de eventos al <span class="mono">JobSnapshot</span> de CONTRACTS.md y lo empuja por SSE.</p>
+      <div class="inputs" aria-label="Lo que escribe la persona">
+        <div class="field"><span class="k">Repo</span><b>JustCarlos30/ya-cayo</b></div>
+        <div class="field"><span class="k">Página</span>d2etpf7qe6whnq.cloudfront.net</div>
+        <div class="field"><span class="k">Tu idea</span>Que se sienta el alivio de ver «¡Ya cayó!»</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Pieza principal: la línea de tiempo ===== -->
+  <div class="editor" id="editor">
+    <div class="transport">
+      <button class="play" id="play" type="button" data-state="idle">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>
+        <span id="playLabel">Ver cómo se hace</span>
+      </button>
+      <span class="tc" id="tc" aria-live="off">00:00 <small>/ 04:50</small></span>
+      <span class="onair" id="onair"><i></i><span id="onairText">Listo para empezar</span></span>
+      <span class="spacer"></span>
+      <span class="note p">Simulación de una corrida real. Toca una pista para ver qué hace</span>
+      <span class="note t">Tiempos de la corrida real de ya-cayo (4:50); el reparto por agente es ilustrativo</span>
+    </div>
+
+    <div class="stage">
+      <div class="timeline" id="timeline">
+        <div class="tl-inner" id="tlInner">
+          <div class="ruler" aria-hidden="true"><div></div><div class="lane" id="ruler"></div></div>
+          <div id="rows" role="listbox" aria-label="Agentes"></div>
+          <div class="playhead" id="playhead" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="monitor" aria-live="polite">
+          <div class="screen" id="screen"><div class="empty" id="screenEmpty">Aquí aparece lo que va saliendo</div><img id="frame" alt="" hidden></div>
+          <div>
+            <h3 id="monTitle">Monitor</h3>
+            <p id="monText">Dale play y mira cómo cada especialista entrega su parte.</p>
+            <div class="swatches" id="swatches" hidden>
+              <i style="background:#0b0b0c"></i><i style="background:#1a1a1d"></i><i style="background:#f4f4f0"></i><i style="background:#c8f135"></i><i style="background:#26262a"></i>
+            </div>
+          </div>
+        </div>
+        <div class="inspector" id="inspector"></div>
+      </aside>
+    </div>
+
+    <div class="ticker" aria-live="polite"><span class="who-said">Director</span><span class="said" id="said">Esperando tu repo.</span></div>
+  </div>
+
+  <!-- ===== Mapa del sistema ===== -->
+  <section class="block">
+    <h2><span class="p">Qué pasa entre tu clic y tu video</span><span class="t">Arquitectura en cuatro tramos</span></h2>
+    <p class="intro p">No hay chat ni configuración. Llenas el formulario, ves al equipo trabajar en vivo y descargas el MP4.</p>
+    <p class="intro t">Un solo servicio Node con estado en memoria y un trabajo a la vez. El contrato HTTP de CONTRACTS.md no cambia: solo se agrega <span class="mono">agents[]</span> al snapshot.</p>
+
+    <div class="map">
+      <div class="map-grid">
+        <div class="station">
+          <div class="n">1</div>
+          <h3><span class="p">Tú</span><span class="t">Navegador</span></h3>
+          <p class="p">Pegas el link de tu repo, el de tu página si tienes, tu idea y, si quieres, imágenes de tu producto.</p>
+          <p class="t">Formulario (repo, landing, prompt, imágenes) y vista en vivo.</p>
+          <ul class="t"><li><span class="mono">POST /api/jobs</span> multipart</li><li><span class="mono">EventSource</span> sobre <span class="mono">/events</span></li><li><span class="mono">&lt;video&gt;</span> con Range</li></ul>
+          <span class="wire" aria-hidden="true"></span>
+        </div>
+        <div class="station">
+          <div class="n">2</div>
+          <h3><span class="p">El estudio</span><span class="t">Servidor + runner</span></h3>
+          <p class="p">Recibe tu pedido, le abre una carpeta y te va contando qué hace cada quien.</p>
+          <p class="t">API + SSE. El runner lanza Claude Code y convierte cada evento en un cambio del snapshot.</p>
+          <ul class="t"><li><span class="mono">409</span> si ya hay un trabajo</li><li><span class="mono">parent_tool_use_id</span> → pista del agente</li><li><span class="mono">events.jsonl</span>, <span class="mono">runs.jsonl</span></li></ul>
+          <span class="wire" aria-hidden="true"></span>
+        </div>
+        <div class="station">
+          <div class="n">3</div>
+          <h3><span class="p">El equipo</span><span class="t">Director + 6 subagentes</span></h3>
+          <p class="p">El director no escribe el video: decide el orden y le pasa a cada especialista lo que necesita.</p>
+          <p class="t">Opus orquesta; Sonnet trabaja; Haiku renderiza. Cada subagente tiene su prompt y sus herramientas.</p>
+          <div class="crew">
+            <span style="--c:var(--research)">Lee tu código</span><span style="--c:var(--research)">Explora tu página</span>
+            <span style="--c:var(--story)">Escribe la historia</span><span style="--c:var(--animate)">Anima</span>
+            <span style="--c:var(--animate)">Revisa</span><span style="--c:var(--render)">Renderiza</span>
+          </div>
+          <span class="wire" aria-hidden="true"></span>
+        </div>
+        <div class="station">
+          <div class="n">4</div>
+          <h3><span class="p">Tu video</span><span class="t">Salida</span></h3>
+          <p class="p">Vertical, de 20 a 30 segundos, con los colores y las frases reales de tu producto. Lo ves y lo descargas ahí mismo.</p>
+          <p class="t">MP4 1080×1920 a 30 fps desde Remotion, servido con <span class="mono">Range</span> y <span class="mono">?download=1</span>.</p>
+          <ul class="t"><li><span class="mono">jobs/&lt;id&gt;/video/out/*.mp4</span></li><li>hoja de contactos de la revisión</li></ul>
+        </div>
+      </div>
+      <div class="rail">
+        <span><b class="p">Nada se inventa.</b><b class="t">Hechos verbatim.</b> <span class="p">Cada frase sale de tu README o de tu página.</span><span class="t">facts.mjs copia frases con su fuente; check.mjs bloquea textos que no estén ahí.</span></span>
+        <span><b class="p">Se ve como tu marca.</b><b class="t">Marca desde el CSS.</b> <span class="p">Colores y letras se toman de tu página.</span><span class="t">brand.mjs lee tokens, fuentes y botones con Playwright.</span></span>
+        <span><b class="p">Se revisa antes de entregar.</b><b class="t">Rúbrica de 9 puntos.</b> <span class="p">Si algo falla, el equipo lo corrige solo.</span><span class="t">Máximo 2 vueltas animador ⇄ revisor.</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Contrato y números ===== -->
+  <section class="block">
+    <h2><span class="p">Lo que cuesta y lo que tarda</span><span class="t">Contrato y métricas</span></h2>
+    <p class="intro p">Medimos una corrida real con el producto ya-cayo. El reparto en especialistas busca bajar el costo sin bajar la calidad.</p>
+    <p class="intro t">Endpoints sin cambios respecto a CONTRACTS.md. Las métricas vienen del evento <span class="mono">result</span> de la corrida real.</p>
+    <div class="two">
+      <div class="panel t">
+        <h3>Endpoints</h3>
+        <table>
+          <thead><tr><th>Ruta</th><th>Qué hace</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST /api/jobs</code></td><td>Crea el trabajo. 202 con <code>job_id</code>; 409 si ya hay uno; 400 si el repo no es válido.</td></tr>
+            <tr><td><code>GET /api/jobs/:id/events</code></td><td>SSE: snapshot completo en cada cambio, <code>event: done</code>, <code>event: error</code> y ping cada 15 s.</td></tr>
+            <tr><td><code>GET /api/jobs/:id</code></td><td>El mismo snapshot por consulta, de respaldo.</td></tr>
+            <tr><td><code>GET /api/jobs/:id/video</code></td><td>MP4 con Range; <code>?download=1</code> lo descarga.</td></tr>
+          </tbody>
+        </table>
+        <p class="fine">Nuevo en el snapshot: <code>agents[]</code> con <code>type</code>, <code>status</code>, <code>msg</code>, <code>tools[]</code> y <code>summary</code>, y <code>artifacts.sheet_url</code>.</p>
+      </div>
+      <div class="panel p">
+        <h3>Qué recibes</h3>
+        <table>
+          <tbody>
+            <tr><td>Formato</td><td>Video vertical para redes, 20 a 30 segundos</td></tr>
+            <tr><td>Calidad</td><td>1080×1920, 30 cuadros por segundo</td></tr>
+            <tr><td>Contenido</td><td>Una historia con tu producto, no una lista de funciones</td></tr>
+            <tr><td>Entrega</td><td>Lo ves en la página y lo descargas como MP4</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h3>Corrida real (ya-cayo)</h3>
+        <div class="stat"><strong>4:50</strong><span>de principio a fin</span></div>
+        <div class="stat"><strong>$1.80</strong><span>con Opus haciendo todo<br>(precio de lista)</span></div>
+        <div class="stat"><strong>34</strong><span><span class="p">pasos del agente</span><span class="t">turnos; 1.6 M tokens leídos de caché</span></span></div>
+        <p class="fine">Con el director en Opus y los especialistas en Sonnet y Haiku, el costo debería bajar. Lo medimos en la siguiente corrida antes de prometer una cifra.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Deskathon 2026 · Luis y JR. Hecho con el harness launch-reel y Claude Code.</footer>
+</div>
+
+<script>
+(() => {
+  const TOTAL = 290; // segundos de la corrida real
+  const RUN_MS = 22000; // la simulación dura 22 s
+  // Pistas: el director y los seis especialistas
+  const TRACKS = [
+    {id: 'director', kind: 'director', name: 'Director', model: 'Opus',
+      plain: {role: 'Reparte el trabajo y decide el orden.', does: 'No escribe el video. Lee lo que entrega cada especialista y decide quién sigue. Si el revisor encuentra algo, regresa el trabajo al animador.', gives: 'Una línea por etapa que ves abajo, en el ticker.'},
+      tech: {role: 'Orquestador · claude -p --model opus', does: 'System prompt con el orden (new.mjs → repo ∥ landing → guion → animador ⇄ revisor ×2 → render). Herramienta Agent con subagent_type.', gives: 'Texto entre etapas → snapshot.log', tools: 'Agent, Bash'}},
+    {id: 'repo', kind: 'research', name: 'Lee tu código', model: 'Sonnet',
+      plain: {role: 'Investiga qué hace tu producto.', does: 'Lee el README y el package.json de tu repo, sin descargarlo completo, y copia las frases tal cual las escribiste.', gives: 'El nombre, la frase principal, para quién es y tres cosas que hace.'},
+      tech: {role: 'subagent repo · facts.mjs', does: 'GitHub API (README, package.json), frases verbatim con fuente. Describe las imágenes de inputs/.', gives: 'facts.json', tools: 'Bash, Read, Write'}},
+    {id: 'landing', kind: 'research', name: 'Explora tu página', model: 'Sonnet',
+      plain: {role: 'Saca tu identidad visual.', does: 'Abre tu página en un navegador, la fotografía completa y toma tus colores, tus letras y tus botones.', gives: 'Tu paleta y las partes de tu app que se verán de cerca.'},
+      tech: {role: 'subagent landing · Playwright', does: 'capture.mjs (Chromium headless, captura + anclas), brand.mjs (tokens, fuentes, botones del CSS). Si falla, sigue solo con el repo.', gives: 'brand.json, captures/, fonts/', tools: 'Bash, Read, Write'}},
+    {id: 'guion', kind: 'story', name: 'Escribe la historia', model: 'Sonnet',
+      plain: {role: 'Convierte los datos en una historia.', does: 'Elige a la protagonista, un solo lugar y un momento de alivio. Nada de listas de funciones.', gives: 'El guion toma por toma y el recorrido de la cámara.'},
+      tech: {role: 'subagent guion · skill story', does: 'Formato launch_30: gancho → tensión → giro → prueba → cierre. Mapa del mundo y ruta de cámara.', gives: 'script.md, src/story.json', tools: 'Read, Write'}},
+    {id: 'animador', kind: 'animate', name: 'Anima', model: 'Sonnet',
+      plain: {role: 'Hace que todo se mueva con sentido.', does: 'Escribe la animación: la cámara viaja por tu app, se acerca a los botones reales y cada movimiento es algo que tu producto hace.', gives: 'La película lista para revisar.'},
+      tech: {role: 'subagent animador · Remotion', does: 'src/Film.tsx con World (plano-secuencia) y el kit energy. check.mjs hasta cero errores. Aplica solo las correcciones del revisor.', gives: 'src/Film.tsx', tools: 'Read, Write, Edit, Bash'}},
+    {id: 'revisor', kind: 'animate', name: 'Revisa', model: 'Sonnet',
+      plain: {role: 'Mira el video cuadro por cuadro.', does: 'Revisa que se lea, que nada se encime y que cuente bien la historia. Si algo falla, dice exactamente qué y en qué segundo.', gives: 'Aprobado, o una lista corta de correcciones.'},
+      tech: {role: 'subagent revisor · solo lectura', does: 'review.mjs → hoja de contactos; rúbrica de 9 líneas. Pasa con todas ≥ 4 y promedio ≥ 4.5. No edita.', gives: 'review/sheet.png + veredicto', tools: 'Bash, Read'}},
+    {id: 'render', kind: 'render', name: 'Renderiza', model: 'Haiku',
+      plain: {role: 'Entrega tu video.', does: 'Exporta el video final en alta calidad y comprueba que dure lo que debe.', gives: 'Tu MP4 vertical, listo para descargar.'},
+      tech: {role: 'subagent render · remotion render', does: 'h264, crf 18, 1080×1920. Verifica con ffprobe.', gives: 'out/<slug>.mp4', tools: 'Bash, Read'}},
+  ];
+  // Clips en segundos de la corrida real (reparto ilustrativo)
+  const CLIPS = [
+    {t: 'director', a: 0, b: 6, label: ''}, {t: 'director', a: 58, b: 62}, {t: 'director', a: 108, b: 112}, {t: 'director', a: 198, b: 202}, {t: 'director', a: 228, b: 231}, {t: 'director', a: 262, b: 265}, {t: 'director', a: 286, b: 290},
+    {t: 'repo', a: 6, b: 44, label: 'README · package.json'},
+    {t: 'landing', a: 6, b: 58, label: 'Captura · colores · fuentes'},
+    {t: 'guion', a: 62, b: 108, label: 'Historia en 9 tomas'},
+    {t: 'animador', a: 112, b: 198, label: 'Película'},
+    {t: 'revisor', a: 202, b: 228, label: 'Revisión 1'},
+    {t: 'animador', a: 231, b: 247, label: 'Ajustes'},
+    {t: 'revisor', a: 247, b: 262, label: 'Aprobado'},
+    {t: 'render', a: 265, b: 286, label: 'MP4 final'},
+  ];
+  // Lo que dice el director y lo que muestra el monitor
+  const BEATS = [
+    {at: 1, said: {p: 'Voy a investigar tu código y tu página al mismo tiempo.', t: 'new.mjs listo → Agent(repo) ∥ Agent(landing)'}},
+    {at: 44, mon: {title: 'Tu producto, en una frase', text: 'Cobra tu agenda por WhatsApp y te avisa «¡Ya cayó!» cuando el banco confirma.'}},
+    {at: 58, said: {p: 'Ya sé qué es y cómo se ve. Ahora, la historia.', t: 'facts.json + brand.json → Agent(guion)'}, mon: {title: 'Tu marca', text: 'Lima sobre casi negro, Bricolage Grotesque y Geist.', swatches: true}},
+    {at: 108, said: {p: 'Protagonista: una profesional con 12 citas. Que se anime.', t: 'script.md (9 tomas, 3 islas) → Agent(animador)'}, mon: {title: 'El gancho', text: '«12 citas hoy. ¿Quién ya pagó?»', frame: 'assets/f-1.5.jpg'}},
+    {at: 198, said: {p: 'Película escrita. A revisión cuadro por cuadro.', t: 'check.mjs ok → Agent(revisor)'}, mon: {title: 'Primer plano', text: 'El botón «Sí, mándalos» de cerca, como en tu app.', frame: 'assets/f-9.6.jpg'}},
+    {at: 228, said: {p: 'El revisor pidió dos ajustes. Regresa al animador.', t: 'revisor: 2 correcciones → Agent(animador)'}, mon: {title: 'Lo que se corrigió', text: 'Un texto encimado a las 13:40 y el encuadre del 9:20.', frame: 'assets/f-12.6.jpg'}},
+    {at: 262, said: {p: 'Aprobado. Exportando tu video.', t: 'APROBADO 4.7/5 → Agent(render)'}, mon: {title: 'La prueba', text: '11 de 12 citas cobradas antes de la noche.', frame: 'assets/f-19.5.jpg'}},
+    {at: 289, said: {p: 'Listo: 25 segundos, vertical, para descargar.', t: 'out/ya-cayo.mp4 · 25 s · 1080×1920'}, mon: {title: 'Tu video', text: '25 s · 1080×1920 · listo para descargar.', frame: 'assets/f-23.5.jpg'}},
+  ];
+
+  const $ = (s) => document.querySelector(s);
+  const rowsEl = $('#rows'), ruler = $('#ruler'), playhead = $('#playhead');
+  let lens = 'plain', selected = 'director', t = 0, playing = false, last = 0, beatIdx = 0;
+
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  for (let s = 0; s <= TOTAL; s += 30) { const sp = document.createElement('span'); sp.style.left = (s / TOTAL * 100) + '%'; sp.textContent = fmt(s); if (s === 0) sp.style.transform = 'none'; ruler.appendChild(sp); }
+
+  // Construye pistas y clips
+  const clipEls = [];
+  TRACKS.forEach((tr) => {
+    const row = document.createElement('div');
+    row.className = 'row'; row.dataset.track = tr.id; row.dataset.state = 'pending';
+    row.setAttribute('role', 'option'); row.tabIndex = 0;
+    row.innerHTML = `<div class="who"><span class="dot"></span><span><strong>${tr.name}</strong><em><span class="p">${tr.plain.role}</span><span class="t">${tr.model}</span></em></span></div><div class="lane"></div>`;
+    const lane = row.querySelector('.lane');
+    CLIPS.filter((c) => c.t === tr.id).forEach((c) => {
+      const el = document.createElement('div');
+      el.className = 'clip ' + tr.kind;
+      el.style.left = (c.a / TOTAL * 100) + '%';
+      el.innerHTML = c.label ? `<span>${c.label}</span><span class="ticks" aria-hidden="true"><b></b><b></b><b></b><b></b></span>` : '';
+      lane.appendChild(el);
+      clipEls.push({el, c});
+    });
+    row.addEventListener('click', () => select(tr.id));
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(tr.id); } });
+    rowsEl.appendChild(row);
+  });
+
+  function select(id) {
+    selected = id;
+    document.querySelectorAll('.row').forEach((r) => r.setAttribute('aria-selected', r.dataset.track === id ? 'true' : 'false'));
+    const tr = TRACKS.find((x) => x.id === id), P = tr.plain, T = tr.tech;
+    $('#inspector').innerHTML = `
+      <h3>${tr.name}</h3>
+      <p class="role"><span class="p">${P.role}</span><span class="t">${T.role}</span></p>
+      <dl>
+        <div><dt>Qué hace</dt><dd><span class="p">${P.does}</span><span class="t">${T.does}</span></dd></div>
+        <div><dt>Qué entrega</dt><dd><span class="p">${P.gives}</span><span class="t"><code>${T.gives}</code></span></dd></div>
+        <div class="t"><dt>Herramientas y modelo</dt><dd><code>${T.tools}</code> con ${tr.model}</dd></div>
+      </dl>`;
+  }
+
+  function render() {
+    const pct = t / TOTAL;
+    const laneStart = parseFloat(getComputedStyle($('#tlInner')).getPropertyValue('--who')) || 200, laneW = $('#tlInner').clientWidth - laneStart;
+    playhead.style.left = (laneStart + pct * laneW) + 'px';
+    $('#tc').innerHTML = `${fmt(t)} <small>/ ${fmt(TOTAL)}</small>`;
+    for (const {el, c} of clipEls) {
+      const w = Math.max(0, Math.min(t, c.b) - c.a);
+      el.style.width = (w / TOTAL * 100) + '%';
+      el.style.visibility = w > 0 ? 'visible' : 'hidden';
+    }
+    TRACKS.forEach((tr) => {
+      const mine = CLIPS.filter((c) => c.t === tr.id);
+      const live = mine.some((c) => t >= c.a && t < c.b);
+      const started = mine.some((c) => t >= c.a);
+      const state = live ? 'live' : started ? 'done' : 'pending';
+      const row = rowsEl.querySelector(`[data-track="${tr.id}"]`);
+      row.dataset.state = t >= TOTAL ? 'done' : state;
+    });
+    const onair = $('#onair');
+    onair.className = 'onair' + (t >= TOTAL ? ' done' : t > 0 ? ' live' : '');
+    const liveNames = TRACKS.filter((tr) => CLIPS.some((c) => c.t === tr.id && tr.id !== 'director' && t >= c.a && t < c.b)).map((x) => x.name);
+    $('#onairText').textContent = t >= TOTAL ? 'Video listo' : t === 0 ? 'Listo para empezar' : (liveNames.length ? 'Trabajando: ' + liveNames.join(' y ') : 'El director decide quién sigue');
+    while (beatIdx < BEATS.length && t >= BEATS[beatIdx].at) applyBeat(BEATS[beatIdx++]);
+  }
+
+  function applyBeat(b) {
+    if (b.said) { $('#said').innerHTML = `<span class="p">${b.said.p}</span><span class="t mono">${b.said.t}</span>`; }
+    if (b.mon) {
+      $('#monTitle').textContent = b.mon.title; $('#monText').textContent = b.mon.text;
+      $('#swatches').hidden = !b.mon.swatches;
+      if (b.mon.frame) { const f = $('#frame'); f.hidden = false; f.src = b.mon.frame; f.alt = b.mon.title; $('#screenEmpty').hidden = true; }
+    }
+  }
+
+  function reset() {
+    t = 0; beatIdx = 0;
+    $('#monTitle').textContent = 'Monitor'; $('#monText').textContent = 'Dale play y mira cómo cada especialista entrega su parte.';
+    $('#swatches').hidden = true; $('#frame').hidden = true; $('#screenEmpty').hidden = false;
+    $('#said').textContent = 'Esperando tu repo.';
+  }
+
+  function tick(now) {
+    if (!playing) return;
+    t = Math.min(TOTAL, t + (now - last) / RUN_MS * TOTAL); last = now;
+    render();
+    if (t >= TOTAL) { setPlaying(false); return; }
+    requestAnimationFrame(tick);
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    const btn = $('#play');
+    btn.dataset.state = on ? 'playing' : 'idle';
+    $('#playIcon').setAttribute('d', on ? 'M4 2.5h3v11H4zM9 2.5h3v11H9z' : 'M4 2.5v11l9-5.5z');
+    $('#playLabel').textContent = on ? 'Pausar' : t >= TOTAL ? 'Ver otra vez' : t > 0 ? 'Continuar' : 'Ver cómo se hace';
+    if (on) { last = performance.now(); requestAnimationFrame(tick); }
+  }
+
+  $('#play').addEventListener('click', () => {
+    if (playing) return setPlaying(false);
+    if (t >= TOTAL) { reset(); render(); }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { t = TOTAL; render(); setPlaying(false); return; }
+    setPlaying(true);
+  });
+
+  document.querySelectorAll('.lens button').forEach((b) => b.addEventListener('click', () => {
+    lens = b.dataset.lens;
+    document.body.className = 'lens-' + lens;
+    document.querySelectorAll('.lens button').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    try { localStorage.setItem('studio-lens', lens); } catch (_) {}
+  }));
+  try { const saved = localStorage.getItem('studio-lens'); if (saved === 'tech') document.querySelector('[data-lens="tech"]').click(); } catch (_) {}
+
+  addEventListener('resize', render);
+  select('director');
+  const q = new URLSearchParams(location.search);
+  if (q.get('t')) { t = Math.min(TOTAL, +q.get('t')); }
+  if (q.get('lens') === 'tech') document.querySelector('[data-lens="tech"]').click();
+  render();
+})();
+</script>
+</body>
+</html>
