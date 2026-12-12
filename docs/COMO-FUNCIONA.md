@@ -1,6 +1,6 @@
 # Cómo funciona Deskathon Studio
 
-Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de lanzamiento de 45–55 s, con historia propia, la marca real de tu producto, voz en off y efectos de sonido. Lo hace un equipo de agentes que puedes ver trabajar en vivo.
+Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de lanzamiento (pitch de 30–40 s), con historia propia, la marca real de tu producto, voz en off y efectos de sonido. Lo hace un equipo de agentes que puedes ver trabajar en vivo.
 
 - Diagrama de arquitectura: [`docs/archify/studio.html`](archify/studio.html) (ábrelo en el navegador; cada nodo explica qué hace).
 - Contrato de la API: [`CONTRACTS.md`](../CONTRACTS.md).
@@ -8,61 +8,58 @@ Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de 
 
 ## 1. El recorrido de un video
 
+Es un proceso por pasos. Lo único secuencial de verdad es el guion: de él cuelgan la voz y la animación, y el sonido va al final, cuando la imagen ya está fija.
+
 ```
 Tú                     Web                    Servidor                    Claude Code (director Opus)
 │ pegas el repo ──────▶ reconoce tu producto ─▶ GET /api/preview (sin modelo)
-│ eliges formato       │                       │
 │ "Crear mi video" ───▶ POST /api/jobs ───────▶ fase plan ────────────────▶ Lee tu código ┐ en paralelo
 │                      │◀── SSE: snapshot ─────│◀── stream-json ───────────  Explora tu página ┘
-│                      │                       │                             Escribe la historia (Opus)
+│                      │                       │                             Escribe la historia
+│                      │                       │                             Escribe la voz (sobre el guion)
 │ revisas el guion ◀───│ awaiting_approval ◀───│◀──────────────────────────  (se detiene)
 │ editas, eliges voz   │                       │
 │ "Animar mi video" ──▶ POST /approve ────────▶ graba la voz (ElevenLabs)
 │                      │                       │ fase produce (--resume) ──▶ Anima las escenas
-│                      │◀── SSE ───────────────│◀──────────────────────────  Juzga el video (Opus) ⇄ hasta 2 vueltas
-│ ves y descargas ◀────│ succeeded ◀───────────│◀──────────────────────────  Renderiza tu video (Haiku)
+│                      │◀── SSE ───────────────│◀──────────────────────────  Revisa cuadro por cuadro (1 vuelta)
+│                      │                       │                             Pone el sonido
+│ ves y descargas ◀────│ succeeded ◀───────────│◀──────────────────────────  Renderiza tu video
 ```
-
-Tiempos medidos con la versión anterior (sin voz): guion en 1.5–3 min, producción en 4–8 min. Costo típico: $1–2.5 de Claude por video más ~500 caracteres de ElevenLabs.
 
 ## 2. Por qué un director y especialistas
 
-Un solo agente que hace todo acumula contexto y se vuelve genérico. Aquí el **director** (Opus) no escribe código: entiende el pedido, encarga trabajo con un objetivo claro, revisa lo que vuelve y decide. Cada **especialista** arranca limpio, con una sola tarea y las herramientas que necesita:
+Un solo agente que hace todo acumula contexto y se vuelve genérico. Aquí el **director** (Opus) no escribe código: encarga cada paso a su especialista, revisa lo que vuelve y decide. Cada especialista arranca limpio, con una sola tarea.
 
-| Especialista | Modelo | Lee | Entrega |
-|---|---|---|---|
-| Lee tu código | Sonnet | README, `package.json`, commits (API pública de GitHub, `facts.mjs`) | `facts.json`: frases y cifras al pie de la letra |
-| Explora tu página | Sonnet | La landing con Playwright + Chromium (`capture.mjs`, `brand.mjs`) | Captura, paleta, fuentes y botones reales |
-| Escribe la historia | **Opus** | Hechos, marca, `craft.md`, `story.md` | `script.md` + `story.json` (escenas con voz y texto) |
-| Anima las escenas | Sonnet | Historia, voz grabada, kit de Remotion, efectos | `Film.tsx` |
-| Juzga el video | **Opus** | Hoja de cuadros (`review.mjs`), `check.mjs` | Aprobado o lista de correcciones (máx. 6) |
-| Renderiza tu video | Haiku | — | MP4 1080×1920 con audio |
+**El núcleo está congelado.** Lee tu código, Explora tu página, Escribe la historia, Anima las escenas, Revisa y Renderiza son exactamente la versión que hizo los 3 videos de ejemplo de 19 s, ahora a 30–40 s (pitch con cortes cada 1.5–2.5 s, morph, entradas distintas, escala y gráficos de SaaS). Sus prompts y reglas no se tocan. La voz y el sonido son pasos aparte que se suman encima.
 
-Los dos primeros corren al mismo tiempo. El juez puede regresar trabajo al animador hasta dos veces; después de eso el director decide.
+| Paso | Modelo | Entrega |
+|---|---|---|
+| Lee tu código | Sonnet | `facts.json`: frases y cifras al pie de la letra |
+| Explora tu página | Sonnet | Captura, paleta, fuentes y botones reales (Playwright) |
+| Escribe la historia | Sonnet | `script.md` + `story.json`: pitch de 30–40 s |
+| **Escribe la voz** (aparte) | Sonnet | `vo` por toma, con el feel de la marca, sin cambiar tomas ni tiempos |
+| Anima las escenas | Sonnet | `Film.tsx`, solo imagen |
+| Revisa cuadro por cuadro | Sonnet | Aprobado o correcciones (1 vuelta) |
+| **Pone el sonido** (aparte) | Sonnet | `Sound.tsx`, efectos sincronizados con la imagen aprobada |
+| Renderiza tu video | Haiku | MP4 1080×1920 con voz y efectos |
 
-**Cómo se sigue el hilo:** cada trabajo tiene un `job_id` (las URLs de la web), una `session_id` de Claude Code (para continuar con `--resume` al aprobar o pedir cambios) y un `tool_use_id` por cada subagente. Todo evento de un subagente trae `parent_tool_use_id`, y así el servidor sabe en qué tarjeta va.
+**Cómo se sigue el hilo:** cada trabajo tiene un `job_id` (las URLs de la web), una `session_id` de Claude Code (para continuar con `--resume` al aprobar o pedir cambios) y un `tool_use_id` por subagente. Todo evento de un subagente trae `parent_tool_use_id`, y así el servidor sabe en qué tarjeta va.
 
 ## 3. El harness `launch-reel`
 
-Es un plugin de Claude Code (`harness/launch-reel/`) que el runner carga con `--plugin-dir`. Es lo que hace que los videos no salgan "de IA":
+Plugin de Claude Code (`harness/launch-reel/`) que el runner carga con `--plugin-dir`:
 
-- **`SKILL.md`**: el procedimiento (① hechos → ② marca → ③ historia → ④ película → ⑤ revisión → ⑥ render) y sus reglas.
-- **`references/craft.md`**: el repertorio de oficio, no una receta: la voz manda la historia; las transiciones las decide lo que dice la voz (causa, contraste, suma, detalle, cierre); cámara (push-in, whip, match cut, entrar a un objeto, speed ramp); un protagonista por momento; el sonido cae cuando algo se fija.
-- **`references/saas-system.md`** y **`studio/src/kit/`**: piezas de Remotion escritas para el estudio: cámara y mundo (`camera.tsx`), escala de tamaños y espacios tomada de Phantom (`scale.ts`), gráficos de SaaS (`saas.tsx`: Liquid Ether, retícula, haz, Bento, brillo, grano), audio (`audio.tsx`: `<Voice/>`, `<Sfx/>`).
-- **`scripts/`**: herramientas deterministas que los agentes corren:
-  - `facts.mjs`, `capture.mjs`, `brand.mjs`: hechos, captura y marca reales;
-  - `check.mjs`: bloquea lo objetivo antes de renderizar (código crudo en pantalla, frases de plantilla, cifras inventadas, idioma, contraste, tamaños fuera de escala, voz sin `<Voice/>`);
-  - `review.mjs`: hoja de cuadros para el juez;
-  - `sfx.mjs` / `sync-sfx.sh`: biblioteca de efectos.
-
-Lo que es gusto (si se siente a plantilla, si cuenta qué hace el producto, si tiene el feel de esa marca) lo decide el juez Opus, no un check.
+- **`SKILL.md`**: el procedimiento (① hechos → ② marca → ③ historia → ④ película → ⑤ revisión → ⑥ render) con el lenguaje de pitch.
+- **`references/voice.md`** y **`references/sound.md`**: los pasos aparte de voz y sonido (este último con el método de la skill `sonido` del taller de videos).
+- **`studio/src/`**: `Master.tsx` junta `Film.tsx` (imagen) + `<Voice/>` (voz) + `Sound.tsx` (efectos). El kit trae cámara (`camera.tsx`), escala de tamaños (`scale.ts`), gráficos de SaaS (`saas.tsx`), movimiento con causa (`energy.tsx`) y audio (`audio.tsx`).
+- **`scripts/`**: `facts.mjs`, `capture.mjs`, `brand.mjs` (hechos y marca reales), `check.mjs` (bloquea lo objetivo: código crudo, cifras inventadas, idioma, ritmo del pitch, voz que no cabe), `review.mjs` (hoja de cuadros), `sfx.mjs` / `sync-sfx.sh` (efectos).
 
 ## 4. Voz y sonido
 
-1. El guionista escribe la voz de cada escena (`vo`, 480–620 caracteres en total; ElevenLabs habla ~12 por segundo en español).
-2. En la pantalla del guion editas voz y texto, y eliges entre 8 voces de ElevenLabs con muestra en español (o "Sin voz").
-3. Al aprobar, `server/voice.ts` graba una frase por escena con `eleven_multilingual_v2`, las mezcla (−16 LUFS) en `public/vo.mp3` y reacomoda los tiempos de cada escena a lo que dura su frase.
-4. El animador corta al ritmo de esa voz y coloca efectos del paquete de 130 (`sfx.mjs pick`), uno por evento con causa.
+1. **Escribe la voz** pone una frase por toma sobre el guion ya hecho, con el feel de la marca. En los primeros 10 s dice el dolor y qué es el producto. Cada frase cabe en su toma (~15 caracteres por segundo).
+2. En la pantalla del guion editas voz y texto y eliges entre 8 voces de ElevenLabs con muestra en español (o "Sin voz").
+3. Al aprobar, `server/voice.ts` graba cada frase con `eleven_multilingual_v2` a ritmo de anuncio (`speed` 1.2), la mezcla a −16 LUFS en `public/vo.mp3` y solo estira una toma si su frase no cabe.
+4. Con la imagen aprobada, **Pone el sonido** arma la lista de eventos con causa, elige efectos del paquete de 130 (`sfx.mjs`, con su pico en ms) y los sincroniza en `Sound.tsx` para que el pico caiga en el cuadro del impacto.
 
 La biblioteca de efectos sale del asset-vault del taller; su licencia no está verificada. Antes de usar videos públicos de clientes, confirmarla.
 
