@@ -48,10 +48,10 @@
             <input id="repo" name="repo_url" type="text" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="github.com/tu-usuario/tu-app" aria-describedby="repoHint" aria-invalid="false" data-error="err-repo" required>
             <span class="spin" id="repoSpin" aria-hidden="true"></span>
           </div>
+          <p class="err" id="err-repo" data-for="repo_url"></p>
           <button class="cta" type="button" data-next>Elegir historia<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
-          <p class="err" id="err-repo" data-for="repo_url"></p>
-          <p class="field-hint" id="repoHint">Funciona con cualquier repositorio público. <span id="try">¿No tienes uno a la mano? <button type="button" class="link" data-example>Usa un proyecto de ejemplo</button></span></p>
+          <p class="field-hint" id="repoHint">Cualquier repositorio público. <span id="try">¿Sin uno a la mano? <button type="button" class="link" data-example>Usa un proyecto de ejemplo</button></span></p>
         </div>
 
         <article class="product" id="product" hidden aria-live="polite">

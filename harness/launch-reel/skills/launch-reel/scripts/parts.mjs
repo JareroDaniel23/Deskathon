@@ -33,7 +33,25 @@ const fontFiles = (await readdir(path.join(dir, "public/fonts")).catch(() => [])
 const family = brand.fonts?.find((f) => f.file)?.family ?? brand.fonts?.[0]?.family ?? null;
 const isMono = (f) => /mono|code/i.test(f);
 const text = fontFiles.filter((f) => !isMono(f) && !/italic/i.test(f)), mono = fontFiles.filter(isMono);
-const load = (files, fam) => files.slice(0, 3).map((f) => `loadFont({family: ${JSON.stringify(fam)}, url: staticFile(${JSON.stringify("fonts/" + f)}), weight: '100 900'});`).join("\n");
+// Cada archivo se carga con SU peso (el de brand.json o el de su nombre). Si todos se declaran como «100 900»,
+// el último pisa a los demás y todo el video sale con la letra delgada.
+const NAMED = [[/thin|hairline/i, 100], [/extra-?light|ultra-?light/i, 200], [/light/i, 300], [/semi-?bold|demi/i, 600], [/extra-?bold|ultra-?bold/i, 800], [/bold/i, 700], [/black|heavy/i, 900], [/medium/i, 500], [/regular|normal|book|roman/i, 400]];
+const weightOf = (f) => {
+  const w = String(brand.fonts?.find((x) => x.file?.endsWith("/" + f))?.weight ?? "").trim();
+  if (/^\d{3}\s+\d{3}$/.test(w)) return w;                       // fuente variable: su rango real
+  if (/^\d{3}$/.test(w)) return w;
+  if (/var(iable)?|wght/i.test(f)) return "100 900";
+  if (w === "bold") return "700";
+  return String(NAMED.find(([re]) => re.test(f))?.[1] ?? 400);
+};
+const load = (files, fam) => {
+  const seen = new Set();
+  return files.map((f) => [f, weightOf(f)]).filter(([, w]) => !seen.has(w) && seen.add(w)).slice(0, 6)
+    .map(([f, w]) => `loadFont({family: ${JSON.stringify(fam)}, url: staticFile(${JSON.stringify("fonts/" + f)}), weight: '${w}'});`).join("\n");
+};
+// Peso de la frase grande: el más grueso que la marca trae (hasta 800); si es variable o no se sabe, 700.
+const weights = text.map(weightOf).filter((w) => /^\d{3}$/.test(w)).map(Number);
+const sayWeight = weights.length ? Math.max(...weights.filter((w) => w <= 800), Math.min(...weights)) : 700;
 const look = `// Aspecto compartido por todos los tramos de la película: paleta y fuentes. Los tramos importan de aquí
 // (import {C, FONT, MONO} from '../look') y no definen colores ni fuentes propios.
 // El director completa o corrige los colores con la sección «Mundo» de script.md antes de lanzar a los animadores.
@@ -56,6 +74,8 @@ export const C = {
   ok: '#3ddc97',       // verde de estado, solo si la historia lo pide
 };
 export const FONT = ${JSON.stringify(text.length && family ? `"${family}", "Inter Tight", system-ui, sans-serif` : `"Inter Tight", system-ui, sans-serif`)};
+// La frase grande de cada toma se ve igual en todos los tramos: <Say {...SAY} id=… color={C.text} />
+export const SAY = {font: FONT, weight: ${sayWeight}} as const;
 export const MONO = ${JSON.stringify(mono.length ? `"Marca Mono", ui-monospace, monospace` : `ui-monospace, "SF Mono", Menlo, monospace`)};
 `;
 await mkdir(path.join(dir, "src/parts"), { recursive: true });
