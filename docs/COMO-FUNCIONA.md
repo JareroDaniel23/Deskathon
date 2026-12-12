@@ -1,6 +1,6 @@
 # Cómo funciona Deskathon Studio
 
-Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de lanzamiento (pitch de 15–20 s), con historia propia, la marca real de tu producto, voz en off y efectos de sonido. Lo hace un equipo de agentes que puedes ver trabajar en vivo.
+Pegas el link de tu repo de GitHub y el estudio te entrega un video vertical de lanzamiento (pitch de 30–40 s), con historia propia, la marca real de tu producto, voz en off y efectos de sonido. Lo hace un equipo de agentes que puedes ver trabajar en vivo.
 
 - Diagrama de arquitectura: [`docs/archify/studio.html`](archify/studio.html) (ábrelo en el navegador; cada nodo explica qué hace).
 - Contrato de la API: [`CONTRACTS.md`](../CONTRACTS.md).
@@ -30,13 +30,13 @@ Tú                     Web                    Servidor                    Claud
 
 Un solo agente que hace todo acumula contexto y se vuelve genérico. Aquí el **director** (Opus) no escribe código: encarga cada paso a su especialista, revisa lo que vuelve y decide. Cada especialista arranca limpio, con una sola tarea.
 
-**El núcleo está congelado.** Lee tu código, Explora tu página, Escribe la historia, Anima las escenas, Revisa y Renderiza son exactamente la versión que hizo los 3 videos de ejemplo de 19 s (pitch con cortes cada 1.5–2.5 s, morph, entradas distintas, escala y gráficos de SaaS). Sus prompts y reglas no se tocan. La voz y el sonido son pasos aparte que se suman encima.
+**El núcleo está congelado.** Lee tu código, Explora tu página, Escribe la historia, Anima las escenas, Revisa y Renderiza son exactamente la versión que hizo los 3 videos de ejemplo de 19 s, ahora a 30–40 s (pitch con cortes cada 1.5–2.5 s, morph, entradas distintas, escala y gráficos de SaaS). Sus prompts y reglas no se tocan. La voz y el sonido son pasos aparte que se suman encima.
 
 | Paso | Modelo | Entrega |
 |---|---|---|
 | Lee tu código | Sonnet | `facts.json`: frases y cifras al pie de la letra |
 | Explora tu página | Sonnet | Captura, paleta, fuentes y botones reales (Playwright) |
-| Escribe la historia | Sonnet | `script.md` + `story.json`: pitch de 15–20 s |
+| Escribe la historia | Sonnet | `script.md` + `story.json`: pitch de 30–40 s |
 | **Escribe la voz** (aparte) | Sonnet | `vo` por toma, con el feel de la marca, sin cambiar tomas ni tiempos |
 | Anima las escenas | Sonnet | `Film.tsx`, solo imagen |
 | Revisa cuadro por cuadro | Sonnet | Aprobado o correcciones (1 vuelta) |

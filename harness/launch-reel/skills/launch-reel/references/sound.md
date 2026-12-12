@@ -8,7 +8,7 @@ Va **después de que la imagen está aprobada**: el sonido se ajusta a la imagen
 3. **Copiar** solo los elegidos: `node <skill>/scripts/sfx.mjs pick <p> <id> <id>…`. Si un golpe se repite, elige otra muestra.
 4. **Sincronía.** `<Sfx id at={impacto} peak={pico_ms} />`: `peak` adelanta el arranque para que el pico caiga en el cuadro del impacto, no al inicio del sonido.
 5. **Mezcla.** La voz manda. Efectos con `volume` 0.25–0.45; 0.2–0.3 si suenan encima de la voz (`src/vo.json` dice cuándo habla). Nada fuerte sobre una palabra clave.
-6. **Cuántos.** Uno por evento con causa, nunca uno en cada corte: 6–12 en un pitch de 15–20 s.
+6. **Cuántos.** Uno por evento con causa, nunca uno en cada corte: 10–16 en un pitch de 30–40 s.
 
 ```tsx
 import React from 'react';

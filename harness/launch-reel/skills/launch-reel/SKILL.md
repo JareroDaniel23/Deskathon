@@ -1,6 +1,6 @@
 ---
 name: launch-reel
-description: Crea un video de lanzamiento vertical (9:16, pitch de 15–20 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
+description: Crea un video de lanzamiento vertical (9:16, pitch de 30–40 s) de un producto a partir de su repo de GitHub y/o su URL, con Motion Graphics en Remotion escritos por el modelo y una historia (gancho → tensión → giro → prueba → cierre). Congela la web (captura + anclas), extrae la identidad visual real del CSS (tokens, fuentes, botones), copia los hechos al pie de la letra y revisa el video con checks deterministas y una rúbrica sobre una hoja de contactos. Úsala cuando pidan "video de lanzamiento", "video demo de mi repo/producto", "reel de mi app", "motion graphics de mi proyecto" o /launch-reel.
 ---
 
 # launch-reel
@@ -47,9 +47,9 @@ Lee `references/story.md` y escribe `script.md` con estas secciones:
 - **Mundo:** tipografía, colores y materiales reales (con su fuente en `brand.json`).
 - **Tomas:** una tabla `| id | beat | segundos | texto en pantalla | qué se ve (evidencia) | movimiento |`. El texto en pantalla va **entre comillas «»** y es exactamente lo que saldrá. Cada afirmación cita su evidencia (frase de `facts.json` o captura).
 
-Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Lenguaje para todos: **pitch de 15–20 s, 8–11 planos, texto grande como protagonista, una transición con causa por corte y al menos un morph** (ver formats.md).
+Formato: lee `references/formats.md` y sigue el formato pedido (`dia`, `codigo`, `publico` o `auto`). Lenguaje para todos: **pitch de 30–40 s, 14–20 planos, texto grande como protagonista, una transición con causa por corte y al menos un morph** (ver formats.md).
 Arco base (formato `dia`; los otros lo adaptan):
-`Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×2–3 (la UI real resolviéndolo, con un morph) → Clímax: el número del gancho transformado → Cierre: logo + botón`.
+`Gancho (0–2 s) → Tensión (1–2 planos, un número) → Giro: aparece el producto (iris a la marca) → Prueba ×3–5 (la UI real resolviéndolo, con un morph) → Clímax: el número del gancho transformado → Cierre: logo + botón`.
 
 Idioma: todo el texto en pantalla va en **español** (o en el idioma que pida el usuario), aunque el README esté en inglés. Traduce las frases de `facts.json` con fidelidad (mismo sentido, mismas cifras; nada de exagerar). Se quedan tal cual: el nombre del producto, comandos (`bun install`), código y nombres de tecnologías (Node.js, Postgres). En `script.md`, junto a cada frase traducida, cita la original entre paréntesis como evidencia.
 
@@ -69,7 +69,7 @@ Paleta (sin *AI slop*):
 
 ## ④ Película (Remotion, código escrito por ti)
 
-**Es un pitch, no una plantilla.** Prohibido el formato "frase arriba a la izquierda + UI abajo" repetido en cada toma, o una cámara que pasea sobre tarjetas: se ve igual para cualquier producto. El video son **8–11 planos con cortes de verdad**, cada uno con su composición, su fondo y su entrada.
+**Es un pitch, no una plantilla.** Prohibido el formato "frase arriba a la izquierda + UI abajo" repetido en cada toma, o una cámara que pasea sobre tarjetas: se ve igual para cualquier producto. El video son **14–20 planos con cortes de verdad**, cada uno con su composición, su fondo y su entrada.
 
 - `<p>/src/story.json`: `{ "fps": 30, "shots": [{ "id", "beat", "from", "dur", "text": [...] }] }`. Una toma = un plano. Los textos son los de `script.md`, al pie de la letra. Es la única fuente del texto en pantalla.
 - `<p>/src/Film.tsx`: una lista de `<Shot id enter bg>` de `src/pitch.tsx` (cada plano es una `Sequence` con su entrada de `Transit`; el anterior queda debajo para que la entrada lo cubra), con `<Say id>` para la frase grande y `<Hit at>` para un golpe con causa. Ejemplos completos: `<skill>/references/examples/*-Film.tsx` (con su `*-story.json` y `*-script.md`); lee los que haya antes de escribir el tuyo y **no copies su texto ni sus datos**.
@@ -115,7 +115,7 @@ Nunca como adorno continuo: el fluido no va detrás de cada frase, el haz no gir
 - Curvas de `EZ`/`E` (arrive, pop, overshoot, whip, snap, drift); nada de `interpolate` sin easing.
 - Estética de la marca: sin glows ni neón, aunque el CSS los tenga. Tipografía de la marca, cargada con `loadFont` desde `public/fonts/`.
 - Determinismo: sin `Math.random` (usa `rng` con semilla), timers ni animaciones/transiciones CSS.
-- Variante: si el producto tiene lugares que recorrer y la historia lo pide, un plano puede ser un `<World>` de `kit/camera.tsx` (ejemplo largo `ya-cayo-Film.tsx`), pero el video sigue siendo un pitch de 15–20 s.
+- Variante: si el producto tiene lugares que recorrer y la historia lo pide, un plano puede ser un `<World>` de `kit/camera.tsx` (ejemplo largo `ya-cayo-Film.tsx`), pero el video sigue siendo un pitch de 30–40 s.
 
 ## ⑤ Revisión (antes del render final)
 

@@ -21,7 +21,7 @@
 | Director | — | `ORCHESTRATOR_MODEL` = opus | Decide formato, delega, pide correcciones, aprueba el render |
 | `repo` | Lee tu código | `WORK_MODEL` = sonnet | `facts.json`: frases y cifras copiadas al pie de la letra del repo |
 | `landing` | Explora tu página | sonnet | Captura con Playwright, paleta y fuentes reales del CSS (`brand.json`) |
-| `guion` | Escribe la historia | sonnet | `script.md` + `story.json`: pitch de 15–20 s con tomas y texto en pantalla |
+| `guion` | Escribe la historia | sonnet | `script.md` + `story.json`: pitch de 30–40 s con tomas y texto en pantalla |
 | `voz` | Escribe la voz | sonnet | `vo` por toma sobre el guion, con el feel de la marca (no cambia tomas ni tiempos) |
 | `animador` | Anima las escenas | sonnet | `src/Film.tsx` (Remotion), solo la imagen |
 | `revisor` | Revisa cuadro por cuadro | sonnet | Veredicto sobre la hoja de cuadros; 1 vuelta de corrección |

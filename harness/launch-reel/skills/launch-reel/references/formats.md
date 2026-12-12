@@ -1,11 +1,11 @@
-# Formatos (pitch de 15–20 s, vertical 9:16)
+# Formatos (pitch de 30–40 s, vertical 9:16)
 
 Cada formato cambia **qué historia se cuenta** y **con qué material**. Los tres usan el mismo lenguaje (abajo) y solo datos reales: frases de `facts.json`, la captura de la landing, `facts.history` y `facts.code`. Si un formato no tiene su material (sin historial, sin código legible), dilo y usa «Un día con tu producto».
 
 Ejemplos completos en `references/examples/` (`*-Film.tsx`, `*-story.json`, `*-script.md`): `turno` = `dia`, `pulso` = `codigo`, `lote` = `publico`. Lee el de tu formato antes de escribir; **nunca copies su texto ni sus datos**, solo el lenguaje.
 
 ## El lenguaje del pitch (lo que nos separa de los videos genéricos de IA)
-- **15–20 s, 8–11 planos** de 1.5–2.5 s. Estructura de pitch: **problema → aparece el producto → la prueba → el número que cambia → llamado**. Una idea por pantalla.
+- **30–40 s, 14–20 planos** de 1.5–2.5 s. Estructura de pitch: **problema → aparece el producto → la prueba → el número que cambia → llamado**. Una idea por pantalla.
 - **El texto es el protagonista**: una frase corta por plano (≤ 5 palabras cuando se pueda), **grande (110–190 px), centrada o en bloque**, nunca una etiqueta arriba a la izquierda sobre un fondo que se repite. La UI real aparece solo cuando **prueba** algo (el chat que contesta, el botón que se presiona, la alerta que llega).
 - **Composición distinta en cada plano**: un número gigante (`Odometer` de 400–800 px), un objeto en primer plano extremo, la UI a pantalla completa, una lista que se llena, una tarjeta que cae. Dos planos seguidos nunca se ven iguales.
 - **Fondos por plano** con los colores de la marca (oscuro, papel, acento, un rojo de alarma si la historia lo pide). Cambiar de fondo es parte del corte.

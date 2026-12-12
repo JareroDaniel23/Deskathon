@@ -15,12 +15,12 @@ const facts = JSON.parse(await read("facts.json").catch(() => "{}"));
 const hist = facts.history ? [facts.history.commits, facts.history.days, facts.history.first_commit, facts.history.first_message, ...(facts.history.milestones ?? []).flatMap((m) => [m.date, m.message])].map(String) : [];
 const corpus = norm([...(facts.lines ?? []).map((l) => l.text), facts.name ?? "", facts.description ?? "", ...hist, ...hist.flatMap((h) => h.split("-"))].join(" \n "));
 
-// 1. Estructura y ritmo (pitch de 15–20 s, 8–11 planos; gancho en el primer frame).
+// 1. Estructura y ritmo (pitch de 30–40 s, 14–20 planos; gancho en el primer frame).
 const shots = [...story.shots].sort((a, b) => a.from - b.from);
 const total = Math.max(...shots.map((s) => s.from + s.dur));
 if (shots[0]?.from !== 0) errors.push("La primera toma debe empezar en 0 s (el frame 0 ya muestra al héroe).");
-if (total < 14 || total > 22) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: pitch de 15–20 s.`);
-if (shots.length < 8) warns.push(`Solo ${shots.length} planos: el pitch pide 8–11 (uno cada 1.5–2.5 s).`);
+if (total < 28 || total > 42) warns.push(`Duración total ${total.toFixed(1)} s; objetivo: pitch de 30–40 s.`);
+if (shots.length < 14) warns.push(`Solo ${shots.length} planos: el pitch pide 14–20 (uno cada 1.5–2.5 s).`);
 for (let i = 1; i < shots.length; i++) {
   const gap = shots[i].from - (shots[i - 1].from + shots[i - 1].dur);
   if (gap > 0.05) errors.push(`Hueco de ${gap.toFixed(2)} s entre «${shots[i - 1].id}» y «${shots[i].id}» (pantalla vacía).`);
